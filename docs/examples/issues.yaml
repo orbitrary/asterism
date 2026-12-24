@@ -1,0 +1,52 @@
+openapi: 3.1.0
+info:
+  title: Issue tracker
+  version: '1.0'
+paths:
+  /projects/{project}/issues:
+    parameters:
+      - $ref: '#/components/parameters/Project'
+    get:
+      operationId: list_issues
+      summary: List issues in a project.
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+            enum: [open, closed]
+      responses:
+        '200': {description: Matching issues}
+    post:
+      operationId: create_issue
+      summary: Create an issue in a project.
+      parameters:
+        - name: notify
+          in: query
+          schema: {type: boolean, default: true}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Issue'
+      responses:
+        '201': {description: Created issue}
+components:
+  parameters:
+    Project:
+      in: path
+      name: project
+      required: true
+      schema: {type: string, minLength: 1}
+  schemas:
+    Issue:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title: {type: string, minLength: 1, maxLength: 160}
+        labels:
+          type: array
+          maxItems: 10
+          items: {type: string, minLength: 1}

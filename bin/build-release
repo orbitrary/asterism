@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Build from a Git tree so local profiles, installed packages and runtime data stay on the host.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+tree=$(git rev-parse --verify --end-of-options "${1:-HEAD}^{tree}")
+mkdir -p var/dist
+work=$(mktemp -d "$PWD/var/dist/.build.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/source"
+git archive "$tree" -- .env LICENSE SECURITY.md bin/console composer.json composer.lock symfony.lock \
+    config/bundles.php config/asterism.yaml config/packages config/preload.php config/routes \
+    config/routes.yaml config/services.yaml public/index.php public/assets resources src \
+    | tar -xf - -C "$work/source"
+
+cd "$work/source"
+version=$(php -r '
+    $version = json_decode(file_get_contents("composer.json"), true, flags: JSON_THROW_ON_ERROR)["version"];
+    if (!preg_match("/\\A[0-9]+\\.[0-9]+\\.[0-9]+(?:-[a-zA-Z0-9.-]+)?\\z/", $version)) {
+        throw new RuntimeException("Invalid release version.");
+    }
+    echo $version;
+')
+name="asterism-$version"
+cd "$work"
+mv source "$name"
+cd "$name"
+sed 's/^APP_ENV=dev$/APP_ENV=prod/' .env > .env.prod
+mv .env.prod .env
+grep -qx 'APP_ENV=prod' .env
+grep -qx 'APP_SECRET=' .env
+if grep -qvE '^(#.*|APP_ENV=prod|APP_SECRET=|APP_SHARE_DIR=var/share|LOCK_DSN=flock|ASTERISM_CONFIG=asterism[.]yaml|ASTERISM_UPDATE_CHANNEL=[a-z0-9_-]+)?$' .env; then
+    echo "Unexpected environment settings in the release tree." >&2
+    exit 1
+fi
+export APP_ENV=prod APP_DEBUG=0 ASTERISM_CONFIG=asterism.yaml
+unset COMPOSER COMPOSER_VENDOR_DIR COMPOSER_BIN_DIR
+composer validate --strict --no-check-version
+composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --no-progress
+composer check-platform-reqs --no-dev
+test -f vendor/autoload_runtime.php
+test ! -e var
+test ! -e .env.local
+test ! -e .env.local.php
+php -r '
+    require "vendor/autoload.php";
+    $profile = Symfony\Component\Yaml\Yaml::parseFile("config/asterism.yaml");
+    if (["users" => [], "connections" => []] !== $profile) {
+        throw new RuntimeException("The default gateway profile must be empty.");
+    }
+    $installed = json_decode(file_get_contents("vendor/composer/installed.json"), true, flags: JSON_THROW_ON_ERROR);
+    $lock = json_decode(file_get_contents("composer.lock"), true, flags: JSON_THROW_ON_ERROR);
+    $actual = array_column($installed["packages"], "version", "name");
+    $expected = array_column($lock["packages"], "version", "name");
+    if ($actual != $expected) {
+        throw new RuntimeException("Installed packages differ from the production lock.");
+    }
+'
+test -z "$(find . -type l -print -quit)"
+test -f vendor/opis/json-schema/NOTICE
+test -f vendor/opis/string/NOTICE
+
+# Test an extraction in a different directory to catch missing files and build-time paths.
+cd "$work"
+tar -czf "$name.tar.gz" "$name"
+mkdir check
+tar -xzf "$name.tar.gz" -C check
+cd "check/$name"
+APP_SECRET=$(php -r 'echo bin2hex(random_bytes(32));')
+ASTERISM_VAULT_KEYS=$(php -r 'echo base64_encode(random_bytes(32));')
+export APP_SECRET ASTERISM_VAULT_KEYS
+php bin/console asterism:validate
+php bin/console asterism:doctor
+cd "$work"
+ln "$name.tar.gz" "../$name.tar.gz"
+printf 'Built var/dist/%s.tar.gz\n' "$name"

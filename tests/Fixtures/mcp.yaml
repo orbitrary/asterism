@@ -1,0 +1,16 @@
+settings:
+  policy: permit
+
+users:
+  - id: alex
+    username: alex
+    token_hash: '%env(TEST_ALEX_HASH)%'
+
+connections:
+  - id: git
+    type: mcp
+    prefix: gh
+    name: Git
+    server: https://git.example.org/mcp
+    discovery:
+      interval: 1

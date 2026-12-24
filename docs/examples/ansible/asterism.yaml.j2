@@ -1,0 +1,25 @@
+users:
+  - id: reviewer
+    username: reviewer
+    groups: [developers, editors]
+    token_hash: '%env(ASTERISM_REVIEWER_HASH)%'
+  - id: reader
+    username: reader
+    groups: [developers]
+    token_hash: '%env(ASTERISM_READER_HASH)%'
+
+connections:
+  - id: tracker
+    type: openapi
+    name: Issue tracker
+    prefix: tr
+    server: https://tracker.example.org/v1
+    specs: {{ (profile ~ '/' ~ spec_name) | to_json }}
+    permit: [developers]
+    tools:
+{% for operation in approved_tools | sort %}
+      - name: {{ operation | to_json }}
+{% if operation == 'create_issue' %}
+        permit: [editors]
+{% endif %}
+{% endfor %}

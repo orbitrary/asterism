@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../resources/asterism.schema.json
+# A fresh installation accepts no API keys.
+users: []
+connections: []

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../schema.json
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+
+    # Note that the session will be started ONLY if you read or write from it.
+    session:
+        isolate_attributes: true
+        name: __Host-asterism-confirm
+        cookie_secure: true
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        # Keep files through the longest supported idle window. The application enforces the active TTL.
+        gc_maxlifetime: 86400
+        gc_probability: 1
+        gc_divisor: 100
+
+    #esi: true
+    #fragments: true
+
+when@test:
+    framework:
+        test: true

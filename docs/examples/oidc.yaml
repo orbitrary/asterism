@@ -1,0 +1,34 @@
+settings:
+  # Omit public_url if DEFAULT_URI already defines the gateway's HTTPS origin.
+  public_url: https://gateway.example.org
+  oauth:
+    claims_ttl: 60
+    redirect_hosts: [client.example.org]
+    provider:
+      type: oidc
+      issuer: https://id.example.org/application/o/asterism/
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
+      scopes: [openid, profile, groups]
+      groups: groups
+      credentials: [weather_key]
+    exchange:
+      endpoint: https://id.example.org/application/o/token/
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
+
+connections:
+  - id: weather
+    type: http
+    prefix: wt
+    name: Weather
+    server: https://weather.example.org
+    permit: [developers]
+    auth:
+      type: bearer
+      providers:
+        - {type: claim, claim: weather_key}
+        - {type: exchange, audience: weather}
+        - {type: personal}
+    tools:
+      - file: asterism/weather.yaml
