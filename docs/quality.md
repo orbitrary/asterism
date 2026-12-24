@@ -8,6 +8,14 @@ composer quality
 php bin/phpunit
 ```
 
+On macOS, the temporary directory often starts with `/var`, a symbolic
+link to `/private/var`. The vault rejects paths through symlinks. Use the
+physical path for test fixtures if the suite reports `storage_unsafe_path`.
+
+```sh
+TMPDIR="$(cd "$TMPDIR" && pwd -P)" php bin/phpunit
+```
+
 [GitHub Actions](../.github/workflows/checks.yaml) runs the same checks on
 PHP 8.4, 8.5 and 8.6. Both tools inspect PHP files in `bin/`, `config/`,
 `public/`, `src/` and `tests/` without rewriting them. Run either check
@@ -27,22 +35,22 @@ PHPStan (MIT) and PHP_CodeSniffer (BSD-3-Clause) are development dependencies.
 Neither adds a transitive package to the lock file. Production installations
 using `composer install --no-dev` omit both tools.
 
-## Local 0.2.2 verification
+## Local verification
 
 On 2026-12-23, fresh Composer installations on PHP 8.4.29, 8.5.14 and
 8.6.1 each passed all 714 tests with 3,758 assertions on PHPUnit 13.5.5.
-PHPStan, PHP_CodeSniffer, the Symfony checks and MOSAIC diagnostics
-with a temporary vault key passed on all three versions. The
+PHPStan, PHP_CodeSniffer, the Symfony checks and gateway diagnostics
+with a temporary vault key passed on all three PHP versions. The
 [production archive](operations.md#build-a-production-archive) passed
 extraction and vault checks under PHP 8.4 and 8.6. The
-[internal review](review.md#internal-review-for-022) records the cases
+[internal review](review.md#internal-review) records the cases
 covered by the new regression tests and the local Ansible run.
 
 ## Dependency review
 
 On 2026-12-23, Composer 2.9.5 reported no matching security advisories
-or abandoned packages in [composer.lock](../composer.lock). This check
-covers the published metadata available on that date.
+or abandoned packages for the dependencies reviewed that day. The results
+apply to that snapshot and the metadata available on that date.
 
 | Scope | Direct | Transitive | MIT | BSD-3-Clause | Apache-2.0 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -55,17 +63,17 @@ The table counts each package once. Composer also lists GPL options for
 license files and copyright notices in release archives, including the
 `NOTICE` files in `opis/json-schema` and `opis/string`.
 
-The 0.2.2 lock updates the direct production dependency `league/commonmark`
+The reviewed lock updated the direct production dependency `league/commonmark`
 from 2.10.15 to 2.11.1 for
 [GHSA-3jp3-hwvj-8g9p](https://github.com/thephpleague/commonmark/security/advisories/GHSA-3jp3-hwvj-8g9p).
-MOSAIC uses the core Markdown extension. It does not enable the affected
+Asterism uses the core Markdown extension. It does not enable the affected
 table or table of contents extensions. The audit covers the package
 version. The following SHA-256 digests identify the reviewed lock files.
 
-| Revision | SHA-256 of `composer.lock` |
+| Snapshot | SHA-256 of `composer.lock` |
 | --- | --- |
-| 0.2.1 (`5844952`) | `53b6951c06e93dff76122c68db2c1f4620799ccd62468d9c1a5ce22891aa11da` |
-| 0.2.2 | `04d83614e4301f9f3694793b58363368a8599826c4957a458156020d8bc0e12a` |
+| Before the update | `53b6951c06e93dff76122c68db2c1f4620799ccd62468d9c1a5ce22891aa11da` |
+| After the update | `04d83614e4301f9f3694793b58363368a8599826c4957a458156020d8bc0e12a` |
 
 A separate targeted update moved `php-http/discovery` to 1.22.0,
 PHPStan to 2.4.1, PHPUnit to 13.5.5 and `phpunit/php-code-coverage`
@@ -76,7 +84,7 @@ The discovery plugin now requires Composer 2 plugin API 2.2 or later.
 Check the support horizon for
 [`defuse/php-encryption` 2.4.0](https://github.com/defuse/php-encryption#php-encryption)
 before release. Its README promises support through at least 2024-01-01.
-Both MOSAIC and `league/oauth2-server` require this package.
+Both Asterism and `league/oauth2-server` require this package.
 
 Repeat the review after dependency changes and before publication.
 Check transitive dependencies as well as direct requirements. Preview

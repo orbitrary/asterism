@@ -27,7 +27,7 @@ final class CompactOpenApiTest extends WebTestCase
     /** Isolate credentials, catalog cache and HTTP requests from the deployed profile. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $key = bin2hex(random_bytes(20));
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', $key);
         $this->client = self::createClient([], [
@@ -40,7 +40,7 @@ final class CompactOpenApiTest extends WebTestCase
         $files = new YamlFiles($this->directory, new ArrayAdapter());
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, 'gateway.yaml'));
         self::getContainer()->set('cache.app', new ArrayAdapter());
-        self::getContainer()->set('mosaic.upstream_client', $this->upstream->client());
+        self::getContainer()->set('asterism.upstream_client', $this->upstream->client());
     }
 
     /** Release the temporary profile and synthetic verifier. */

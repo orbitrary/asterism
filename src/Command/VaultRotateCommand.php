@@ -12,7 +12,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /** Rotate stored entries after installing a key ring containing the new key and all previous keys. */
 #[AsCommand(
-    name: 'mosaic:vault:rotate',
+    name: 'asterism:vault:rotate',
     description: 'Verify vault records and encrypt previous-key entries with the first configured key.'
 )]
 final readonly class VaultRotateCommand

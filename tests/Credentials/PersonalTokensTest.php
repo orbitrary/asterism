@@ -25,7 +25,7 @@ final class PersonalTokensTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $this->clock = new MockClock('@1700000000');
         $vault = new Vault($this->path, base64_encode(random_bytes(32)), $this->clock);
         $this->tokens = new PersonalTokens($vault, $this->clock);

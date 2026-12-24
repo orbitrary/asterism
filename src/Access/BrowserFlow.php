@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class BrowserFlow
 {
-    public const CONSENT = '__Host-mosaic-consent';
-    public const CALLBACK = '__Host-mosaic-state';
+    public const CONSENT = '__Host-asterism-consent';
+    public const CALLBACK = '__Host-asterism-state';
 
     public function __construct(private Vault $vault, private ClockInterface $clock)
     {

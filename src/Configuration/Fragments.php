@@ -7,12 +7,12 @@ namespace App\Configuration;
 /** Collect reviewed fragments under one fixed directory. Each file contributes exactly one definition. */
 final class Fragments
 {
-    public const DIRECTORY = 'mosaic/fragments';
+    public const DIRECTORY = 'asterism/fragments';
 
     /** @return list<string> Paths relative to the configuration root, sorted independently of filesystem order. */
     public static function files(string $directory): array
     {
-        foreach (['mosaic', self::DIRECTORY] as $folder) {
+        foreach (['asterism', self::DIRECTORY] as $folder) {
             $path = "$directory/$folder";
             if (is_link($path)) {
                 throw new InvalidConfiguration("Linked configuration directory $folder.");

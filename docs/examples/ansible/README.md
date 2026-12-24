@@ -1,6 +1,6 @@
-# Review MOSAIC tools with Ansible
+# Review Asterism tools with Ansible
 
-Run this example in a disposable MOSAIC checkout after `composer install`.
+Run this example in a disposable Asterism checkout after `composer install`.
 Use PHP CLI and Ansible Core on the same host. The playbook targets
 `localhost` and reads the [local issue tracker spec](../issues.yaml).
 It never calls the tracker or changes the running gateway's configuration.
@@ -13,13 +13,13 @@ ansible-playbook -i localhost, "$play"
 ansible-playbook -i localhost, "$play" -e demo_action=apply
 ```
 
-Preview stages a [Jinja template](mosaic.yaml.j2), runs `mosaic:validate`
+Preview stages a [Jinja template](asterism.yaml.j2), runs `asterism:validate`
 and checks both users with `--report --dry-run`. Use preview instead of
 Ansible check mode so the CLI can read the staged files. The playbook
 supplies temporary random verifiers through the process environment.
 The profile contains only environment references.
 
-Review the output of `mosaic:discover tracker --user=reviewer --candidates`.
+Review the output of `asterism:discover tracker --user=reviewer --candidates`.
 The first run lists `create_issue` as a candidate. Both users can see
 only `tr_list_issues`. To approve the additional operation, preview the
 new list, check the two catalogs and explicitly apply the same list.
@@ -34,7 +34,7 @@ ansible-playbook -i localhost, "$play" -e demo_action=rollback
 Only `reviewer` gains `tr_create_issue`. Rollback revalidates the preceding
 profile and restores read-only access for both users. The playbook keeps
 one previous root and the referenced specifications under the ignored
-`config/mosaic/ansible-demo/` directory. Reapplying an unchanged root
+`config/asterism/ansible-demo/` directory. Reapplying an unchanged root
 preserves the rollback point.
 
 For Semaphore, use [variables.yaml](variables.yaml) as the non-secret

@@ -18,7 +18,7 @@ final readonly class ConfigLoader
 {
     public function __construct(
         private YamlFiles $files,
-        #[Autowire('%env(MOSAIC_CONFIG)%')] private string $file,
+        #[Autowire('%env(ASTERISM_CONFIG)%')] private string $file,
         private ?Vault $vault = null,
         #[Autowire(env: 'default::DEFAULT_URI')] private ?string $defaultUri = null,
     ) {

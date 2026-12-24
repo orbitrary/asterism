@@ -80,7 +80,7 @@ final readonly class Passwords
             if ($replace !== (null !== $this->current($id))) {
                 throw new \DomainException($replace
                     ? 'This user has no confirmation password.'
-                    : 'A confirmation password already exists. Use mosaic:password:reset to replace it.');
+                    : 'A confirmation password already exists. Use asterism:password:reset to replace it.');
             }
             $this->vault->put(self::STORE, $id, ['hash' => $hash, 'revision' => $revision]);
         });
@@ -113,7 +113,7 @@ final readonly class Passwords
     private static function validateId(string $id): void
     {
         if (!preg_match(self::ID_PATTERN, $id)) {
-            throw new \DomainException('Use the 64-character user ID from the MOSAIC confirmation request.');
+            throw new \DomainException('Use the 64-character user ID from the Asterism confirmation request.');
         }
     }
 

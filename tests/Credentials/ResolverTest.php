@@ -37,14 +37,16 @@ final class ResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $vault = new Vault($this->directory, base64_encode(random_bytes(32)));
         $personal = new PersonalTokens($vault, new MockClock());
         $this->http = new MockHandler();
         $provider = new ProviderHttp(HandlerStack::create($this->http));
         $this->resolver = new Resolver($personal, new TokenExchange($provider));
         $this->settings = new SecuritySettings('https://gateway.example.org', ['type' => 'oidc'], [
-            'endpoint' => 'https://id.example.org/token', 'client_id' => 'mosaic', 'client_secret' => 'fixture-secret',
+            'endpoint' => 'https://id.example.org/token',
+            'client_id' => 'asterism',
+            'client_secret' => 'fixture-secret',
         ]);
         $this->caller = new Principal('123', 'alex', [], 'https://id.example.org', [], 'provider-subject');
         $this->service = $this->target(new CredentialPlan('bearer', [

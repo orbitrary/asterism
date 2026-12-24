@@ -23,14 +23,14 @@ final class StatusPageTest extends WebTestCase
     #[BackupGlobals(true)]
     public function testPublicCheckAndRefresh(): void
     {
-        $_ENV['MOSAIC_UPDATE_CHANNEL'] = 'rc1';
+        $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'rc1';
         $client = self::createClient();
         $client->disableReboot();
         $files = new YamlFiles(__DIR__ . '/../Fixtures', new ArrayAdapter());
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, 'mcp.yaml'));
         self::getContainer()->set('cache.app', new ArrayAdapter());
         $feed = new MockResponse('Unavailable', ['http_code' => 503]);
-        self::getContainer()->set('mosaic.upstream_client', $upstream = new MockHttpClient([$feed]));
+        self::getContainer()->set('asterism.upstream_client', $upstream = new MockHttpClient([$feed]));
         self::getContainer()->set('clock', $clock = new MockClock('2026-01-02T10:20:30+01:00'));
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', 'fixture-token');
 
@@ -38,9 +38,9 @@ final class StatusPageTest extends WebTestCase
             $page = $client->request('GET', '/');
             self::assertResponseIsSuccessful();
             self::assertSafePage($client, 'Ready', '09:20:30');
-            $version = explode('-', Version::current(), 2)[0];
+            $version = Version::current();
             self::assertSame(
-                "https://docs.aavion.dev/versions.json?check=MOSAIC__v$version-rc1",
+                "https://docs.aavion.dev/versions.json?check=Asterism__v$version-rc1",
                 $feed->getRequestUrl(),
             );
             self::assertCount(0, $page->filterXPath('//details'));

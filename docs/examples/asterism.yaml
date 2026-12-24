@@ -5,7 +5,7 @@ users:
   - id: local-alex
     username: alex
     groups: [developers]
-    token_hash: '%env(MOSAIC_ALEX_HASH)%'
+    token_hash: '%env(ASTERISM_ALEX_HASH)%'
 
 connections:
   - id: weather
@@ -15,7 +15,7 @@ connections:
     server: https://weather.example.org
     permit: [developers]
     tools:
-      - file: mosaic/weather.yaml
+      - file: asterism/weather.yaml
 
 help:
   - Search by city or forecast.

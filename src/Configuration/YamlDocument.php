@@ -17,7 +17,7 @@ final class YamlDocument
     /** Use the installed schema for drafts and a single schema snapshot for all files in a request. */
     public static function schema(): string
     {
-        return file_get_contents(__DIR__ . '/../../resources/mosaic.schema.json');
+        return file_get_contents(__DIR__ . '/../../resources/asterism.schema.json');
     }
 
     /** @throws InvalidConfiguration if the YAML or any declared input contract is invalid */

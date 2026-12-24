@@ -34,7 +34,7 @@ final class DiscoverCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->copy(__DIR__ . '/../Fixtures/mcp.yaml', $this->directory . '/mcp.yaml');
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
         $clock = new MockClock();

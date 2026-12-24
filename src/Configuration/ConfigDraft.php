@@ -134,20 +134,20 @@ final class ConfigDraft
     {
         $profile = 'profile' === $kind;
         $key = match ($kind) {
-            'profile' => 'mosaic',
+            'profile' => 'asterism',
             'service' => 'service-' . $definition->id,
             default => $kind . '-' . ($service ?? $definition->prefix) . '-' . ($definition->name ?? 'pattern'),
         };
         $filename = preg_replace('/\.{2,}/', '-', $key) . '-' . substr(hash('sha256', $yaml), 0, 10) . '.yaml';
         $review = 'Draft only. Review permissions, destinations and environment references.'
-            . ' Validate the proposed installation with php bin/console mosaic:validate before deployment.';
+            . ' Validate the proposed installation with php bin/console asterism:validate before deployment.';
 
         return [
             'filename' => $filename,
-            'path' => 'config/' . ($profile ? 'mosaic' : Fragments::DIRECTORY) . '/' . $filename,
+            'path' => 'config/' . ($profile ? 'asterism' : Fragments::DIRECTORY) . '/' . $filename,
             'yaml' => $yaml,
             'review' => $review . ($profile
-                ? ' This is a separate profile. Select it with MOSAIC_CONFIG after review.'
+                ? ' This is a separate profile. Select it with ASTERISM_CONFIG after review.'
                 : ' The first selector on a discovered service restricts it to the selected names.'),
         ];
     }

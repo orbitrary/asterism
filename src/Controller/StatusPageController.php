@@ -21,7 +21,7 @@ final readonly class StatusPageController
         private Readiness $readiness,
         private ClockInterface $clock,
         private UpdateFeed $updates,
-        #[Autowire(env: 'default::MOSAIC_UPDATE_CHANNEL')] private ?string $channel,
+        #[Autowire(env: 'default::ASTERISM_UPDATE_CHANNEL')] private ?string $channel,
     ) {
     }
 

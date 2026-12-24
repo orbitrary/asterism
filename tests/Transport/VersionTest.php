@@ -15,9 +15,11 @@ final class VersionTest extends TestCase
     public function testVersionLabel(): void
     {
         $manifest = json_decode(file_get_contents(__DIR__ . '/../../composer.json'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('orbitrary/asterism', $manifest['name']);
+        self::assertMatchesRegularExpression('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $manifest['version']);
         self::assertSame($manifest['version'], Version::current());
         $html = HtmlPage::Consent->render(['{{name}}' => '{{version}} & <script>']);
-        self::assertStringContainsString('<pre>MOSAIC v' . $manifest['version'] . '</pre>', $html);
+        self::assertStringContainsString('<pre>Asterism v' . $manifest['version'] . '</pre>', $html);
         self::assertStringContainsString('{{version}} &amp; &lt;script&gt;', $html);
     }
 }

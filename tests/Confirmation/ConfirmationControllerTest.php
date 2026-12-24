@@ -42,7 +42,7 @@ final class ConfirmationControllerTest extends WebTestCase
     /** Isolate credentials, session time and pending actions between browsers. */
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         (new Filesystem())->dumpFile($this->path . '/gateway.yaml', 'settings: {}');
         $this->client = self::createClient([], ['REMOTE_ADDR' => '2001:db8::' . bin2hex(random_bytes(2))]);
         $this->client->disableReboot();

@@ -42,7 +42,7 @@ final class AssistantTest extends WebTestCase
         ]);
         $this->client->disableReboot();
         $this->http = new MockHttpClient($this->model(...));
-        self::getContainer()->set('mosaic.upstream_client', $this->http);
+        self::getContainer()->set('asterism.upstream_client', $this->http);
         $files = new YamlFiles(__DIR__ . '/../Fixtures', new ArrayAdapter());
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, $file));
     }

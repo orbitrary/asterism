@@ -33,7 +33,7 @@ final class InlineAdviceTest extends KernelTestCase
     private const ADVICE = '{"answer":"Ask the weather service owner.","recommendations":["wt_publish","wt_unknown"]}';
     private const CALL = [
         'id' => 'call_fixture', 'type' => 'function',
-        'function' => ['name' => 'mosaic_advice', 'arguments' => self::ADVICE],
+        'function' => ['name' => 'asterism_advice', 'arguments' => self::ADVICE],
     ];
 
     /** The function is a return format. Even a denied suggestion produces no upstream call or second completion. */
@@ -50,11 +50,11 @@ final class InlineAdviceTest extends KernelTestCase
         self::assertSame('none', $body['reasoning_effort']);
         self::assertFalse($body['parallel_tool_calls']);
         self::assertArrayNotHasKey('response_format', $body);
-        self::assertSame(['type' => 'function', 'function' => ['name' => 'mosaic_advice']], $body['tool_choice']);
+        self::assertSame(['type' => 'function', 'function' => ['name' => 'asterism_advice']], $body['tool_choice']);
         self::assertCount(1, $body['tools']);
         self::assertSame('function', $body['tools'][0]['type']);
         $function = $body['tools'][0]['function'];
-        self::assertSame('mosaic_advice', $function['name']);
+        self::assertSame('asterism_advice', $function['name']);
         self::assertTrue($function['strict']);
         self::assertFalse($function['parameters']['additionalProperties']);
         self::assertSame(['answer', 'recommendations'], $function['parameters']['required']);
@@ -125,7 +125,7 @@ final class InlineAdviceTest extends KernelTestCase
             ] as $index => $arguments
         ) {
             yield 'invalid arguments ' . $index => [[
-                ['function' => ['name' => 'mosaic_advice', 'arguments' => $arguments]] + self::CALL,
+                ['function' => ['name' => 'asterism_advice', 'arguments' => $arguments]] + self::CALL,
             ]];
         }
     }
@@ -146,16 +146,16 @@ final class InlineAdviceTest extends KernelTestCase
     /** Install the documented files in an isolated configuration root and replace local secrets for this load only. */
     private function example(): Catalog
     {
-        $root = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $files = new Filesystem();
         $environment = $_ENV;
         try {
             foreach (['assistant.yaml', 'assistant.md'] as $name) {
-                $files->copy(__DIR__ . '/../../docs/examples/' . $name, $root . '/mosaic/' . $name);
+                $files->copy(__DIR__ . '/../../docs/examples/' . $name, $root . '/asterism/' . $name);
             }
-            $_ENV['MOSAIC_MODEL_KEY'] = 'fixture-model-secret';
-            $_ENV['MOSAIC_ALEX_HASH'] = hash('sha256', 'fixture-bearer');
-            $config = (new ConfigLoader(new YamlFiles($root, new ArrayAdapter()), 'mosaic/assistant.yaml'))->load();
+            $_ENV['ASTERISM_MODEL_KEY'] = 'fixture-model-secret';
+            $_ENV['ASTERISM_ALEX_HASH'] = hash('sha256', 'fixture-bearer');
+            $config = (new ConfigLoader(new YamlFiles($root, new ArrayAdapter()), 'asterism/assistant.yaml'))->load();
         } finally {
             $_ENV = $environment;
             $files->remove($root);

@@ -45,7 +45,7 @@ final class TransportContractTest extends WebTestCase
         $files = new YamlFiles(__DIR__ . '/../Fixtures', new ArrayAdapter());
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, 'gateway.yaml'));
         self::getContainer()->set('cache.app', new ArrayAdapter());
-        self::getContainer()->set('mosaic.upstream_client', $this->upstream = new MockHttpClient());
+        self::getContainer()->set('asterism.upstream_client', $this->upstream = new MockHttpClient());
     }
 
     /** Discard synthetic credentials before the next test. */

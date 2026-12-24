@@ -7,11 +7,11 @@ or use `settings.public_url` as shown below. A nonempty `DEFAULT_URI` takes
 precedence. Register the callback on the selected origin.
 Set secrets in the server environment and use whole `%env(NAME)%` references.
 
-For OpenID Connect (OIDC) or OAuth, register MOSAIC as a confidential web
+For OpenID Connect (OIDC) or OAuth, register Asterism as a confidential web
 client with the identity provider. For the example below, register exactly
 `https://gateway.example.org/oauth/callback`. Enable authorization code with
 [PKCE S256](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.1).
-MOSAIC uses a separate client registration for each downstream application.
+Asterism uses a separate client registration for each downstream application.
 
 ## OpenID Connect
 
@@ -25,16 +25,16 @@ settings:
     claims_ttl: 60
     provider:
       type: oidc
-      issuer: https://login.example.org/application/o/mosaic/
-      client_id: mosaic
-      client_secret: '%env(MOSAIC_IDP_SECRET)%'
+      issuer: https://login.example.org/application/o/asterism/
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
       scopes: [openid, profile, groups]
       username: preferred_username
       groups: groups
       credentials: [weather_key]
 ```
 
-MOSAIC uses [OpenID discovery](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfig)
+Asterism uses [OpenID discovery](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfig)
 and requires the discovery document and ID token to match the configured
 issuer exactly. By default all endpoints must share the issuer's HTTPS
 origin. If your provider uses another host, add only verified origins to
@@ -42,17 +42,17 @@ origin. If your provider uses another host, add only verified origins to
 A trusted origin can receive secrets or supply verification keys.
 
 The supported client profile uses signed RS256 ID tokens and RSA verification
-keys with a unique `kid`. Publish a matching key ID on the token. MOSAIC reads
+keys with a unique `kid`. Publish a matching key ID on the token. Asterism reads
 the current keys at login. It checks the signature, issue time, expiry, nonce,
 issuer and audience. The client must be the sole audience. A supplied `azp`
-must equal the client ID. MOSAIC verifies `at_hash` when present. It uses
+must equal the client ID. Asterism verifies `at_hash` when present. It uses
 `client_secret_basic` by default and supports advertised `client_secret_post`.
 
-The default scopes are `openid` and `profile`. MOSAIC always requests `openid`.
+The default scopes are `openid` and `profile`. Asterism always requests `openid`.
 Configure the provider to return your selected fields from its JSON UserInfo
 endpoint. Choose scopes the provider supports. The [UserInfo subject](https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse)
 must match the ID token's `sub`. Profile fields supplied only in the ID token
-are ignored so that MOSAIC can reread them during the session.
+are ignored so that Asterism can reread them during the session.
 
 ## OAuth without OpenID Connect
 
@@ -68,8 +68,8 @@ provider:
   authorization_endpoint: https://login.example.org/authorize
   token_endpoint: https://login.example.org/token
   userinfo_endpoint: https://accounts.example.org/me
-  client_id: mosaic
-  client_secret: '%env(MOSAIC_IDP_SECRET)%'
+  client_id: asterism
+  client_secret: '%env(ASTERISM_IDP_SECRET)%'
   scopes: [profile, groups]
   subject: id
   username: name
@@ -79,7 +79,7 @@ provider:
 The identity endpoint must return a JSON object with a stable subject
 (default `sub`). A string or integer ID is accepted. Never use an email
 address or editable display name for ownership. Keep the issuer URL stable.
-MOSAIC prefixes this issuer with `oauth:` internally.
+Asterism prefixes this issuer with `oauth:` internally.
 
 Both HTTP adapters require HTTPS URLs without embedded credentials,
 query strings or fragments. They refuse redirects, limit responses to 1 MiB
@@ -100,7 +100,7 @@ provider:
   port: 636
   base_dn: ou=people,dc=example,dc=org
   bind_dn: uid=reader,dc=example,dc=org
-  bind_password: '%env(MOSAIC_LDAP_PASSWORD)%'
+  bind_password: '%env(ASTERISM_LDAP_PASSWORD)%'
   subject: entryUUID
   username: uid
   groups: memberOf
@@ -113,7 +113,7 @@ Install the directory's CA in the LDAP client's trust store. The certificate
 must cover `host`. Port 636 is the default.
 
 The directory must return exactly one entry for the escaped username.
-MOSAIC rejects blank passwords and checks the supplied password by binding
+Asterism rejects blank passwords and checks the supplied password by binding
 to the returned DN. It never keeps this password. Renewal uses the read-only
 account to search by the immutable, single-valued text ID. Configure the
 search base and directory permissions so disabled users disappear from the
@@ -143,14 +143,14 @@ auth:
     - {type: claim, claim: weather_key}
 ```
 
-Set `claims_ttl` to 10 through 300 seconds. The default is 60. MOSAIC
-refreshes the profile on demand. If the cached profile is unreadable, MOSAIC
+Set `claims_ttl` to 10 through 300 seconds. The default is 60. Asterism
+refreshes the profile on demand. If the cached profile is unreadable, Asterism
 asks the provider for fresh data. A changed subject, expired login or failed
 lookup requires a new login. The provider's access token stays separate from
-the gateway bearer token. MOSAIC keeps the provider token in the encrypted
+the gateway bearer token. Asterism keeps the provider token in the encrypted
 login record to renew UserInfo or perform token exchange. The login ends at
 provider access token expiry when known, or after eight hours at the latest.
 
-Run `php bin/console mosaic:validate` to check the configuration locally.
+Run `php bin/console asterism:validate` to check the configuration locally.
 Test the live callback, scope mappings and group removal with a test account
 before granting access. The automated tests use simulated provider responses.

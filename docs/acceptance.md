@@ -1,7 +1,7 @@
 # Phase 10 integration checks
 
 Copy this checklist for each test run. The
-[phase 10 plan](implementation-plan.md#10-verify-real-integrations-03x-dev)
+[phase 10 plan](implementation-plan.md#10-verify-real-integrations)
 tracks completed checks.
 
 Use a test deployment with two synthetic accounts and disposable
@@ -12,7 +12,7 @@ before testing.
 ## Preparation
 
 - [ ] Configure the [HTTPS origin and vault](authentication.md#set-up-the-gateway).
-  Run `php bin/console mosaic:validate` and `php bin/console mosaic:doctor`
+  Run `php bin/console asterism:validate` and `php bin/console asterism:doctor`
   under the application account. Confirm that `GET /readyz` returns 200.
 - [ ] Use [optional probes](operations.md#probe-a-configured-service-or-login-provider)
   only for the intended test endpoints. A successful provider probe checks
@@ -20,11 +20,11 @@ before testing.
 
 ## Authentik and OAuth
 
-- [ ] Follow the [OIDC guide](identity.md#openid-connect). Register MOSAIC's
+- [ ] Follow the [OIDC guide](identity.md#openid-connect). Register Asterism's
   exact `/oauth/callback` URL with Authentik. Check the issuer and confirm
   that UserInfo supplies the test groups.
 - [ ] Use [dynamic registration](oauth-engine.md#client-registration) at
-  MOSAIC. Approve the callback in the browser, complete PKCE with S256 and
+  Asterism. Approve the callback in the browser, complete PKCE with S256 and
   call `status`. Refresh the grant and verify that the new access token
   works and the previous access token fails.
 - [ ] Remove the reviewer group in Authentik. After `claims_ttl`, repeat
@@ -52,7 +52,7 @@ before testing.
   and confirm that only the owner sees `stored: true` and gains access.
 - [ ] Revoke the first token upstream. Confirm that a 401 offers `user`
   with `credential_start` for the right service. Check that the call runs
-  once and that the client stays signed in to MOSAIC.
+  once and that the client stays signed in to Asterism.
 - [ ] Replace the credential with a second test token that reads different
   test data. Repeat the call without clearing the cache. Verify the second
   result. Run `credential_delete`, confirm `stored: false` and repeat the
@@ -61,7 +61,7 @@ before testing.
 ## Luna through Open WebUI and LiteLLM
 
 - [ ] Give two Grav test sites similar tools. Map a fictional homepage to
-  one site in the [assistant context](assistant.md#control-what-leaves-mosaic)
+  one site in the [assistant context](assistant.md#control-what-leaves-asterism)
   or an external knowledge source. Ask which tool reads that homepage.
   Compare plain replies with structured replies where supported. Record
   the selected site and advice quality separately from access enforcement.
@@ -88,7 +88,7 @@ actual client or service under test. Only a live run covers that integration.
 Keep tokens, codes, personal data, private URLs, prompts and catalogs out of
 the report. Record only synthetic role labels and sanitized outcomes.
 
-| Date | MOSAIC version and revision | Check | Environment | Client and provider versions | Role and expected access | Observed result | Pass or fail |
+| Date | Asterism version and revision | Check | Environment | Client and provider versions | Role and expected access | Observed result | Pass or fail |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | |
 

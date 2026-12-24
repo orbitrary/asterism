@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 /** Only an immutable subject and its provider authorization survive the short profile cache. */
 final readonly class Sessions
 {
-    public const COOKIE = '__Host-mosaic-owner';
+    public const COOKIE = '__Host-asterism-owner';
 
     public function __construct(
         private Vault $vault,
@@ -101,7 +101,7 @@ final readonly class Sessions
     {
         $key = $this->vault->derive('profile-cache');
         $cipher = new VaultCipher(base64_encode($key));
-        $name = 'mosaic.profile.' . hash('sha256', $key . $id);
+        $name = 'asterism.profile.' . hash('sha256', $key . $id);
         $item = $this->cache->getItem($name);
         $now = $this->clock->now()->getTimestamp();
         if ('' === $principal->username) {

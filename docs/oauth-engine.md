@@ -9,8 +9,8 @@ configured. If a reverse proxy terminates TLS, configure Symfony to trust only
 that proxy. Exclude authorization headers, browser cookies, form bodies and
 OAuth query strings from access logs and traces.
 
-MOSAIC is the authorization server for its clients. The external provider
-signs the user in to MOSAIC. Each client receives an opaque MOSAIC token.
+Asterism is the authorization server for its clients. The external provider
+signs the user in to Asterism. Each client receives an opaque Asterism token.
 The same protected resource covers MCP, HTTP calls and the personalized
 OpenAPI document.
 
@@ -73,7 +73,7 @@ stricter limit at the reverse proxy for this endpoint.
 2. Check both `state` and `iss` on the callback. A denial returns
    `error=access_denied`. On approval, exchange the code within two minutes.
 3. Post `grant_type=authorization_code`, `client_id`, `resource`, `redirect_uri`,
-   `code` and `code_verifier` to `/oauth/token`. Send tokens to MOSAIC only
+   `code` and `code_verifier` to `/oauth/token`. Send tokens to Asterism only
    using the `Authorization: Bearer` header for protected API requests.
 4. To refresh, post `grant_type=refresh_token`, `client_id`, `resource` and
    the current `refresh_token`. Save the new pair together. The old access
@@ -88,7 +88,7 @@ stricter limit at the reverse proxy for this endpoint.
    provider token and browser proof for personal credential changes.
 
 Token and revocation requests use `application/x-www-form-urlencoded`.
-Keep these parameters out of the request URL. MOSAIC accepts up to 32
+Keep these parameters out of the request URL. Asterism accepts up to 32
 query or form fields, each name once, and limits registration, query and
 form data to 32 KiB. Include the same [MCP resource](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 on authorization and both kinds of token request.
@@ -101,7 +101,7 @@ earlier at the identity provider. Rotation cannot extend the login session.
 
 [League OAuth2 Server](https://oauth2.thephpleague.com/authorization-server/auth-code-grant/)
 handles authorization codes, PKCE and refresh grants. A per-grant Defuse key
-protects League's codes and refresh tokens. MOSAIC encrypts this key inside the
+protects League's codes and refresh tokens. Asterism encrypts this key inside the
 vault. Rotating the vault keys preserves unexpired grants.
 
 The vault stores token digests and an opaque login reference. The active pair

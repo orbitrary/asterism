@@ -33,7 +33,7 @@ final class OAuthControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->directory);
         $_SERVER['TEST_DCR_SECRET'] = 'example-client-secret';
         file_put_contents($this->directory . '/gateway.yaml', <<<'YAML'
@@ -69,6 +69,7 @@ final class OAuthControllerTest extends WebTestCase
         $path = '/.well-known/oauth-protected-resource';
         $this->client->request('GET', self::ORIGIN . $path);
         $resource = $this->body(200);
+        self::assertSame('Asterism', $resource['resource_name']);
         self::assertSame(self::ORIGIN . '/mcp', $resource['resource']);
         self::assertSame([self::ORIGIN], $resource['authorization_servers']);
         $this->client->request('GET', self::ORIGIN . $path . '/mcp');

@@ -7,6 +7,7 @@ Asterism is an MCP gateway published by Orbitrary. A client reaches tools from s
 - Work from the repository root. Read `README.md`, `docs/concept.md` and the relevant phase in `docs/implementation-plan.md` before changing behaviour. The design describes the target. Check the code and tests for current capabilities.
 - If this directory contains only planning files, work on those files. Do not initialise a replacement app or move a checkout unless requested.
 - Check `git status --short` in a checkout. Preserve existing work. Use Asterism as the product name and Orbitrary as the publisher. Treat changes to configuration keys, environment variables, namespaces, routes and stored identifiers as separate compatibility decisions.
+- Keep the numeric version in `composer.json` unchanged unless the maintainer explicitly approves a version change. Set the update channel separately with `ASTERISM_UPDATE_CHANNEL`.
 - Check PHP and Symfony constraints in `composer.json`, resolved versions in `composer.lock` and recipes in `symfony.lock`. Verify installed packages, source and changelogs in `vendor/`. Use the [Symfony documentation](https://symfony.com/doc/) for the installed version.
 
 ## Preserve and test the gateway contracts

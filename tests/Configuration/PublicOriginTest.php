@@ -18,7 +18,7 @@ final class PublicOriginTest extends KernelTestCase
 {
     /** The default installation can take its public origin from Symfony alone. */
     #[WithEnvironmentVariable('DEFAULT_URI', 'https://gateway.example.org:8443')]
-    #[WithEnvironmentVariable('MOSAIC_CONFIG', 'mcp.yaml')]
+    #[WithEnvironmentVariable('ASTERISM_CONFIG', 'mcp.yaml')]
     #[WithEnvironmentVariable('TEST_ALEX_HASH', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')]
     public function testEnvironmentBinding(): void
     {

@@ -13,7 +13,7 @@ use GuzzleHttp\Psr7\Response;
 /** Signed, in-process OIDC exchanges for the documented example. No external network or keys. */
 final class OpenIdProvider
 {
-    private const ISSUER = 'https://id.example.org/application/o/mosaic/';
+    private const ISSUER = 'https://id.example.org/application/o/asterism/';
     private const METADATA = [
         'issuer' => self::ISSUER, 'authorization_endpoint' => 'https://id.example.org/authorize',
         'token_endpoint' => 'https://id.example.org/token', 'jwks_uri' => 'https://id.example.org/keys',
@@ -35,7 +35,7 @@ final class OpenIdProvider
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
         $public = openssl_pkey_get_details($key)['rsa'];
         $id = JWT::encode([
-            'sub' => 'alex-1', 'iss' => self::ISSUER, 'aud' => 'mosaic', 'iat' => time(),
+            'sub' => 'alex-1', 'iss' => self::ISSUER, 'aud' => 'asterism', 'iat' => time(),
             'exp' => time() + 300, 'nonce' => $nonce,
         ], $key, 'RS256', 'one');
         $this->responses->append(

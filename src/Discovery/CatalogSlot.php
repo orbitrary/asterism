@@ -25,7 +25,7 @@ final readonly class CatalogSlot
     {
         $shared = $service->discovery->shared;
         $owner = $shared ? null : $caller->key();
-        $this->key = 'mosaic.listing.' . hash('sha256', serialize([$service->id, $owner]));
+        $this->key = 'asterism.listing.' . hash('sha256', serialize([$service->id, $owner]));
         $this->version = hash('sha256', serialize([$service->version(), $shared ? null : $caller->groups]));
         $this->revision = $service->openApi?->revision;
         $this->interval = $service->discovery->minutes * 60;

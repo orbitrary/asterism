@@ -22,7 +22,7 @@ final readonly class VaultCleanup
         try {
             $this->vault->cleanup();
         } catch (StorageFailure) {
-            $this->logger->warning('MOSAIC vault cleanup failed.');
+            $this->logger->warning('Asterism vault cleanup failed.');
         }
     }
 }

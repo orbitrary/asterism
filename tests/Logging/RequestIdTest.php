@@ -37,7 +37,7 @@ final class RequestIdTest extends WebTestCase
         $container = self::getContainer();
         $container->set('logger', $logger);
         $container->set('cache.app', new ArrayAdapter());
-        $container->set('mosaic.upstream_client', $upstream->client());
+        $container->set('asterism.upstream_client', $upstream->client());
         $files = new YamlFiles(__DIR__ . '/../Fixtures', new ArrayAdapter());
         $container->set(ConfigLoader::class, new ConfigLoader($files, 'mcp.yaml'));
         $key = bin2hex(random_bytes(24));

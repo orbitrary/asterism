@@ -165,7 +165,7 @@ final readonly class YamlFiles
             }
             $version = hash('sha256', $section . "\0" . $schema . "\0" . $yaml);
             $document = $this->cache->get(
-                'mosaic.yaml.' . $version,
+                'asterism.yaml.' . $version,
                 static function (ItemInterface $item) use ($file, $section, $yaml, $schema) {
                     $item->expiresAfter(3600);
 

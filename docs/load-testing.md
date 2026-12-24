@@ -2,14 +2,14 @@
 
 Three local runs on 2026-12-21 covered 2,304 requests from eight concurrent
 clients. All 792 permitted calls returned the expected synthetic owner,
-service and operation. MOSAIC blocked all 936 restricted or unknown calls
+service and operation. The gateway blocked all 936 restricted or unknown calls
 locally. All 576 catalog requests matched the caller's current permissions.
 
 ## Workload
 
 Use an isolated copy with an empty cache and a disposable vault for each
-run. The measurements used one snapshot of the 0.2.0 development tree
-based on `e80efbe`, with debug disabled in production mode. Nginx 1.28.3
+run. All three measurements used the same development snapshot in
+production mode with debug disabled. Nginx 1.28.3
 served the gateway and three synthetic OpenAPI services over loopback
 HTTPS. The gateway and fixtures had separate PHP-FPM 8.6.1 pools with
 eight workers each. The clients and gateway trusted the test certificate.
@@ -22,7 +22,7 @@ eight workers each. The clients and gateway trusted the test certificate.
    to store a distinct personal bearer token for each allowed account and
    service pair. Use no other provider. Require the fixture to check the
    token's service and derive the owner from the token. Each token exposes
-   two GET operations, `view_<owner>` and `review`. In MOSAIC, select
+   two GET operations, `view_<owner>` and `review`. In Asterism, select
    `view_*` for all service users and permit `review` only for reviewers.
    Add a 10 ms fixture delay to each specification download and call.
 3. Start one client per account together. The Python 3.14 clients used

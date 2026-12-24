@@ -7,7 +7,7 @@ namespace App\Transport;
 use App\Update\UpdateResult;
 use App\Version;
 
-/** Render the bundled browser views inside the shared MOSAIC layout. */
+/** Render the bundled browser views inside the shared Asterism layout. */
 enum HtmlPage: string
 {
     case Status = 'status';
@@ -33,7 +33,7 @@ enum HtmlPage: string
     ): string {
         $directory = __DIR__ . '/../../resources/';
         $layout = file_get_contents($directory . 'page.html');
-        $version = 'MOSAIC v' . htmlspecialchars(Version::current(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $version = 'Asterism v' . htmlspecialchars(Version::current(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $content = file_get_contents($directory . $this->value . '.html');
         $values = array_map(
             static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),

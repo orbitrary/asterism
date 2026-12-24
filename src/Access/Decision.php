@@ -30,7 +30,7 @@ enum Decision: string
     {
         return match ($this) {
             self::Hold => 'Awaiting approval.',
-            self::Confirm => 'User confirmation is required in the MOSAIC browser form.',
+            self::Confirm => 'User confirmation is required in the Asterism browser form.',
             default => null,
         };
     }

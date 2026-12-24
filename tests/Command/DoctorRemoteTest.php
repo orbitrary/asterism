@@ -51,7 +51,7 @@ final class DoctorRemoteTest extends KernelTestCase
     /** Keep every credential, vault record and cache entry local to one test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', random_bytes(20));
         $_SERVER['TEST_PROBE_TOKEN'] = 'synthetic-private-token';
         $vault = new Vault($this->directory . '/vault', base64_encode(random_bytes(32)));
@@ -181,7 +181,7 @@ final class DoctorRemoteTest extends KernelTestCase
         self::assertSame('fail', $report['status']);
         self::assertSame(['status' => 'ok'], $report['checks']['connectivity']);
         self::assertSame('fail', $report['checks']['catalog']['status']);
-        self::assertStringContainsString('mosaic:discover', $report['checks']['catalog']['hint']);
+        self::assertStringContainsString('asterism:discover', $report['checks']['catalog']['hint']);
         self::assertArrayNotHasKey('provider', $report['checks']);
         self::assertSame(2, $this->http->getRequestsCount());
         foreach (['private', 'alex', 'git', 'example.org'] as $sensitive) {
@@ -243,12 +243,12 @@ final class DoctorRemoteTest extends KernelTestCase
         $service['auth'] = ['type' => 'bearer', 'credentials' => '%env(TEST_PROBE_TOKEN)%'];
         $profile['connections'][0] = $service + $profile['connections'][0];
         if ($provider) {
-            $profile['settings']['public_url'] = 'https://mosaic.example.org';
+            $profile['settings']['public_url'] = 'https://asterism.example.org';
             $profile['settings']['oauth']['provider'] = $provider;
         }
         (new Filesystem())->dumpFile($this->directory . '/gateway.yaml', Yaml::dump($profile, 8, 2));
 
-        self::getContainer()->set('mosaic.upstream_client', $this->http);
+        self::getContainer()->set('asterism.upstream_client', $this->http);
 
         return new CommandTester(self::getContainer()->get(DoctorCommand::class));
     }

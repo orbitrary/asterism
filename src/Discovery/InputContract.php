@@ -8,7 +8,7 @@ use App\Gateway\ToolFailure;
 use Opis\JsonSchema\CompliantValidator;
 use Opis\JsonSchema\Exceptions\SchemaException;
 
-/** Restrict upstream input schemas to the intersection understood by MOSAIC and OpenAPI. */
+/** Restrict upstream input schemas to the intersection understood by Asterism and OpenAPI. */
 final readonly class InputContract
 {
     private const MAX_BYTES = 131072;
@@ -26,7 +26,7 @@ final readonly class InputContract
     public function __construct()
     {
         $schema = json_decode(
-            file_get_contents(__DIR__ . '/../../resources/mosaic.schema.json'),
+            file_get_contents(__DIR__ . '/../../resources/asterism.schema.json'),
             flags: JSON_THROW_ON_ERROR
         );
         $this->contract = (object) ['$defs' => $schema->{'$defs'}, '$ref' => '#/$defs/input'];

@@ -1,4 +1,4 @@
-# Copy this file and assistant.md into config/mosaic/ for a standalone example.
+# Copy this file and assistant.md into config/asterism/ for a standalone example.
 settings:
   assistant:
     enabled: true
@@ -8,18 +8,18 @@ settings:
     inline_tool: true
     # Send the full permitted catalog by default. Uncomment to rank tools locally.
     # max_candidates: 32
-    api_key: '%env(MOSAIC_MODEL_KEY)%'
+    api_key: '%env(ASTERISM_MODEL_KEY)%'
     group_map:
       developers: engineering
     denied_summaries:
       wt_publish: Publish a public weather warning.
-    context_file: mosaic/assistant.md
+    context_file: asterism/assistant.md
 
 users:
   - id: local-alex
     username: alex
     groups: [developers]
-    token_hash: '%env(MOSAIC_ALEX_HASH)%'
+    token_hash: '%env(ASTERISM_ALEX_HASH)%'
 
 connections:
   - id: weather

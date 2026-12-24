@@ -61,7 +61,7 @@ final class SwaggerProxyTest extends WebTestCase
     /** Isolate the gateway configuration, upstream traffic and discovery cache. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->dumpFile($this->directory . '/notes.yml', self::API);
         $files->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'
@@ -88,7 +88,7 @@ final class SwaggerProxyTest extends WebTestCase
         $loader = new ConfigLoader(new YamlFiles($this->directory, new ArrayAdapter()), 'gateway.yaml');
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
-        self::getContainer()->set('mosaic.upstream_client', $this->http = new MockHttpClient());
+        self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
     }
 
     /** Discard the temporary verifier and documents. */

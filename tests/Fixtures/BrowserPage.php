@@ -15,16 +15,25 @@ final class BrowserPage
     public static function assertLayout(KernelBrowser $client): void
     {
         $page = $client->getCrawler();
-        Assert::assertSame(['MOSAIC'], $page->filterXPath('//title')->extract(['_text']));
+        Assert::assertSame(['Asterism'], $page->filterXPath('//title')->extract(['_text']));
         Assert::assertSame(['/assets/style.css'], $page->filterXPath('//link[@rel="stylesheet"]')->extract(['href']));
         Assert::assertCount(1, $page->filterXPath('//link[@rel="icon" and @href="/assets/mark.png"]'));
-        Assert::assertCount(1, $page->filterXPath('//img[@src="/assets/mark.png"]'));
+        Assert::assertCount(1, $page->filterXPath('//link[@rel="icon" and @href="/assets/favicon.svg"]'));
+        Assert::assertSame(
+            ['/assets/asterism-dark.svg', '/assets/landscape-dark.webp', '/assets/orbitrary-dark.svg'],
+            $page->filterXPath('//picture/source[contains(@media, "prefers-color-scheme: dark")]')->extract(['srcset']),
+        );
         Assert::assertCount(
             1,
-            $page->filterXPath('//header[normalize-space(.)="MOSAIC"]//img[@src="/assets/mark.png"]'),
+            $page->filterXPath('//footer/picture/img[@alt="Orbitrary" and @src="/assets/orbitrary-light.svg"]'),
+        );
+        Assert::assertCount(1, $page->filterXPath('//footer[normalize-space(.)=normalize-space(pre)]'));
+        Assert::assertCount(
+            1,
+            $page->filterXPath('//header//img[@alt="Asterism" and @src="/assets/asterism-light.svg"]'),
         );
         Assert::assertCount(1, $page->filterXPath('//img[@src="/assets/landscape.webp"]'));
-        Assert::assertSame(['MOSAIC v' . Version::current()], $page->filterXPath('//footer/pre')->extract(['_text']));
+        Assert::assertSame(['Asterism v' . Version::current()], $page->filterXPath('//footer/pre')->extract(['_text']));
         Assert::assertStringContainsString(
             "img-src 'self'",
             $client->getResponse()->headers->get('Content-Security-Policy'),

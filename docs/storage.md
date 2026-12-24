@@ -7,9 +7,13 @@ filesystem that supports directory locks and atomic rename. Restrict write
 access to the parent directory and all ancestors to trusted accounts.
 Do not place the vault behind a symlink.
 
+Records are bound to the Asterism vault format. Before an upgrade,
+[verify a copy](operations.md#prepare-an-upgrade) with the target build.
+Key rotation only works on records the installed build can read.
+
 ## Configure
 
-Set `MOSAIC_VAULT_KEYS` through the server's secret manager. Each key is 32
+Set `ASTERISM_VAULT_KEYS` through the server's secret manager. Each key is 32
 random bytes in standard padded Base64. Generate a key once on a private
 terminal and store it separately from the vault.
 
@@ -33,7 +37,7 @@ including on hold. Saving a credential never grants permission to run a tool.
 1. Send `action: credential_start` with the `service` ID. A new code replaces
    any earlier code for the same owner and destination. It expires in five minutes.
 2. Open the returned HTTPS URL in the browser you used to sign in, or enter
-   your local MOSAIC API key in the form. Enter the service ID, one-time code
+   your local Asterism API key in the form. Enter the service ID, one-time code
    and upstream credential. For [Basic authentication](authentication.md#basic-authentication)
    enter `user:pass`. Keep credentials out of tool calls, chat and URLs.
 3. Use `action: credential_delete` with the same service ID to remove the stored
@@ -48,9 +52,9 @@ Delete the old entry before changing or hiding a service if you no longer need i
 
 1. Stop request processing. Back up the entire vault and keep a separate
    protected copy of the original keys.
-2. Set `MOSAIC_VAULT_KEYS` to a comma-separated list with the new key first
+2. Set `ASTERISM_VAULT_KEYS` to a comma-separated list with the new key first
    and all previous keys after it. Use the same order everywhere.
-3. Run `php bin/console mosaic:vault:rotate` as the application account.
+3. Run `php bin/console asterism:vault:rotate` as the application account.
    This checks every record and rewrites those encrypted with previous keys.
    A second successful run should report zero changes.
 4. Only after success, remove the previous keys from the live setting and
@@ -66,7 +70,7 @@ protocol artifacts may require users to start authorization again.
 ## Recovery and limits
 
 Stop requests before restoring a consistent backup. Restore the directory,
-ownership, permissions and matching keys. Run `mosaic:vault:rotate` to verify
+ownership, permissions and matching keys. Run `asterism:vault:rotate` to verify
 the records before resuming service. A backup can restore previously revoked
 grants or credentials. Invalidate affected sessions and replace revoked
 upstream credentials before accepting traffic. A lost key cannot be recovered

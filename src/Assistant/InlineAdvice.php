@@ -9,7 +9,7 @@ use App\Gateway\ToolFailure;
 /** A single response format for model gateways that support strict Chat Completions functions. */
 final class InlineAdvice
 {
-    private const NAME = 'mosaic_advice';
+    private const NAME = 'asterism_advice';
 
     /**
      * Declare only the return value. The model receives no execution parameters or upstream functions.

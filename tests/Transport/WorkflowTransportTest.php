@@ -26,7 +26,7 @@ final class WorkflowTransportTest extends WebTestCase
     protected function setUp(): void
     {
         $this->input = ['city' => 'Berlin', 'meta' => (object) [], 'tags' => []];
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->directory);
         $this->configure('devs');
         $_SERVER['TEST_DEV_HASH'] = hash('sha256', str_repeat('d', 40));
@@ -48,7 +48,7 @@ final class WorkflowTransportTest extends WebTestCase
 
             return new JsonMockResponse(json_decode($options['body'], flags: JSON_THROW_ON_ERROR));
         });
-        self::getContainer()->set('mosaic.upstream_client', $this->upstream);
+        self::getContainer()->set('asterism.upstream_client', $this->upstream);
     }
 
     protected function tearDown(): void

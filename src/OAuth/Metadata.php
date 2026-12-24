@@ -21,7 +21,7 @@ final class Metadata
     {
         return [
             'resource' => $settings->resource(),
-            'resource_name' => 'MOSAIC',
+            'resource_name' => 'Asterism',
             'authorization_servers' => [$settings->origin],
             'bearer_methods_supported' => ['header'],
             'scopes_supported' => [Scope::Mcp->value],

@@ -15,7 +15,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /** Validate a deployment locally without contacting upstream services. */
-#[AsCommand(name: 'mosaic:validate', description: 'Validate the gateway configuration and environment references.')]
+#[AsCommand(name: 'asterism:validate', description: 'Validate the gateway configuration and environment references.')]
 final readonly class ValidateCommand
 {
     public function __construct(private ConfigLoader $loader, private Importer $importer)
@@ -68,7 +68,7 @@ final readonly class ValidateCommand
 
         if ($skipped) {
             $noun = 1 === $skipped ? 'operation' : 'operations';
-            $io->warning("$service->id skipped $skipped $noun. Run mosaic:discover with --report.");
+            $io->warning("$service->id skipped $skipped $noun. Run asterism:discover with --report.");
         }
     }
 }

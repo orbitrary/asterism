@@ -25,7 +25,7 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class CredentialConfigTest extends TestCase
 {
-    private const SECRET = '%env(TEST_MOSAIC_PROVIDER_SECRET)%';
+    private const SECRET = '%env(TEST_ASTERISM_PROVIDER_SECRET)%';
     private const OAUTH = [
         'provider' => [
             'type' => 'oidc', 'issuer' => 'https://identity.example.org',
@@ -45,14 +45,14 @@ final class CredentialConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-credentials-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-credentials-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->directory);
-        $_ENV['TEST_MOSAIC_PROVIDER_SECRET'] = 'synthetic-only';
+        $_ENV['TEST_ASTERISM_PROVIDER_SECRET'] = 'synthetic-only';
     }
 
     protected function tearDown(): void
     {
-        unset($_ENV['TEST_MOSAIC_PROVIDER_SECRET']);
+        unset($_ENV['TEST_ASTERISM_PROVIDER_SECRET']);
         (new Filesystem())->remove($this->directory);
     }
 

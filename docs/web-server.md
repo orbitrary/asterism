@@ -1,11 +1,11 @@
-# Serve MOSAIC with Apache or Nginx
+# Serve Asterism with Apache or Nginx
 
 Use one HTTPS origin on a Linux host. The examples terminate TLS at the
 web server and pass requests to a dedicated PHP-FPM pool. Replace
 `gateway.example.org`, the certificate and log paths, the socket and
-`/srv/mosaic/release` with the values for your installation. Use a
+`/srv/asterism/release` with the values for your installation. Use a
 separate hostname if the rest of your site lives under a URL prefix.
-MOSAIC expects its routes at the root of the origin.
+Asterism expects its routes at the root of the origin.
 
 ## Install on a new host
 
@@ -27,18 +27,18 @@ MOSAIC expects its routes at the root of the origin.
    APP_ENV=prod
    APP_DEBUG=0
    DEFAULT_URI=https://gateway.example.org
-   MOSAIC_CONFIG=mosaic.local.yaml
-   MOSAIC_UPDATE_CHANNEL=stable
+   ASTERISM_CONFIG=asterism.local.yaml
+   ASTERISM_UPDATE_CHANNEL=stable
    ```
 
    A nonempty `DEFAULT_URI` overrides [`settings.public_url`](configuration.md#public-origin).
    Choose the [update channel](configuration.md#release-notifications) explicitly.
    The channel is independent of `APP_ENV`. The source `.env` selects `dev`.
-5. Create `config/mosaic.local.yaml` for a [local account](configuration.md#create-a-local-profile)
+5. Create `config/asterism.local.yaml` for a [local account](configuration.md#create-a-local-profile)
    or [external login](authentication.md#set-up-the-gateway). The documentation
    examples are in the source repository. Enable the [vault](storage.md#configure)
    for OAuth, confirmations or personal credentials. Supply the same key ring to both processes.
-6. Run `php bin/console mosaic:validate` and `php bin/console mosaic:doctor`
+6. Run `php bin/console asterism:validate` and `php bin/console asterism:doctor`
    as the application account. Check the [expected results](operations.md#verify-the-deployment).
    During an upgrade, move the vault before running the first doctor check
    in the new release.
@@ -62,17 +62,17 @@ must preserve the HTTPS host, port and query string. Check the contents
 of your distribution's `fastcgi_params` before adding duplicate parameters.
 
 ```nginx
-log_format mosaic '$time_iso8601 $request_method $status $request_time';
+log_format asterism '$time_iso8601 $request_method $status $request_time';
 
 server {
     listen 443 ssl;
     server_name gateway.example.org;
-    ssl_certificate /etc/mosaic/tls/fullchain.pem;
-    ssl_certificate_key /etc/mosaic/tls/privkey.pem;
-    root /srv/mosaic/release/public;
-    access_log /var/log/nginx/mosaic-access.log mosaic;
+    ssl_certificate /etc/asterism/tls/fullchain.pem;
+    ssl_certificate_key /etc/asterism/tls/privkey.pem;
+    root /srv/asterism/release/public;
+    access_log /var/log/nginx/asterism-access.log asterism;
 
-    location ~ ^/assets/[A-Za-z0-9._-]+\.(css|png|txt|webp|woff2)$ {
+    location ~ ^/assets/([A-Za-z0-9._-]+\.(css|png|svg|webp)|fonts/[A-Za-z0-9._-]+\.woff2)$ {
         try_files $uri =404;
     }
 
@@ -85,14 +85,14 @@ server {
         include /etc/nginx/fastcgi_params;
         fastcgi_param SCRIPT_FILENAME $document_root/index.php;
         fastcgi_param HTTP_AUTHORIZATION $http_authorization if_not_empty;
-        fastcgi_pass unix:/run/php/mosaic.sock;
+        fastcgi_pass unix:/run/php/asterism.sock;
         fastcgi_buffering off;
     }
 }
 ```
 
 Keep `if_not_empty` on the authorization parameter. An empty header can
-cause MOSAIC to reject public OAuth client registration with HTTP 400.
+cause Asterism to reject public OAuth client registration with HTTP 400.
 Run `nginx -t` before reloading the service.
 
 ### Apache 2.4
@@ -108,12 +108,12 @@ sends application routes to `index.php`. Scope the PHP handler to that file.
 <VirtualHost *:443>
     ServerName gateway.example.org
     SSLEngine on
-    SSLCertificateFile /etc/mosaic/tls/fullchain.pem
-    SSLCertificateKeyFile /etc/mosaic/tls/privkey.pem
-    DocumentRoot /srv/mosaic/release/public
-    CustomLog /var/log/apache2/mosaic-access.log "%t %m %>s %D"
+    SSLCertificateFile /etc/asterism/tls/fullchain.pem
+    SSLCertificateKeyFile /etc/asterism/tls/privkey.pem
+    DocumentRoot /srv/asterism/release/public
+    CustomLog /var/log/apache2/asterism-access.log "%t %m %>s %D"
 
-    <Directory /srv/mosaic/release/public>
+    <Directory /srv/asterism/release/public>
         Options None
         AllowOverride None
         Require all granted
@@ -122,7 +122,7 @@ sends application routes to `index.php`. Scope the PHP handler to that file.
         CGIPassAuth On
 
         <Files "index.php">
-            SetHandler "proxy:unix:/run/php/mosaic.sock|fcgi://localhost/"
+            SetHandler "proxy:unix:/run/php/asterism.sock|fcgi://localhost/"
         </Files>
     </Directory>
 </VirtualHost>
@@ -156,7 +156,7 @@ does not verify authentication or header forwarding. With OAuth enabled,
 check that `/.well-known/oauth-authorization-server` reports the correct
 issuer. Use the [integration checklist](acceptance.md) for client sign-in.
 
-The examples passed local HTTPS checks with Apache 2.4.66 and Nginx 1.28.3
+Local HTTPS checks used Apache 2.4.66 and Nginx 1.28.3
 on loopback with PHP-FPM 8.6.1 and synthetic accounts. Checks covered the
 status page, CSS, probes, credential form, OAuth metadata and registration,
 anonymous rejection, both OpenAPI modes, `POST /api/list` and MCP discovery.
@@ -165,11 +165,10 @@ The checks used a local test certificate and no external identity provider.
 ## Update, migrate and roll back
 
 1. Prepare a separate release directory. Keep the old release available.
-   Read the [migration notes](operations.md#upgrade-from-an-earlier-development-build).
-   The upgrade from 0.1.9 to 0.2.0 needs no database or vault conversion.
-   Review the broader OpenAPI support before activating existing wildcards.
+   Follow the [upgrade checks](operations.md#prepare-an-upgrade) to verify
+   vault compatibility and review the effect of existing wildcard selectors.
 2. Restore local settings and includes to the candidate. Keep its caches
-   separate. Run `mosaic:validate` before switching. For YAML-only changes
+   separate. Run `asterism:validate` before switching. For YAML-only changes
    follow the [configuration rollout](operations.md#publish-configuration-through-semaphore).
 3. Drain requests and pause console writes. [Back up](operations.md#back-up-and-restore)
    the vault and configuration. Store the key ring separately. Follow the

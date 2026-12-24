@@ -120,8 +120,8 @@ final class ManualUpdateTest extends TestCase
     /** One available update with a validator for subsequent conditional requests. */
     private static function release(): JsonMockResponse
     {
-        return new JsonMockResponse(['schema' => 1, 'projects' => ['dbce7bc7024007af8beb11b5f7f2a4d7' => [
-            'project' => 'MOSAIC', 'active' => true, 'latest' => ['dev' => ['version' => '1.0.0']],
+        return new JsonMockResponse(['schema' => 1, 'projects' => ['release-project' => [
+            'project' => 'Asterism', 'active' => true, 'latest' => ['dev' => ['version' => '1.0.0']],
         ]]], ['response_headers' => ['ETag: "release"']]);
     }
 }

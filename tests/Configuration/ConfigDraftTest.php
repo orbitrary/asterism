@@ -33,11 +33,11 @@ final class ConfigDraftTest extends TestCase
             'users' => [['id' => 'editor', 'username' => 'editor', 'token_hash' => '%env(TEST_DRAFT_HASH)%']],
             'help' => ["Review each request.\nUse a short title."],
         ]);
-        $path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->dumpFile($path . '/' . $profile['path'], $profile['yaml']);
         $yaml = new YamlFiles($path . '/config', new ArrayAdapter());
-        $file = 'mosaic/' . $profile['filename'];
+        $file = 'asterism/' . $profile['filename'];
         $loader = new ConfigLoader($yaml, $file);
         try {
             $_ENV['TEST_DRAFT_HASH'] = hash('sha256', random_bytes(20));
@@ -53,7 +53,7 @@ final class ConfigDraftTest extends TestCase
             foreach ($drafts as [$kind, $definition, $service]) {
                 $draft = $this->draft($kind, $definition, $service, $yaml->read($file), $loader->load());
                 self::assertStringNotContainsString('TEST_DRAFT_HASH', $draft['yaml']);
-                self::assertMatchesRegularExpression('#^config/mosaic/fragments/[\w.-]+\.yaml$#D', $draft['path']);
+                self::assertMatchesRegularExpression('#^config/asterism/fragments/[\w.-]+\.yaml$#D', $draft['path']);
                 $files->dumpFile($path . '/' . $draft['path'], $draft['yaml']);
             }
             $installed = $loader->load();
@@ -89,7 +89,7 @@ final class ConfigDraftTest extends TestCase
     }
 
     /** @param array<string, mixed> $definition A rejected proposal cannot smuggle an include or a second profile. */
-    #[TestWith([['connections' => [['file' => 'mosaic/private.yaml']]]])]
+    #[TestWith([['connections' => [['file' => 'asterism/private.yaml']]]])]
     #[TestWith([['connections' => [self::SERVICE, self::SERVICE]]])]
     #[TestWith([['connections' => [['tools' => [['file' => 'nested.yml']]] + self::SERVICE]]])]
     #[TestWith([['users' => [['id' => 'a', 'username' => 'a', 'token_hash' => 'plain']]]])]

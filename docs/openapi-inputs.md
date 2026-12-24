@@ -7,8 +7,8 @@ connection, the API base URL and the names to use in tool selectors.
 
 Point an `openapi` connection at a Swagger document. This example downloads
 `https://api.example.org/v1/swagger.yml` and sends calls under `/v1` on the
-same host. To use a local file, set `specs: mosaic/service.yml` and place it
-at `config/mosaic/service.yml`. Both sources accept JSON or YAML.
+same host. To use a local file, set `specs: asterism/service.yml` and place it
+at `config/asterism/service.yml`. Both sources accept JSON or YAML.
 
 ```yaml
 connections:
@@ -21,7 +21,7 @@ connections:
     permit: [operators]
 ```
 
-Run `php bin/console mosaic:discover records --user=alex --report --dry-run`
+Run `php bin/console asterism:discover records --user=alex --report --dry-run`
 with a local user in the permitted group. Review supported names and reasons
 for skipped operations before granting access to a service. Omitting `tools`
 selects all supported operations for that service.
@@ -39,7 +39,7 @@ selects all supported operations for that service.
   makes that operation unavailable.
 - Check `consumes` for operations with a body and `produces` for responses.
   An operation overrides the document defaults. Empty lists clear them.
-  MOSAIC sends JSON bodies as `application/json` and prefers JSON responses.
+  Asterism sends JSON bodies as `application/json` and prefers JSON responses.
   It accepts JSON response subtypes such as `application/vnd.example+json`.
   Unspecified media types allow import. A nonempty response must still
   contain JSON at execution time.
@@ -49,8 +49,8 @@ selects all supported operations for that service.
 ## Query arrays
 
 Use [issue-filters.yaml](examples/issue-filters.yaml) as a local specification.
-To try the contract, copy it under `config/mosaic/`, set `specs` to
-`mosaic/issue-filters.yaml` on an OpenAPI connection and select `save_filter`.
+To try the contract, copy it under `config/asterism/`, set `specs` to
+`asterism/issue-filters.yaml` on an OpenAPI connection and select `save_filter`.
 Use a test upstream for calls.
 
 Pass a JSON array to MCP `call` or to the direct HTTP action. Keep the
@@ -72,7 +72,7 @@ An omitted `status` stays absent even though its schema describes a default.
 
 - OpenAPI 3 query arrays use [OpenAPI form style](https://spec.openapis.org/oas/v3.0.4.html#style-values).
   The default `explode: true` repeats the parameter name. With
-  `explode: false`, MOSAIC percent-encodes each value before joining values
+  `explode: false`, Asterism percent-encodes each value before joining values
   with literal commas.
 - Items must be scalar. Omit an optional array to send no values. Both
   published contracts require at least one item for a supplied query array.
@@ -86,9 +86,9 @@ An omitted `status` stays absent even though its schema describes a default.
   from schema nodes. Input properties with these names remain available.
   Unsupported constraints still make an operation unavailable.
 
-- `format: uri` requires an absolute URI string. MOSAIC treats this value
+- `format: uri` requires an absolute URI string. Asterism treats this value
   as data and sends the request to the configured server.
-- MOSAIC translates integer formats into inclusive bounds and keeps
+- Asterism translates integer formats into inclusive bounds and keeps
   stricter upstream limits. `int32` allows −2,147,483,648 to 2,147,483,647.
   The validator compares bounds as floating-point values, so `int64` is
   limited to the [exact JSON integer range](https://www.rfc-editor.org/rfc/rfc8259#section-6)
@@ -105,11 +105,11 @@ An omitted `status` stays absent even though its schema describes a default.
 
 Two public definitions were checked with an empty selector list, a permitted
 test account and local copies of the files. Both runs used
-`mosaic:discover --report --dry-run --format=json` with a mock HTTP client.
+`asterism:discover --report --dry-run --format=json` with a mock HTTP client.
 Neither made calls to the services. The same files and selectors were used
 before and after the change.
 
-| Definition | Operations | Imported at `e80efbe` | Imported after projection |
+| Definition | Operations | Imported before projection | Imported after projection |
 | --- | ---: | ---: | ---: |
 | [authentik 2027.2.0-rc1](https://github.com/goauthentik/authentik/blob/e3adcabb1797e3c59a855262bcaacd797835c425/schema.yml) | 1,212 | 869 | 936 |
 | [Swagger Petstore 1.0.27](https://petstore3.swagger.io/api/v3/openapi.json) | 19 | 6 | 11 |

@@ -1,6 +1,6 @@
-# MOSAIC design
+# Asterism design
 
-MOSAIC stands for MCP Orchestration Server for APIs, Integrations and Connections.
+Asterism is an MCP gateway published by Orbitrary.
 This document defines the target behavior. The [implementation plan](implementation-plan.md)
 tracks delivery. See the [configuration guide](configuration.md) for what works today.
 The initial deployment is one Symfony application on one web server.
@@ -8,7 +8,7 @@ It needs writable local storage, with no database, worker, cron job or admin con
 
 ## Client contract
 
-MOSAIC exposes Streamable HTTP at `/mcp`. MCP discovery returns five stable tools by default.
+Asterism exposes Streamable HTTP at `/mcp`. MCP discovery returns five stable tools by default.
 The upstream catalog can grow without increasing the number of registered tools.
 
 | Tool | Inputs and result |
@@ -29,7 +29,7 @@ For example, a client searches for "issue", inspects `help` with
 ```json
 {
   "tool": "gh_create_issue",
-  "arguments": {"repository": "aavion/mosaic", "title": "Document local setup"}
+  "arguments": {"repository": "orbitrary/asterism", "title": "Document local setup"}
 }
 ```
 
@@ -44,8 +44,8 @@ invocation, even if a client retained an older document.
 
 ## Configuration and catalog
 
-Ansible or Semaphore renders Jinja templates before deployment. MOSAIC reads
-plain YAML from `config/mosaic.yaml` and referenced files under `config/`.
+Ansible or Semaphore renders Jinja templates before deployment. Asterism reads
+plain YAML from `config/asterism.yaml` and referenced files under `config/`.
 Keep runtime settings separate from Symfony container configuration.
 The following example defines the target syntax.
 
@@ -57,14 +57,14 @@ settings:
     redirect_hosts: [client.example.org]
     provider:
       type: oidc
-      issuer: https://id.example.org/application/o/mosaic/
-      client_id: mosaic
-      client_secret: '%env(MOSAIC_IDP_SECRET)%'
+      issuer: https://id.example.org/application/o/asterism/
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
       credentials: [git_token]
     exchange:
       endpoint: https://id.example.org/application/o/token/
-      client_id: mosaic
-      client_secret: '%env(MOSAIC_IDP_SECRET)%'
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
 
 users:
   - id: local-alex
@@ -91,10 +91,10 @@ connections:
       scope: personal
       interval: 60
     tools:
-      - file: mosaic/git-tools.yaml
+      - file: asterism/git-tools.yaml
 
 help:
-  - file: mosaic/instructions.yaml
+  - file: asterism/instructions.yaml
 ```
 
 A tool file contains a `tools` list. Include files recursively, resolve paths
@@ -219,7 +219,7 @@ collisions and attempts to bypass an existing argument binding.
 An interval in minutes controls refresh. Zero disables periodic refresh after
 initial discovery. Operators can always request a manual refresh.
 
-Operators can review unselected names through `mosaic:discover --candidates`
+Operators can review unselected names through `asterism:discover --candidates`
 when the service and its discovery rules allow inspection. Keep this review
 separate from the published catalog. Never expose candidates to MCP, OpenAPI
 or `ask` until a selector matches and the caller's policy allows visibility.
@@ -267,7 +267,7 @@ and personal credentials. A nonempty `DEFAULT_URI` overrides
 `settings.public_url`. Generate public links and select the allowed MCP
 host from the same origin. Local API keys on loopback need no origin.
 
-MOSAIC serves as the OAuth authorization server for clients and protects its
+Asterism serves as the OAuth authorization server for clients and protects its
 own resource endpoint. Support authorization code with PKCE, dynamic client
 registration (DCR), discovery metadata, explicit consent per client, exact
 redirect URI checks, expiration, revocation and rotating refresh tokens.
@@ -314,10 +314,10 @@ The default interval is eight hours. Clicking the footer version requests
 an immediate check. Repeated clicks share the result for 30 seconds.
 
 The server sends the project name and installed numeric version.
-Only `MOSAIC_UPDATE_CHANNEL` selects the channel. A missing or empty
+Only `ASTERISM_UPDATE_CHANNEL` selects the channel. A missing or empty
 value selects `stable`. All other channels add a suffix to the version.
 The release service selects the latest approved build and combines the
-changes. MOSAIC shows the notes and optional download link only for a
+changes. Asterism shows the notes and optional download link only for a
 newer build on that channel.
 Cache results by source, version and channel. Keep the last valid result
 on failure. Local probes and the `status` tool run independently.
@@ -371,7 +371,7 @@ principal ID, operation, outcome and duration. Keep last use and recent activity
 in a bounded per-user cache. Expose minimal liveness at `/healthz` and local
 readiness at `/readyz`. An unavailable upstream only degrades that service.
 
-Use `mosaic:doctor` to check configuration, cache writes, lock exclusion
+Use `asterism:doctor` to check configuration, cache writes, lock exclusion
 and optional vault storage under the application account. Only probe remote
 services, providers or catalogs on explicit request. Provide a stable JSON
 report for automation. See the [operations guide](operations.md) for

@@ -19,7 +19,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final readonly class RemoteChecks
 {
     public function __construct(
-        #[Autowire(service: 'mosaic.upstream_client')] private HttpClientInterface $http,
+        #[Autowire(service: 'asterism.upstream_client')] private HttpClientInterface $http,
         private Discovery $discovery,
         private Resolver $resolver,
         private OpenId $oidc,

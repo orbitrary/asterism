@@ -1,4 +1,4 @@
-# Operate MOSAIC on one Linux host
+# Operate Asterism on one Linux host
 
 Serve only `public/` over HTTPS. Route application requests to
 `public/index.php` and forward the Authorization header. Give PHP and
@@ -33,7 +33,7 @@ keep `var/data/` and its subdirectories at `0700` and files at `0600`.
 Use a real directory owned by the application account. The vault rejects
 symlinks and hard-linked records.
 
-Set `MOSAIC_CONFIG=mosaic.local.yaml` and configure a
+Set `ASTERISM_CONFIG=asterism.local.yaml` and configure a
 [local account](configuration.md#create-a-local-profile) or
 [external login](authentication.md#set-up-the-gateway). For OAuth,
 [user confirmation](confirmation.md) or personal upstream tokens, provision [vault keys](storage.md#configure)
@@ -42,31 +42,33 @@ before validation. Keep the keys in a separate secret store.
 ## Project version
 
 The footer, MCP and OpenAPI read the project version from `composer.json`.
-Before a merge that changes the version, edit `version` manually. Refresh
-the lock file and validate both files together.
+Keep `version` numeric, for example `0.1.0`. Set the update channel separately
+with `ASTERISM_UPDATE_CHANNEL` in the environment. The default `dev` channel
+produces the query `Asterism__v0.1.0-dev` for that version.
+
+Change the project version only with the maintainer's approval. After an
+approved change, refresh the lock file and validate both files together.
 
 ```sh
 composer update --lock --no-install --no-scripts
 composer validate --strict --no-check-version
 ```
 
-Review the lock file diff and commit both files together. Use a new numeric
-version for every build. The development suffix in Composer is independent
-of the channels that receive the build.
+Review the lock file diff and commit both files together.
 
 ### Build a production archive
 
 Run `bin/build-release` from the root of a trusted checkout on Linux
 with Git, Bash, GNU tar, PHP and Composer 2. It builds the committed
 `HEAD` by default. You can pass a trusted Git revision as the only
-argument. The output is `var/dist/mosaic-<version>.tar.gz`. The build
+argument. The output is `var/dist/asterism-<version>.tar.gz`. The build
 refuses to overwrite a file of the same name.
 
 The builder exports the application files, sets `APP_ENV=prod` in the
 packaged `.env` and keeps the selected update channel. It verifies
 the empty gateway profile and compares the installed package names and
-versions against the production lock. It runs `mosaic:validate` and
-`mosaic:doctor` in a separate extraction with disposable keys.
+versions against the production lock. It runs `asterism:validate` and
+`asterism:doctor` in a separate extraction with disposable keys.
 The test data, runtime files, local profiles and developer tools stay
 outside the archive. The CI job builds the archive on PHP 8.4.
 Building an archive does not create a tag or publish it.
@@ -77,30 +79,31 @@ Follow the [installation steps](web-server.md#install-on-a-new-host).
 
 ### Publish a release
 
-Publish one record per build in Flex. Select all approved channels on
-that record. Include only changes since the preceding build in each
+Publish one record per approved version in Flex. Select all approved
+channels on that record. Include only changes since the preceding release in each
 Markdown changelog. Keep older records so the service can combine the
 changes for users who skip releases. The notes are public.
 
 The [status page](configuration.md#release-notifications) requests
-`GET /versions.json?check=MOSAIC__v{version}` for stable releases and reads
+`GET /versions.json?check=Asterism__v{version}` for stable releases and reads
 `latest.stable`. Other channels append `-{channel}` to the numeric version.
-For example, a check for `MOSAIC__v0.1.3-dev` can return this schema 1
-response.
+If the feed returns any projects, it must return exactly one with the name
+`Asterism`. The project key belongs to the feed. For example, a request for
+`Asterism__v0.1.0-dev` could return this sample schema 1 response.
 
 ```json
 {
   "schema": 1,
   "projects": {
-    "dbce7bc7024007af8beb11b5f7f2a4d7": {
-      "project": "MOSAIC",
+    "example-project-id": {
+      "project": "Asterism",
       "active": true,
       "latest": {
         "dev": {
-          "version": "0.1.5",
-          "from_version": "0.1.4",
-          "changelog": "### 0.1.5\n\n- Added `ask`.\n\n### 0.1.4\n\n- Added OAuth sign-in.",
-          "download": "https://www.aavion.dev/mosaic/download"
+          "version": "0.1.2",
+          "from_version": "0.1.1",
+          "changelog": "### 0.1.2\n\n- Improved discovery diagnostics.\n\n### 0.1.1\n\n- Updated the setup guide.",
+          "download": "https://releases.example.org/asterism/download"
         }
       }
     }
@@ -109,59 +112,56 @@ response.
 ```
 
 The service supplies one changelog under `latest.<channel>`, newest
-release first. MOSAIC compares the target version with the installed
+release first. Asterism compares the target version with the installed
 version. The optional HTTPS download link can come from the project
 if the release omits it.
 
 Return HTTP 200 with `{"schema":1,"projects":{}}` when no update applies.
 For an unknown or unpublished channel, return HTTP 404 with
 `{"schema":1,"projects":{},"error":"unknown_or_unpublished_channel"}`.
-MOSAIC also accepts the earlier `unknown_channel` code in the same response.
+Asterism also accepts the earlier `unknown_channel` code in the same response.
 These empty results use the normal refresh interval. All other HTTP 404
 responses count as failed checks.
 
-## Upgrade from an earlier development build
-
-If you use `settings.public_url`, remove the old `DEFAULT_URI=http://localhost`
-default from any retained environment files or server settings. A nonempty
-`DEFAULT_URI` now overrides the YAML origin. Rebuild any compiled environment
-file after the change.
+## Prepare an upgrade
 
 Keep `composer.json` with the deployed application. Install from the new
-lock file and rebuild the production cache in the new release directory.
-Existing YAML and encrypted records need no conversion.
-For new or replacement Basic credentials, type a literal `user:pass` in
-the [browser form](authentication.md#basic-authentication). Configured
-values keep their previous URI encoding.
+lock file and build the production cache in the new release directory.
+If you use `settings.public_url`, leave `DEFAULT_URI` unset or empty.
+Rebuild any compiled environment file after changing these settings.
 
-Review [newly supported OpenAPI inputs](openapi-inputs.md) before switching
+Validate the candidate configuration. Before transferring a live vault,
+verify that the candidate can read an isolated copy of the records using
+the matching keys. Follow the [restore checks](#back-up-and-restore).
+Stop the upgrade if any record fails verification.
+
+Review [supported OpenAPI inputs](openapi-inputs.md) before switching
 code. Empty tool lists and broad glob selectors can admit additional
-operations under existing group rules. Run `mosaic:discover` with
+operations under existing group rules. Run `asterism:discover` with
 `--report --dry-run` for representative local users in the candidate
 release. Use explicit selectors where each new operation needs approval.
 
-The first lookup after upgrading from 0.1.9 builds a fresh catalog, including
-for services with interval zero. The new cache stores one version per service
-and owner. Keep the old release's disposable cache separate and retire it
-with that release. A YAML change alone needs no cache clear.
+Keep the disposable cache separate for each release. The first lookup
+with an empty cache builds a fresh catalog, including for services with
+interval zero. A YAML change alone needs no cache clear.
 
 If you enabled `ask`, review the [assistant limits](assistant.md#limits-and-model-contract).
-It now sends the full eligible catalog by default. Set `max_candidates: 32`
-to retain the previous local selection.
+It sends the full eligible catalog by default. Set `max_candidates: 32`
+to limit the selection to 32 candidates.
 
 ## Verify the deployment
 
 Run both commands from the release directory as the application account.
 
 ```sh
-php bin/console mosaic:validate
-php bin/console mosaic:doctor
+php bin/console asterism:validate
+php bin/console asterism:doctor
 ```
 
-`mosaic:validate` reports invalid YAML, references and local OpenAPI
-documents. Review any skipped operations. `mosaic:doctor` checks the same
+`asterism:validate` reports invalid YAML, references and local OpenAPI
+documents. Review any skipped operations. `asterism:doctor` checks the same
 configuration, reads back a temporary cache entry and tests lock exclusion.
-With `MOSAIC_VAULT_KEYS` set it also writes and consumes a temporary
+With `ASTERISM_VAULT_KEYS` set it also writes and consumes a temporary
 encrypted record. The vault check is skipped when keys are absent.
 A failed check returns a nonzero exit code. Both commands stay offline by
 default. Local checks do not verify previously saved credentials.
@@ -173,18 +173,18 @@ environment passed to PHP by the web server.
 
 ### Trace a request
 
-MOSAIC generates a fresh `X-Request-ID` response header for each HTTP
+Asterism generates a fresh `X-Request-ID` response header for each HTTP
 request, including rejected requests. Incoming values are ignored.
 Look for `request_id=<value>` in Symfony's info-level route and operation
 logs. The same ID appears in the caller's `user` activity and in each
 workflow step. A workflow with several operations shares a single ID.
 This ID is independent of the MCP JSON-RPC message ID.
 
-MOSAIC sends the ID to upstream tool services, remote catalog endpoints
+Asterism sends the ID to upstream tool services, remote catalog endpoints
 and the configured assistant. A custom authentication header named
 `X-Request-ID` takes precedence for that destination. Avoid that name
 for credentials if the upstream logs request IDs. The update feed and
-identity provider receive no tracing header from MOSAIC.
+identity provider receive no tracing header from Asterism.
 
 The route logger removes query strings and dynamic operation paths.
 [Web server and proxy logs](web-server.md) need their own configuration.
@@ -193,7 +193,7 @@ code. Keep request bodies, tokens and URLs with query strings private.
 
 ### Read diagnostics in automation
 
-Use `php bin/console mosaic:doctor --format=json` to capture one JSON object
+Use `php bin/console asterism:doctor --format=json` to capture one JSON object
 on standard output. Text remains the default. Keep standard error separate
 when parsing the output in Ansible or Semaphore.
 
@@ -205,7 +205,7 @@ when parsing the output in Ansible or Semaphore.
     "configuration": {"status": "ok"},
     "cache": {"status": "ok"},
     "locks": {"status": "ok"},
-    "vault": {"status": "skip", "hint": "Vault. MOSAIC_VAULT_KEYS is unset."}
+    "vault": {"status": "skip", "hint": "Vault. ASTERISM_VAULT_KEYS is unset."}
   }
 }
 ```
@@ -227,15 +227,15 @@ equals `ok`.
 
 ### Probe a configured service or login provider
 
-Use the following options only when you want MOSAIC to contact the
+Use the following options only when you want Asterism to contact the
 configured destinations. The probes run after the local checks pass.
 The command reports each result without printing URLs, credentials,
 identities, tool names or provider error messages.
 
 ```sh
-php bin/console mosaic:doctor --connectivity=git --user=local-alex
-php bin/console mosaic:doctor --catalog=git --user=local-alex
-php bin/console mosaic:doctor --provider
+php bin/console asterism:doctor --connectivity=git --user=local-alex
+php bin/console asterism:doctor --catalog=git --user=local-alex
+php bin/console asterism:doctor --provider
 ```
 
 - `--connectivity` sends one anonymous HTTPS `HEAD` to the server of a
@@ -271,22 +271,22 @@ deployment side. Use environment references for secrets and
 with `no_log: true`. Avoid debug output for these tasks.
 
 1. Write changed includes, local specifications and context files under a
-   fresh directory such as `config/mosaic/release-2/`. Keep the old files
-   intact. Render a complete candidate at `config/mosaic/candidate.yaml`.
+   fresh directory such as `config/asterism/release-2/`. Keep the old files
+   intact. Render a complete candidate at `config/asterism/candidate.yaml`.
    Every reference uses a path relative to `config/`, such as
-   `file: mosaic/release-2/weather.yaml`.
+   `file: asterism/release-2/weather.yaml`.
 2. Run the following checks under the application account. Stop on failure.
 
    ```sh
-   MOSAIC_CONFIG=mosaic/candidate.yaml php bin/console mosaic:validate
-   MOSAIC_CONFIG=mosaic/candidate.yaml php bin/console mosaic:doctor
+   ASTERISM_CONFIG=asterism/candidate.yaml php bin/console asterism:validate
+   ASTERISM_CONFIG=asterism/candidate.yaml php bin/console asterism:doctor
    ```
 
 3. Save a private copy of the active root YAML. As the deployment account,
    publish the candidate with one rename on the same filesystem.
 
    ```sh
-   mv -- config/mosaic/candidate.yaml config/mosaic.local.yaml
+   mv -- config/asterism/candidate.yaml config/asterism.local.yaml
    ```
 
 4. Repeat the HTTP checks. Requests pick up the new root on the next load.
@@ -300,7 +300,7 @@ Build the new release in a separate directory and validate its configuration.
 Drain requests and stop console writes. If the gateway uses a vault, back up
 the live `var/data/` before moving it to the new release on the same
 filesystem. The destination must be absent. Run the first vault check in
-the new release after the move, since `mosaic:doctor` can create an empty
+the new release after the move, since `asterism:doctor` can create an empty
 vault. Verify the records as described below.
 
 Switch the web root to the new `public/` directory, restart PHP and
@@ -325,8 +325,8 @@ Verify that the expected records are present before running the checks.
 An empty vault also passes verification.
 
 ```sh
-php bin/console mosaic:doctor
-php bin/console mosaic:vault:rotate
+php bin/console asterism:doctor
+php bin/console asterism:vault:rotate
 ```
 
 The [rotation command](storage.md#rotate-keys) checks every record and

@@ -6,7 +6,7 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session:
         isolate_attributes: true
-        name: __Host-mosaic-confirm
+        name: __Host-asterism-confirm
         cookie_secure: true
         save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
         # Keep files through the longest supported idle window. The application enforces the active TTL.

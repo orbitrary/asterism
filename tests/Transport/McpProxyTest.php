@@ -23,7 +23,7 @@ final class McpProxyTest extends WebTestCase
     /** A cold workflow may read an MCP text result without exposing SDK objects or additional tools. */
     public function testWorkflowWithMcp(): void
     {
-        $root = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../Fixtures/mcp.yaml', $root . '/gateway.yaml');
         file_put_contents($root . '/gateway.yaml', <<<'YAML'
@@ -40,7 +40,7 @@ final class McpProxyTest extends WebTestCase
             $client = self::createClient([], ['HTTP_AUTHORIZATION' => 'Bearer ' . str_repeat('a', 40)]);
             $loader = new ConfigLoader(new YamlFiles($root, new ArrayAdapter()), 'gateway.yaml');
             self::getContainer()->set(ConfigLoader::class, $loader);
-            self::getContainer()->set('mosaic.upstream_client', (new Upstreams(new MockClock()))->client());
+            self::getContainer()->set('asterism.upstream_client', (new Upstreams(new MockClock()))->client());
             $client->request(
                 'POST',
                 '/api/tools/pub_issues',

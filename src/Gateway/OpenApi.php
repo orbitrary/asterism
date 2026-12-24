@@ -64,7 +64,7 @@ final class OpenApi
 
         return [
             'openapi' => '3.0.3',
-            'info' => ['title' => 'MOSAIC', 'version' => Version::current()],
+            'info' => ['title' => 'Asterism', 'version' => Version::current()],
             'security' => [['bearer' => []]],
             'components' => self::components($enabled),
             'paths' => (object) $paths,

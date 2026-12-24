@@ -12,16 +12,16 @@ and inspect its contracts offline.
 ## Try the example
 
 Use the [local key setup](configuration.md#create-a-local-profile) and the
-same `MOSAIC_ALEX_HASH` verifier. Copy the files into an unused location.
+same `ASTERISM_ALEX_HASH` verifier. Copy the files into an unused location.
 
 ```sh
-mkdir -p config/mosaic
-cp -n docs/examples/workflows.yaml config/mosaic/workflows.yaml
-cp -n docs/examples/issues.yaml config/mosaic/issues.yaml
-MOSAIC_CONFIG=mosaic/workflows.yaml php bin/console mosaic:validate
+mkdir -p config/asterism
+cp -n docs/examples/workflows.yaml config/asterism/workflows.yaml
+cp -n docs/examples/issues.yaml config/asterism/issues.yaml
+ASTERISM_CONFIG=asterism/workflows.yaml php bin/console asterism:validate
 ```
 
-Set `MOSAIC_CONFIG=mosaic/workflows.yaml` in the web server environment
+Set `ASTERISM_CONFIG=asterism/workflows.yaml` in the web server environment
 to activate this profile. For actual calls, configure compatible HTTPS
 endpoints. The directory lookup must return a JSON object with a string
 `key`. The tracker must return an integer `total` for the matching issues.
@@ -32,7 +32,7 @@ endpoints. The directory lookup must return a JSON object with a string
 | Top-level `tools` list | The same interfaces plus direct MCP discovery and invocation |
 
 Virtual connections have a name, an ID and a prefix. Each root tool declares
-its own prefix. MOSAIC groups root tools with a common prefix under the
+its own prefix. Asterism groups root tools with a common prefix under the
 service ID `root-<prefix>`. Reserve both that prefix and the ID. Both lists
 accept `file` entries pointing to YAML files with a `tools` list. Ansible
 can render either form. Only the upstream connections need destinations
@@ -41,8 +41,8 @@ and credentials.
 The following MCP calls use the two workflows from the example.
 
 ```text
-call       {"tool":"rpt_summary","arguments":{"name":"MOSAIC"}}
-pub_report {"name":"MOSAIC","archive":false}
+call       {"tool":"rpt_summary","arguments":{"name":"Asterism"}}
+pub_report {"name":"Asterism","archive":false}
 ```
 
 An HTTP client sends the second argument object directly to
@@ -50,7 +50,7 @@ An HTTP client sends the second argument object directly to
 
 ```json
 {
-  "result": {"project": "mosaic", "open": 7},
+  "result": {"project": "asterism", "open": 7},
   "completed": ["report"],
   "skipped": ["save"]
 }
@@ -130,9 +130,9 @@ prior steps completed, the workflow reports the pending step and its
 does not resume or replay a workflow. Check what already ran before
 deciding how to finish the remaining work.
 
-**Check prior effects before retrying.** MOSAIC stops at the first failure.
+**Check prior effects before retrying.** Asterism stops at the first failure.
 Completed steps remain in effect. An upstream can apply a write even when
-its response times out. MOSAIC never retries a failed workflow or rolls
+its response times out. Asterism never retries a failed workflow or rolls
 back earlier steps.
 
 | Limit | Scope |

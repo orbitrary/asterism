@@ -42,7 +42,7 @@ final class CredentialControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->path);
         $key = bin2hex(random_bytes(24));
         $_SERVER['TEST_CREDENTIAL_HASH'] = hash('sha256', $key);

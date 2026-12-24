@@ -36,7 +36,7 @@ final class ServerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $this->key = base64_encode(random_bytes(32));
         $this->vault = new Vault($this->directory, $this->key);
         foreach (['client-a', 'client-b'] as $id) {

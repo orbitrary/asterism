@@ -15,7 +15,7 @@ final class UpstreamClient implements HttpClientInterface
     use DecoratorTrait;
 
     public function __construct(
-        #[Autowire(service: 'mosaic.upstream_client')] HttpClientInterface $client,
+        #[Autowire(service: 'asterism.upstream_client')] HttpClientInterface $client,
         private readonly RequestId $requests,
     ) {
         $this->client = $client;

@@ -23,11 +23,11 @@ final class OpenApiProxyTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/openapi.yaml', $this->root . '/gateway.yaml');
-        $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->root . '/mosaic/issues.yaml');
-        $_SERVER['MOSAIC_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
+        $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->root . '/asterism/issues.yaml');
+        $_SERVER['ASTERISM_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
         $this->client = self::createClient([], [
             'HTTP_AUTHORIZATION' => 'Bearer ' . str_repeat('a', 40),
             'REMOTE_ADDR' => '198.51.100.' . random_int(1, 254),
@@ -36,12 +36,12 @@ final class OpenApiProxyTest extends WebTestCase
         $loader = new ConfigLoader(new YamlFiles($this->root, new ArrayAdapter()), 'gateway.yaml');
         self::getContainer()->set(ConfigLoader::class, $loader);
         $this->http = new MockHttpClient();
-        self::getContainer()->set('mosaic.upstream_client', $this->http);
+        self::getContainer()->set('asterism.upstream_client', $this->http);
     }
 
     protected function tearDown(): void
     {
-        unset($_SERVER['MOSAIC_ALEX_HASH']);
+        unset($_SERVER['ASTERISM_ALEX_HASH']);
         (new Filesystem())->remove($this->root);
         parent::tearDown();
     }
@@ -113,7 +113,7 @@ final class OpenApiProxyTest extends WebTestCase
     /** Validate a string format before making an upstream request. */
     public function testInvalidDate(): void
     {
-        $path = $this->root . '/mosaic/issues.yaml';
+        $path = $this->root . '/asterism/issues.yaml';
         file_put_contents($path, str_replace('enum: [open, closed]', 'format: date', file_get_contents($path)));
         $this->client->jsonRequest('POST', '/api/tools/tr_list_issues', ['project' => 'a', 'state' => 'tomorrow']);
         self::assertResponseStatusCodeSame(400);
@@ -125,7 +125,7 @@ final class OpenApiProxyTest extends WebTestCase
     {
         file_put_contents($this->root . '/gateway.yaml', "    discovery: {interval: 0}\n", FILE_APPEND);
         self::assertSame(2, $this->mcp('list', ['service' => 'tracker'])['total']);
-        $file = $this->root . '/mosaic/issues.yaml';
+        $file = $this->root . '/asterism/issues.yaml';
         file_put_contents($file, str_replace('list_issues', 'list_projects', file_get_contents($file)));
         self::assertSame('unknown_tool', $this->mcp('help', ['tool' => 'tr_list_issues'])['error']);
         self::assertSame('tr_list_projects', $this->mcp('help', ['tool' => 'tr_list_projects'])['name']);
@@ -142,7 +142,7 @@ final class OpenApiProxyTest extends WebTestCase
         $_SERVER['TRACKER_TEST_SERVICE'] = bin2hex(random_bytes(20));
         try {
             file_put_contents($file, str_replace(
-                'specs: mosaic/issues.yaml',
+                'specs: asterism/issues.yaml',
                 "auth: {type: bearer, credentials: '%env(TRACKER_TEST_SERVICE)%'}",
                 file_get_contents($file),
             ));
@@ -175,7 +175,7 @@ final class OpenApiProxyTest extends WebTestCase
         self::assertContains('Authorization: Bearer ' . $_SERVER['TRACKER_TEST_SERVICE'], $options['headers']);
         self::assertSame(0, $options['max_redirects']);
         if ('https://tracker.example.org/v1/openapi.json' === $url) {
-            $spec = \Symfony\Component\Yaml\Yaml::parseFile($this->root . '/mosaic/issues.yaml');
+            $spec = \Symfony\Component\Yaml\Yaml::parseFile($this->root . '/asterism/issues.yaml');
             $spec['servers'] = [['url' => 'https://other.example.org']];
 
             return new JsonMockResponse($spec);

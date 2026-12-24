@@ -46,7 +46,7 @@ final class AliasCommandTest extends TestCase
     /** Keep configuration and raw listing snapshots private to this test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-alias-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-alias-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $this->source = file_get_contents(__DIR__ . '/../../docs/examples/issues.yaml');
         $files->dumpFile($this->directory . '/issues.yaml', $this->source);

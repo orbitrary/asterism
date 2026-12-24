@@ -56,7 +56,7 @@ final class FixedArgumentsTest extends WebTestCase
     /** Keep configuration reloads and the discovery cache local to each test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->directory . '/issues.yaml');
         $files->dumpFile($this->directory . '/gateway.yaml', self::CONFIG);
@@ -67,7 +67,7 @@ final class FixedArgumentsTest extends WebTestCase
         $loader = new ConfigLoader(new YamlFiles($this->directory, new ArrayAdapter()), 'gateway.yaml');
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
-        self::getContainer()->set('mosaic.upstream_client', $this->http = new MockHttpClient());
+        self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
     }
 
     /** Discard the temporary verifier and profile. */

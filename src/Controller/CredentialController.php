@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Collect personal credentials outside the chat and the API transports. Never echo submitted fields. */
 final readonly class CredentialController
 {
-    private const COOKIE = '__Host-mosaic-credentials';
+    private const COOKIE = '__Host-asterism-credentials';
     private const MAX_BODY = 65_536;
 
     public function __construct(
@@ -49,7 +49,7 @@ final readonly class CredentialController
                 'invalid_credential_code' =>
                     'The code is invalid or expired. Request a new code through the user tool.',
                 'invalid_upstream_credential' => 'Check the credential format required by this service.',
-                'unauthorized' => 'Sign in through MOSAIC or enter a valid local MOSAIC API key.',
+                'unauthorized' => 'Sign in through Asterism or enter a valid local Asterism API key.',
                 default => 'The request could not be completed. Check the service and reopen the form.',
             }, $error->status);
         }

@@ -47,7 +47,7 @@ final readonly class McpHandler implements ToolHandlerInterface
         $content = [new TextContent($text)];
         if ('config' === $this->name && !$failed && isset($data['yaml'])) {
             $content[] = EmbeddedResource::fromText(
-                'mosaic://config/' . $data['filename'],
+                'asterism://config/' . $data['filename'],
                 $data['yaml'],
                 'application/yaml'
             );

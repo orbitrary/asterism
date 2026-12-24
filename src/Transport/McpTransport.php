@@ -30,7 +30,7 @@ final readonly class McpTransport
     {
         // Schema defaults are documentation. Only explicit inputs may enter workflows.
         $builder = Server::builder()
-            ->setServerInfo('MOSAIC', Version::current())
+            ->setServerInfo('Asterism', Version::current())
             ->setSchemaValidator(new SchemaValidator(new CompliantValidator()));
         foreach (Definitions::all($catalog) as $tool) {
             $builder->add($tool, new McpHandler($this->gateway, $catalog, $tool->name));

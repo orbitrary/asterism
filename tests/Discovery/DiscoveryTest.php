@@ -70,6 +70,7 @@ final class DiscoveryTest extends TestCase
         self::assertSame('git', $catalog->page([])['items'][0]['id']);
         self::assertSame(0, $this->fixtures->requests);
         self::assertSame(2, $catalog->page(['service' => 'git'])['total']);
+        self::assertSame('Asterism', $this->fixtures->clientName);
         self::assertSame(Version::current(), $this->fixtures->clientVersion);
         $entry = $catalog->lookup('gh_create_issue');
         self::assertSame('create_issue', $entry->operation->upstreamName);

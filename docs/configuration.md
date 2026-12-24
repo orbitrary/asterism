@@ -1,6 +1,6 @@
-# Configure MOSAIC
+# Configure Asterism
 
-MOSAIC reads `config/mosaic.yaml` on each request. By default the registry is
+Asterism reads `config/asterism.yaml` on each request. By default the registry is
 empty. The status page at `/`, its assets and the health probes are public.
 MCP, the OpenAPI document and tool endpoints require a local bearer key or
 an OAuth access token. The [authentication guide](authentication.md)
@@ -10,13 +10,14 @@ See [operations](operations.md) for deployment checks and recovery.
 
 ## Create a local profile
 
-For a fresh checkout, copy the examples to the following paths. Keep existing
-local configuration if you already created it.
+For a fresh checkout, copy the examples to the following paths. Git ignores
+`config/asterism.local.yaml` and the local `config/asterism/` directory.
+Keep existing local configuration if you already created it.
 
 ```sh
-mkdir -p config/mosaic
-cp -n docs/examples/mosaic.yaml config/mosaic.local.yaml
-cp -n docs/examples/weather.yaml config/mosaic/weather.yaml
+mkdir -p config/asterism
+cp -n docs/examples/asterism.yaml config/asterism.local.yaml
+cp -n docs/examples/weather.yaml config/asterism/weather.yaml
 ```
 
 Generate a random key in a private shell. Keep the key in your client or a
@@ -31,8 +32,8 @@ Add the following settings to the ignored `.env.local`. Replace the placeholder
 with the 64 lowercase hexadecimal characters from the previous command.
 
 ```dotenv
-MOSAIC_CONFIG=mosaic.local.yaml
-MOSAIC_ALEX_HASH=replace_with_verifier
+ASTERISM_CONFIG=asterism.local.yaml
+ASTERISM_ALEX_HASH=replace_with_verifier
 ```
 
 Use a new random key per account. Passwords are unsuitable for these verifiers.
@@ -42,8 +43,8 @@ in the process environment or `.env.local`. Check that PHP receives the same
 values through both the CLI and the web server.
 
 ```sh
-php bin/console mosaic:validate
-php bin/console mosaic:doctor
+php bin/console asterism:validate
+php bin/console asterism:doctor
 base=https://127.0.0.1:8000
 curl --fail "$base/readyz"
 curl --fail -H "Authorization: Bearer $key" "$base/openapi.json"
@@ -67,19 +68,19 @@ Set the origin in the server environment or `.env.local`.
 DEFAULT_URI=https://gateway.example.org
 ```
 
-If `DEFAULT_URI` is unset or empty, MOSAIC uses `settings.public_url` from
+If `DEFAULT_URI` is unset or empty, Asterism uses `settings.public_url` from
 the gateway YAML. A nonempty `DEFAULT_URI` takes precedence. If you keep
 both settings, the YAML value must still pass schema validation.
 
-MOSAIC uses the selected origin for public links, including OAuth callbacks
+Asterism uses the selected origin for public links, including OAuth callbacks
 and credential forms. MCP accepts the selected host in addition to
 `localhost` and loopback addresses. Symfony's CLI router uses `DEFAULT_URI`
 and falls back to `http://localhost` independently of the gateway YAML.
 
 ## Declare services
 
-Use [the schema](../resources/mosaic.schema.json) for the accepted keys.
-Set `MOSAIC_CONFIG` to a YAML path relative to `config/`. Each `file` entry in
+Use [the schema](../resources/asterism.schema.json) for the accepted keys.
+Set `ASTERISM_CONFIG` to a YAML path relative to `config/`. Each `file` entry in
 `users`, `connections`, `tools` or `help` loads a file containing the same list key.
 Includes use that same root even when nested. The loader rejects cycles, YAML
 aliases and paths outside the root. Jinja rendering belongs in Ansible.
@@ -91,8 +92,8 @@ of reviewed configuration files.
 
 The [design example](concept.md#configuration-and-catalog) includes
 [Git selectors](examples/git-tools.yaml) and [help text](examples/instructions.yaml).
-Copy both files to `config/mosaic/` to use those includes. The example uses
-`ALEX_API_KEY_HASH` for the local verifier and `MOSAIC_IDP_SECRET` for the
+Copy both files to `config/asterism/` to use those includes. The example uses
+`ALEX_API_KEY_HASH` for the local verifier and `ASTERISM_IDP_SECRET` for the
 [external login](authentication.md#set-up-the-gateway).
 
 Run `php bin/phpunit --filter DocumentationExamplesTest` to check the example
@@ -152,23 +153,23 @@ browser. This restriction also survives matching group grants. The
 
 ## Import an OpenAPI service
 
-Use `type: openapi` for Swagger 2.0 and OpenAPI 3.0 or 3.1. MOSAIC reads
-the version from the document. A local `specs: mosaic/service.yml` or
+Use `type: openapi` for Swagger 2.0 and OpenAPI 3.0 or 3.1. Asterism reads
+the version from the document. A local `specs: asterism/service.yml` or
 a remote `specs: /swagger.yaml` works without a conversion step. In YAML,
 quote the Swagger version as `swagger: "2.0"` so it stays a string. See
 [Swagger inputs](openapi-inputs.md#swagger-20) for request formats.
 
 Use the [tracker profile](examples/openapi.yaml) with the local key from
 the first section. In a fresh checkout, use that profile in place of
-`docs/examples/mosaic.yaml`. For an existing profile, copy only the tracker
+`docs/examples/asterism.yaml`. For an existing profile, copy only the tracker
 entry into `connections` and check its `permit` groups.
 
 ```sh
-mkdir -p config/mosaic
-cp -n docs/examples/issues.yaml config/mosaic/issues.yaml
-cp -n docs/examples/openapi.yaml config/mosaic.local.yaml
-php bin/console mosaic:validate
-php bin/console mosaic:discover tracker --user=local-alex --report --format=json --dry-run
+mkdir -p config/asterism
+cp -n docs/examples/issues.yaml config/asterism/issues.yaml
+cp -n docs/examples/openapi.yaml config/asterism.local.yaml
+php bin/console asterism:validate
+php bin/console asterism:discover tracker --user=local-alex --report --format=json --dry-run
 ```
 
 The example imports [two operations](examples/issues.yaml) offline.
@@ -177,25 +178,25 @@ uses a reserved host. Set `server` to your own compatible API before calling it.
 
 | Setting on an `openapi` connection | Source |
 | --- | --- |
-| `specs: mosaic/issues.yaml` | File under `config/` with a `.yaml`, `.yml` or `.json` extension |
+| `specs: asterism/issues.yaml` | File under `config/` with a `.yaml`, `.yml` or `.json` extension |
 | `specs: /schema.json` | HTTPS GET to the configured API base plus `/schema.json` |
 | No `specs` key | HTTPS GET to the configured API base plus `/openapi.json` |
 
 With `server: https://tracker.example.org/v1`, the default URL ends in
-`/v1/openapi.json`. Include the API base path in `server`. MOSAIC ignores
+`/v1/openapi.json`. Include the API base path in `server`. Asterism ignores
 document servers, `host`, `schemes`, `basePath` and security schemes.
 Only the configured connection supplies credentials for the download and
 calls. URLs in `specs`, redirects, YAML aliases and external references are
 disabled. Specification files and downloads are limited to 2 MiB.
 
-MOSAIC uses `operationId` when present. Otherwise it joins the lowercase
+Asterism uses `operationId` when present. Otherwise it joins the lowercase
 method and path with runs of punctuation replaced by underscores.
 For example, `GET /projects/{project}/issues` becomes `get_projects_project_issues`.
-MOSAIC preserves names that start with an ASCII letter or digit and contain
+Asterism preserves names that start with an ASCII letter or digit and contain
 at most 63 ASCII letters, digits, underscores, dots or hyphens. For longer
 names or other characters, it uses up to 46 safe characters, an underscore
-and 16 hexadecimal digits derived from the full name. MOSAIC then prepends
-the service prefix. Use the names from `mosaic:discover` as selectors.
+and 16 hexadecimal digits derived from the full name. Asterism then prepends
+the service prefix. Use the names from `asterism:discover` as selectors.
 Empty IDs, control characters and duplicate names still fail discovery for
 the service. After an upgrade, review `--diff --dry-run` before refreshing
 a catalog, especially when using automatic selection or wildcards.
@@ -212,12 +213,12 @@ The gateway rejects ambiguous names across locations. These are the MCP
 arguments for the tracker example.
 
 ```text
-call {"tool":"tr_list_issues","arguments":{"project":"mosaic","state":"open"}}
-call {"tool":"tr_create_issue","arguments":{"project":"mosaic","notify":false,"body":{"title":"Review","labels":["docs"]}}}
+call {"tool":"tr_list_issues","arguments":{"project":"asterism","state":"open"}}
+call {"tool":"tr_create_issue","arguments":{"project":"asterism","notify":false,"body":{"title":"Review","labels":["docs"]}}}
 ```
 
-The first call sends `GET /v1/projects/mosaic/issues?state=open`. An HTTP
-client can send `{"project":"mosaic","state":"open"}` to
+The first call sends `GET /v1/projects/asterism/issues?state=open`. An HTTP
+client can send `{"project":"asterism","state":"open"}` to
 `POST /api/tools/tr_list_issues`. The second call requires an operator to
 remove `state: hold` before execution. Only the value of `body` becomes the
 upstream JSON payload.
@@ -231,7 +232,7 @@ size and numeric bounds, `multipleOf` and scalar enums. Supported string
 formats are `date`, `date-time`, `email`, `uri`, `uuid`, `ipv4` and `ipv6`.
 Scalar defaults are descriptive. Only explicit bindings add configured
 values to imported calls.
-The [schema](../resources/mosaic.schema.json) lists the accepted keywords.
+The [schema](../resources/asterism.schema.json) lists the accepted keywords.
 
 See the [OpenAPI input guide](openapi-inputs.md) for query serialization,
 compatible `allOf` combinations and the effective bounds of `int32` and
@@ -253,7 +254,7 @@ that callers may supply in `expose`. Omit `expose` to accept only `{}`.
 A selector without either key keeps the full upstream contract.
 
 This example uses the [issue tracker definition](examples/issues.yaml).
-Copy it to `config/mosaic/issues.yaml` and add the connection to a profile
+Copy it to `config/asterism/issues.yaml` and add the connection to a profile
 with a local user in the `developers` group.
 
 ```yaml
@@ -263,7 +264,7 @@ connections:
     prefix: rv
     type: openapi
     server: https://tracker.example.org/v1
-    specs: mosaic/issues.yaml
+    specs: asterism/issues.yaml
     permit: [developers]
     tools:
       - name: create_issue
@@ -275,7 +276,7 @@ connections:
 
 A call to `rv_create_issue` with `{"body":{"labels":["docs"]}}` sends
 `POST /v1/projects/handbook/issues` with
-`{"title":"Weekly review","labels":["docs"]}`. With `{}`, MOSAIC still
+`{"title":"Weekly review","labels":["docs"]}`. With `{}`, Asterism still
 creates the body and sends the title. A caller cannot set `project`,
 `body.title`, the optional `notify` query parameter or future fields.
 Even repeating the configured value fails with `invalid_arguments`.
@@ -288,12 +289,12 @@ Even repeating the configured value fails with `invalid_arguments`.
   the bindings so the file can be reused. Upstreams may echo inputs in
   responses. Use the credential settings for authentication.
 - Cover every required field with a fixed value or an exposed input.
-  MOSAIC rejects incompatible types, missing fields, overlapping paths and
+  Asterism rejects incompatible types, missing fields, overlapping paths and
   object size constraints that cannot be represented after binding. Use
-  `mosaic:validate` for local specs and `mosaic:discover --report --dry-run`
+  `asterism:validate` for local specs and `asterism:discover --report --dry-run`
   with a service and local user for remote contracts.
 - Callers, workflows and the assistant see the restricted input schema.
-  MOSAIC validates the caller's arguments first and the full request again
+  Asterism validates the caller's arguments first and the full request again
   after merging. The combined arguments must fit in 256 KiB. Changing a
   binding takes effect on the next request, including with a cached catalog.
 
@@ -312,7 +313,7 @@ connections:
     prefix: rv
     type: openapi
     server: https://tracker.example.org/v1
-    specs: mosaic/issues.yaml
+    specs: asterism/issues.yaml
     tools:
       - name: handbook
         alias_of: create_issue
@@ -351,12 +352,12 @@ before this lookup must be fetched again. An explicit refresh reports
 `discovery_cache_failure` if it cannot save the new listing. A dry run
 never writes the discovery cache.
 
-MOSAIC keeps one listing per service and user. A change to the user's groups,
+Asterism keeps one listing per service and user. A change to the user's groups,
 the upstream address or the credential invalidates the previous listing for
 that context. A successful discovery replaces the old version in place.
 Use `shared` only if every caller sees the same upstream definition. This
 uses one listing per service. Access checks always run locally. If discovery
-receives HTTP 401 or 403, MOSAIC discards the matching snapshot. A dry
+receives HTTP 401 or 403, Asterism discards the matching snapshot. A dry
 run reports the refusal without changing the cache. A rejected tool call
 leaves the listing intact. A 401 can offer the [personal credential form](authentication.md#manage-a-personal-credential).
 
@@ -383,11 +384,11 @@ and response encoding can take additional time.
 ### Review a listing
 
 ```sh
-php bin/console mosaic:discover git --user=local-alex --report --dry-run
-php bin/console mosaic:discover git --user=local-alex --diff --dry-run
-php bin/console mosaic:discover git --user=local-alex --candidates
-php bin/console mosaic:discover git --user=local-alex --format=yaml
-php bin/console mosaic:discover --user=local-alex --format=json
+php bin/console asterism:discover git --user=local-alex --report --dry-run
+php bin/console asterism:discover git --user=local-alex --diff --dry-run
+php bin/console asterism:discover git --user=local-alex --candidates
+php bin/console asterism:discover git --user=local-alex --format=yaml
+php bin/console asterism:discover --user=local-alex --format=json
 ```
 
 The command requires a local user ID. The default export for one service
@@ -424,9 +425,9 @@ hidden tool already matches a selector and stays out of this report.
 
 For Semaphore, capture the default single-service YAML output in a temporary
 file. Check the exit status and review the selectors. Store the approved
-file under `config/mosaic/` and reference it with
-`tools: [{file: mosaic/approved.yaml}]` on the same connection. Run
-`mosaic:validate` before deployment. Validation checks local specifications
+file under `config/asterism/` and reference it with
+`tools: [{file: asterism/approved.yaml}]` on the same connection. Run
+`asterism:validate` before deployment. Validation checks local specifications
 offline and warns about unsupported selected operations. An empty export
 fails because an explicit `tools: []` on the service would enable every
 discovered name allowed by policy.
@@ -451,15 +452,17 @@ OpenAPI when `settings.assistant.enabled` is true. Start with the
 [example configuration](examples/assistant.yaml). Review the group mapping,
 approved denial summaries, context file and provider before enabling it.
 By default, each question includes the full catalog allowed by the
-[disclosure rules](assistant.md#control-what-leaves-mosaic). Set
+[disclosure rules](assistant.md#control-what-leaves-asterism). Set
 `settings.assistant.max_candidates` to an integer from 1 to 100 for local
 selection. Discovery and health checks never contact the model.
 
 ## Release notifications
 
 Opening `/` or selecting **Check again** runs the local readiness check.
-When updates are enabled and the configuration is valid, the first visit
-also checks for a newer build. Subsequent visits reuse a successful result
+With valid configuration, the first visit also checks for updates by
+default. The gateway sends the project name, installed numeric version and
+optional channel suffix in the `check` query parameter. No client credentials
+or user data go to the feed. Subsequent visits reuse a successful result
 for eight hours by default. **Check again** respects this interval.
 
 To check sooner, click the version in the status page footer. Hover over
@@ -470,11 +473,6 @@ bypasses the automatic interval. Clicks within 30 seconds share the result
 across visitors for the same source, version and channel. The version
 stays plain text on OAuth and credential pages. The status page also
 uses plain text when checks are disabled or configuration is invalid.
-
-The server contacts [versions.json](https://docs.aavion.dev/versions.json)
-with the project name, installed numeric version and optional channel
-suffix in the `check` query parameter. MOSAIC sends no client credentials
-or user data.
 
 To keep the page entirely local, disable both checks in your gateway YAML.
 
@@ -490,32 +488,32 @@ settings:
 | `interval` | `480` | Minutes between automatic checks, from 1 to 43,200 |
 | `source` | `https://docs.aavion.dev/versions.json` | Fixed HTTPS URL of a [compatible service](operations.md#publish-a-release) without the `check` parameter |
 
-Only `MOSAIC_UPDATE_CHANNEL` selects the channel. The supplied `.env`
+Only `ASTERISM_UPDATE_CHANNEL` selects the channel. The supplied `.env`
 sets it to `dev`. Changing `APP_ENV` has no effect on update checks.
 To follow stable releases, set the following value in the server
 environment or in a preserved `.env.local`.
 
 ```dotenv
-MOSAIC_UPDATE_CHANNEL=stable
+ASTERISM_UPDATE_CHANNEL=stable
 ```
 
 Rebuild any compiled environment file when changing deployment settings.
-MOSAIC never writes to the environment files.
+Asterism never writes to the environment files.
 
-MOSAIC strips any Composer version suffix before building the request.
-Stable releases use the numeric version alone. Other channels add their
-name as a suffix. These examples apply to both `0.1.4-dev` and `0.1.4`.
+Keep the version in `composer.json` numeric. Stable releases use that
+version alone. For other channels, the check appends the channel name.
+These examples use version `0.1.0`.
 
-| `MOSAIC_UPDATE_CHANNEL` | `check` parameter | Release field |
+| `ASTERISM_UPDATE_CHANNEL` | `check` parameter | Release field |
 | --- | --- | --- |
-| `stable`, empty or unset | `MOSAIC__v0.1.4` | `latest.stable` |
-| `dev` | `MOSAIC__v0.1.4-dev` | `latest.dev` |
-| `beta` | `MOSAIC__v0.1.4-beta` | `latest.beta` |
+| `stable`, empty or unset | `Asterism__v0.1.0` | `latest.stable` |
+| `dev` | `Asterism__v0.1.0-dev` | `latest.dev` |
+| `beta` | `Asterism__v0.1.0-beta` | `latest.beta` |
 
 The notice appears only for a newer numeric version. The release service
 combines the approved changes since the installed build into one
 expandable changelog. **Download** opens the maintainer's optional
-HTTPS page. MOSAIC never installs updates.
+HTTPS page. Asterism never installs updates.
 
 Both checks share a cache and a refresh lock for each source, version and
 channel. The server revalidates the result using its ETag when available.

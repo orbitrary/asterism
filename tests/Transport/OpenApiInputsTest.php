@@ -38,7 +38,7 @@ final class OpenApiInputsTest extends WebTestCase
     /** Isolate the profile, application cache and every HTTP exchange. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/issue-filters.yaml', $this->directory . '/filters.yaml');
         $files->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'
@@ -61,7 +61,7 @@ final class OpenApiInputsTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
         $this->http = new MockHttpClient();
-        self::getContainer()->set('mosaic.upstream_client', $this->http);
+        self::getContainer()->set('asterism.upstream_client', $this->http);
     }
 
     /** Remove the synthetic verifier and local profile. */

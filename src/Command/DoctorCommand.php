@@ -20,7 +20,7 @@ use Symfony\Component\Lock\LockFactory;
 
 /** Require passing local checks before any explicitly requested service or provider probes. */
 #[AsCommand(
-    name: 'mosaic:doctor',
+    name: 'asterism:doctor',
     description: 'Check local deployment health and optionally probe configured endpoints.'
 )]
 final readonly class DoctorCommand
@@ -31,7 +31,7 @@ final readonly class DoctorCommand
         private CacheItemPoolInterface $cache,
         #[Autowire(lazy: true)] private LockFactory $locks,
         private Vault $vault,
-        #[Autowire(env: 'defined:MOSAIC_VAULT_KEYS')] private bool $keysPresent,
+        #[Autowire(env: 'defined:ASTERISM_VAULT_KEYS')] private bool $keysPresent,
         #[AutowireServiceClosure(RemoteChecks::class)] private \Closure $remote,
     ) {
     }
@@ -77,7 +77,7 @@ final readonly class DoctorCommand
         if ($this->keysPresent) {
             $report->check('vault', $this->vaultRoundTrip(...));
         } else {
-            $report->skip('Vault. MOSAIC_VAULT_KEYS is unset.', 'vault');
+            $report->skip('Vault. ASTERISM_VAULT_KEYS is unset.', 'vault');
         }
 
         return $report->passed() ? $config : null;
@@ -116,7 +116,7 @@ final readonly class DoctorCommand
     /** Check reads as well as writes because a disabled cache may acknowledge a discarded write. */
     private function cacheRoundTrip(): bool
     {
-        $key = 'mosaic.doctor.' . bin2hex(random_bytes(16));
+        $key = 'asterism.doctor.' . bin2hex(random_bytes(16));
         try {
             $item = $this->cache->getItem($key)->set($key)->expiresAfter(60);
             $passed = $this->cache->save($item) && $key === $this->cache->getItem($key)->get();
@@ -130,12 +130,12 @@ final readonly class DoctorCommand
     /** Reuse one probe name so file-based stores do not accumulate a lock file per run. */
     private function exclusiveLock(): bool
     {
-        $owner = $this->locks->createLock('mosaic.doctor');
+        $owner = $this->locks->createLock('asterism.doctor');
         if (!$owner->acquire()) {
             return false;
         }
         try {
-            $contender = $this->locks->createLock('mosaic.doctor');
+            $contender = $this->locks->createLock('asterism.doctor');
             if (!$contender->acquire()) {
                 return true;
             }

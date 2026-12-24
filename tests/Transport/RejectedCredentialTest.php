@@ -29,7 +29,7 @@ final class RejectedCredentialTest extends WebTestCase
     /** Use a personal override before a synthetic service account and isolate the vault per test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $this->key = bin2hex(random_bytes(24));
         $_SERVER['TEST_RECOVERY_HASH'] = hash('sha256', $this->key);
         $_SERVER['TEST_RECOVERY_LOGIN'] = 'shared:old%40login';
@@ -73,7 +73,7 @@ final class RejectedCredentialTest extends WebTestCase
             $vault,
         ));
         $container->set('cache.app', new ArrayAdapter());
-        $container->set('mosaic.upstream_client', $this->http = new MockHttpClient());
+        $container->set('asterism.upstream_client', $this->http = new MockHttpClient());
     }
 
     /** Remove test credentials even if the request failed. */

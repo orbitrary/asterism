@@ -35,11 +35,11 @@ final class WorkflowExecutionTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/workflows.yaml', $this->root . '/gateway.yaml');
-        $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->root . '/mosaic/issues.yaml');
-        $_SERVER['MOSAIC_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
+        $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->root . '/asterism/issues.yaml');
+        $_SERVER['ASTERISM_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
         $this->client = self::createClient([], [
             'HTTP_AUTHORIZATION' => 'Bearer ' . str_repeat('a', 40),
             'REMOTE_ADDR' => '192.0.2.' . random_int(1, 254),
@@ -48,12 +48,12 @@ final class WorkflowExecutionTest extends WebTestCase
         $loader = new ConfigLoader(new YamlFiles($this->root, new ArrayAdapter()), 'gateway.yaml');
         self::getContainer()->set(ConfigLoader::class, $loader);
         $this->upstream = new MockHttpClient($this->respond(...));
-        self::getContainer()->set('mosaic.upstream_client', $this->upstream);
+        self::getContainer()->set('asterism.upstream_client', $this->upstream);
     }
 
     protected function tearDown(): void
     {
-        unset($_SERVER['MOSAIC_ALEX_HASH']);
+        unset($_SERVER['ASTERISM_ALEX_HASH']);
         (new Filesystem())->remove($this->root);
         parent::tearDown();
     }
@@ -115,7 +115,7 @@ final class WorkflowExecutionTest extends WebTestCase
         foreach ([[], ['archive' => false]] as $options) {
             $data = $this->report($options, 200);
             self::assertSame([
-                'result' => ['project' => 'mosaic', 'open' => 7],
+                'result' => ['project' => 'asterism', 'open' => 7],
                 'completed' => ['report'],
                 'skipped' => ['save'],
             ], $data);
@@ -141,7 +141,7 @@ final class WorkflowExecutionTest extends WebTestCase
         $this->grantWrites();
         $data = $this->report(['archive' => true], 200);
         self::assertSame(['report', 'save'], $data['completed']);
-        self::assertSame(['project' => 'mosaic', 'open' => 7], $data['result']);
+        self::assertSame(['project' => 'asterism', 'open' => 7], $data['result']);
         self::assertSame(1, $this->writes);
     }
 
@@ -243,10 +243,10 @@ final class WorkflowExecutionTest extends WebTestCase
         if ('GET' === $method) {
             return match ($url) {
                 'https://directory.example.org/projects?name=Project' => new JsonMockResponse([
-                    'key' => 'mosaic',
+                    'key' => 'asterism',
                     'note' => 'confidential',
                 ]),
-                'https://tracker.example.org/v1/projects/mosaic/issues?state=open' => new JsonMockResponse([
+                'https://tracker.example.org/v1/projects/asterism/issues?state=open' => new JsonMockResponse([
                     'total' => $this->count,
                 ]),
                 default => self::fail('Unexpected workflow read.'),
@@ -255,7 +255,7 @@ final class WorkflowExecutionTest extends WebTestCase
         ++$this->writes;
         self::assertSame('POST', $method);
         self::assertSame('https://directory.example.org/reports', $url);
-        self::assertSame(['project' => 'mosaic', 'open' => 7], json_decode($options['body'], true));
+        self::assertSame(['project' => 'asterism', 'open' => 7], json_decode($options['body'], true));
 
         return new JsonMockResponse(['message' => 'confidential'], ['http_code' => $this->writeStatus]);
     }

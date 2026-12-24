@@ -54,7 +54,7 @@ final class UpdateFeedTest extends TestCase
         }
         self::assertSame(0, $this->http->getRequestsCount());
         self::assertNotNull($this->feed->get($this->settings, '0.1.3-dev', 'dev')->notice);
-        self::assertSame(self::SOURCE . '?check=MOSAIC__v0.1.3-dev', $first->getRequestUrl());
+        self::assertSame(self::SOURCE . '?check=Asterism__v0.1.3-dev', $first->getRequestUrl());
         self::assertSame('GET', $first->getRequestMethod());
         $options = $first->getRequestOptions();
         self::assertSame(0, $options['max_redirects']);
@@ -108,7 +108,7 @@ final class UpdateFeedTest extends TestCase
         self::assertNull($this->feed->get($disabled, '0.1.3-dev', 'dev', manual: true)->notice);
         $custom = new UpdateSettings(source: self::SOURCE . '?other=1&check=old');
         self::assertNull($this->feed->get($custom, '0.1.3-dev', 'dev')->notice);
-        self::assertSame(self::SOURCE . '?other=1&check=MOSAIC__v0.1.3-dev', $other->getRequestUrl());
+        self::assertSame(self::SOURCE . '?other=1&check=Asterism__v0.1.3-dev', $other->getRequestUrl());
         self::assertArrayNotHasKey('if-none-match', $other->getRequestOptions()['normalized_headers']);
         $this->clock->sleep(60);
         $short = new UpdateSettings(interval: 1, source: self::SOURCE);
@@ -155,7 +155,9 @@ final class UpdateFeedTest extends TestCase
             '{"schema":1,"projects":{},"error":"unknown_project"}',
             ['http_code' => 404]
         )];
-        yield 'wrong project' => [new MockResponse('{"schema":1,"projects":{"other":{}}}')];
+        yield 'wrong project' => [new MockResponse(
+            '{"schema":1,"projects":{"other":{"project":"Other","active":false}}}'
+        )];
         yield 'bad JSON' => [new MockResponse('{', ['response_headers' => ['ETag: "bad"']])];
         yield 'invalid document' => [new MockResponse('{"schema":999}')];
         yield 'HTML with HTTP 200' => [new MockResponse('<!DOCTYPE html><title>versions</title>')];
@@ -212,8 +214,8 @@ final class UpdateFeedTest extends TestCase
         self::assertNotNull($this->feed->get($this->settings, '0.1.3-dev', 'dev')->notice);
         self::assertNull($this->feed->get($this->settings, '1.0.0-dev', 'dev')->notice);
         self::assertNull($this->feed->get($this->settings, '1.0.0', 'stable')->notice);
-        self::assertSame(self::SOURCE . '?check=MOSAIC__v1.0.0-dev', $current->getRequestUrl());
-        self::assertSame(self::SOURCE . '?check=MOSAIC__v1.0.0', $stable->getRequestUrl());
+        self::assertSame(self::SOURCE . '?check=Asterism__v1.0.0-dev', $current->getRequestUrl());
+        self::assertSame(self::SOURCE . '?check=Asterism__v1.0.0', $stable->getRequestUrl());
         self::assertArrayNotHasKey('if-none-match', $current->getRequestOptions()['normalized_headers']);
         $this->clock->sleep(301);
         self::assertNull($this->feed->get($this->settings, '1.0.0-dev', null)->notice);
@@ -248,8 +250,8 @@ final class UpdateFeedTest extends TestCase
     {
         $release = ['id' => 'one', 'version' => $version];
 
-        return json_encode(['schema' => 1, 'projects' => ['dbce7bc7024007af8beb11b5f7f2a4d7' => [
-            'project' => 'MOSAIC', 'active' => true, 'latest' => ['dev' => $release + ['changelog' => 'Notes']],
+        return json_encode(['schema' => 1, 'projects' => ['release-project' => [
+            'project' => 'Asterism', 'active' => true, 'latest' => ['dev' => $release + ['changelog' => 'Notes']],
         ]]], JSON_THROW_ON_ERROR);
     }
 }

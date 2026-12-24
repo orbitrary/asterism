@@ -35,7 +35,7 @@ final class GatewayTest extends WebTestCase
         $files = new YamlFiles(__DIR__ . '/../Fixtures', new ArrayAdapter());
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, 'gateway.yaml'));
         $this->upstream = new MockHttpClient(new JsonMockResponse(['temperature' => 12]));
-        self::getContainer()->set('mosaic.upstream_client', $this->upstream);
+        self::getContainer()->set('asterism.upstream_client', $this->upstream);
     }
 
     protected function tearDown(): void
@@ -52,7 +52,7 @@ final class GatewayTest extends WebTestCase
             'capabilities' => (object) [],
             'clientInfo' => ['name' => 'test', 'version' => '1'],
         ]);
-        self::assertSame('MOSAIC', $init['result']['serverInfo']['name']);
+        self::assertSame('Asterism', $init['result']['serverInfo']['name']);
         self::assertSame(Version::current(), $init['result']['serverInfo']['version']);
         $this->client->jsonRequest('POST', '/mcp', ['jsonrpc' => '2.0', 'method' => 'notifications/initialized']);
         self::assertResponseStatusCodeSame(202);
@@ -100,6 +100,7 @@ final class GatewayTest extends WebTestCase
         $body = $this->client->getResponse()->getContent();
         $document = Reader::readFromJson($body);
         self::assertTrue($document->validate());
+        self::assertSame('Asterism', $document->info->title);
         self::assertSame(Version::current(), $document->info->version);
         self::assertStringContainsString('no-store', $this->client->getResponse()->headers->get('Cache-Control'));
         foreach (['fixture-token', 'wt_forbidden', 'wt_secret', '/api/tools/wt_pending'] as $private) {

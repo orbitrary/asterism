@@ -45,7 +45,7 @@ final readonly class VaultCipher
             throw new StorageFailure('storage_invalid_scope');
         }
 
-        return sodium_crypto_generichash("MOSAIC/derive/v1\0" . $purpose, $this->active(), 32);
+        return sodium_crypto_generichash("Asterism/derive/v1\0" . $purpose, $this->active(), 32);
     }
 
     /**
@@ -68,7 +68,7 @@ final readonly class VaultCipher
             $nonce = random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_NPUBBYTES);
             $ciphertext = sodium_crypto_aead_xchacha20poly1305_ietf_encrypt(
                 $json,
-                "MOSAIC/vault/v1\0" . $name,
+                "Asterism/vault/v1\0" . $name,
                 $nonce,
                 $this->active(),
             );
@@ -98,7 +98,7 @@ final readonly class VaultCipher
         foreach ($this->keys as $index => $key) {
             $json = sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(
                 $ciphertext,
-                "MOSAIC/vault/v1\0" . $name,
+                "Asterism/vault/v1\0" . $name,
                 $nonce,
                 $key,
             );

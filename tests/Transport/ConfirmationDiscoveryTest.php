@@ -49,7 +49,7 @@ final class ConfirmationDiscoveryTest extends WebTestCase
     /** Install a synthetic operator profile and prevent live requests to the website and assistant. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->dumpFile($this->directory . '/main.yaml', self::PROFILE);
         $key = bin2hex(random_bytes(20));
         $_SERVER['TEST_EDITOR_HASH'] = hash('sha256', $key);
@@ -58,7 +58,7 @@ final class ConfirmationDiscoveryTest extends WebTestCase
         $files = new YamlFiles($this->directory, new ArrayAdapter());
         $vault = new Vault($this->directory . '/vault', base64_encode(random_bytes(32)));
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, 'main.yaml', $vault));
-        self::getContainer()->set('mosaic.upstream_client', $this->http = new MockHttpClient());
+        self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
     }
 
     /** Discard synthetic identity and configuration. */
@@ -77,7 +77,7 @@ final class ConfirmationDiscoveryTest extends WebTestCase
         $data = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         $tools = array_column($data['result']['tools'], null, 'name');
         self::assertArrayNotHasKey('web_release', $tools);
-        self::assertTrue($tools['pub_deploy']['_meta']['mosaic/confirmationRequired']);
+        self::assertTrue($tools['pub_deploy']['_meta']['asterism/confirmationRequired']);
         self::assertSame('Publish the website', $tools['pub_deploy']['description']);
         $recommendation = $tools['ask']['outputSchema']['properties']['recommendations']['items'];
         self::assertContains('confirm', $recommendation['properties']['access']['enum']);

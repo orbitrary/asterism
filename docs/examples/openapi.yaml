@@ -2,7 +2,7 @@ users:
   - id: local-alex
     username: alex
     groups: [developers]
-    token_hash: '%env(MOSAIC_ALEX_HASH)%'
+    token_hash: '%env(ASTERISM_ALEX_HASH)%'
 
 connections:
   - id: tracker
@@ -10,7 +10,7 @@ connections:
     name: Issue tracker
     prefix: tr
     server: https://tracker.example.org/v1
-    specs: mosaic/issues.yaml
+    specs: asterism/issues.yaml
     permit: [developers]
     tools:
       - match: list_*

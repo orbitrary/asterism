@@ -23,12 +23,12 @@ services:
     # please note that last definitions always *replace* previous ones
 
     # Keep upstream query strings out of the application logger and profiler.
-    mosaic.upstream_client:
+    asterism.upstream_client:
         class: Symfony\Contracts\HttpClient\HttpClientInterface
         factory: ['Symfony\Component\HttpClient\HttpClient', create]
 
     # Correlate route matches and remove private request values from the routing context.
-    mosaic.router_listener:
+    asterism.router_listener:
         parent: router_listener
         decorates: router_listener
         arguments:

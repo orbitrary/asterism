@@ -27,14 +27,14 @@ final class AssistantConfigTest extends TestCase
         'endpoint' => 'https://model.example.org:8443/v1/chat/completions',
         'model' => 'local/guide:latest',
     ];
-    private const KEY = '%env(MOSAIC_TEST_ASSISTANT_KEY)%';
+    private const KEY = '%env(ASTERISM_TEST_ASSISTANT_KEY)%';
     private string $path;
     private ConfigLoader $loader;
     private ArrayAdapter $cache;
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->path . '/config/context');
         $this->cache = new ArrayAdapter();
         $this->loader = new ConfigLoader(new YamlFiles($this->path . '/config', $this->cache), 'gateway.yaml');
@@ -42,7 +42,7 @@ final class AssistantConfigTest extends TestCase
 
     protected function tearDown(): void
     {
-        unset($_SERVER['MOSAIC_TEST_ASSISTANT_KEY']);
+        unset($_SERVER['ASTERISM_TEST_ASSISTANT_KEY']);
         (new Filesystem())->remove($this->path);
     }
 
@@ -94,14 +94,14 @@ final class AssistantConfigTest extends TestCase
     {
         $file = $this->path . '/config/context/help.md';
         file_put_contents($file, "# Hinweise für Lager A\n");
-        $_SERVER['MOSAIC_TEST_ASSISTANT_KEY'] = 'fixture-token-1';
+        $_SERVER['ASTERISM_TEST_ASSISTANT_KEY'] = 'fixture-token-1';
         $first = $this->load(self::ENABLED + [
             'api_key' => self::KEY, 'context_file' => 'context/help.md',
             'group_map' => ['cn=staff,ou=site' => 'Readers', '1007' => 'Staff', '01007' => 'Reviewers'],
             'denied_summaries' => ['inv_List-items.v2' => 'List inventory.'],
             'max_prompt_bytes' => 4096, 'max_candidates' => 100,
         ]);
-        $_SERVER['MOSAIC_TEST_ASSISTANT_KEY'] = 'fixture-token-2';
+        $_SERVER['ASTERISM_TEST_ASSISTANT_KEY'] = 'fixture-token-2';
         file_put_contents($file, "# Hinweise für Lager B\n");
         $second = $this->loader->load()->assistant;
         self::assertSame('fixture-token-1', $first->apiKey);
@@ -200,7 +200,7 @@ final class AssistantConfigTest extends TestCase
     /** A valid environment reference still needs a usable bearer value. */
     public function testUnsafeKey(): void
     {
-        $_SERVER['MOSAIC_TEST_ASSISTANT_KEY'] = 'invalid token';
+        $_SERVER['ASTERISM_TEST_ASSISTANT_KEY'] = 'invalid token';
         $this->expectException(InvalidConfiguration::class);
         $this->expectExceptionMessage('Invalid assistant API key.');
         $this->load(self::ENABLED + ['api_key' => self::KEY]);

@@ -6,16 +6,16 @@ settings:
     redirect_hosts: [client.example.org]
     provider:
       type: oidc
-      issuer: https://id.example.org/application/o/mosaic/
-      client_id: mosaic
-      client_secret: '%env(MOSAIC_IDP_SECRET)%'
+      issuer: https://id.example.org/application/o/asterism/
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
       scopes: [openid, profile, groups]
       groups: groups
       credentials: [weather_key]
     exchange:
       endpoint: https://id.example.org/application/o/token/
-      client_id: mosaic
-      client_secret: '%env(MOSAIC_IDP_SECRET)%'
+      client_id: asterism
+      client_secret: '%env(ASTERISM_IDP_SECRET)%'
 
 connections:
   - id: weather
@@ -31,4 +31,4 @@ connections:
         - {type: exchange, audience: weather}
         - {type: personal}
     tools:
-      - file: mosaic/weather.yaml
+      - file: asterism/weather.yaml

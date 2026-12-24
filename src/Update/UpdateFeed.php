@@ -21,7 +21,7 @@ final readonly class UpdateFeed
     private const MANUAL_SECONDS = 30;
 
     public function __construct(
-        #[Autowire(service: 'mosaic.upstream_client')] private HttpClientInterface $http,
+        #[Autowire(service: 'asterism.upstream_client')] private HttpClientInterface $http,
         private CacheItemPoolInterface $cache,
         #[Autowire(lazy: true)] private LockFactory $locks,
         private ClockInterface $clock,
@@ -40,7 +40,7 @@ final readonly class UpdateFeed
             return new UpdateResult(null);
         }
 
-        $key = 'mosaic.updates.' . hash('sha256', $settings->source . "\0" . $check->parameter());
+        $key = 'asterism.updates.' . hash('sha256', $settings->source . "\0" . $check->parameter());
         $interval = $settings->interval * 60;
         try {
             $previous = $this->cache->getItem($key)->get();

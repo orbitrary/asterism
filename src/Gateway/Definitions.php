@@ -102,7 +102,7 @@ final class Definitions
                 $operation->schema,
                 $operation->description,
                 null,
-                meta: Decision::Confirm === $entry->access ? ['mosaic/confirmationRequired' => true] : null
+                meta: Decision::Confirm === $entry->access ? ['asterism/confirmationRequired' => true] : null
             );
         }
 

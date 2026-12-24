@@ -36,7 +36,7 @@ final class PersonalCredentialFlowTest extends WebTestCase
     /** Keep a warm catalog across requests and intercept every upstream request. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $this->key = bin2hex(random_bytes(24));
         $this->tokens = ['first' => bin2hex(random_bytes(24)), 'second' => bin2hex(random_bytes(24))];
         $_SERVER['TEST_FLOW_HASH'] = hash('sha256', $this->key);
@@ -62,7 +62,7 @@ final class PersonalCredentialFlowTest extends WebTestCase
         $container->set(Vault::class, $vault);
         $container->set(ConfigLoader::class, new ConfigLoader($files, 'gateway.yaml', $vault));
         $container->set('cache.app', new FilesystemAdapter(directory: $this->directory . '/cache'));
-        $container->set('mosaic.upstream_client', new MockHttpClient($this->upstream(...)));
+        $container->set('asterism.upstream_client', new MockHttpClient($this->upstream(...)));
     }
 
     /** Discard the profile, encrypted records and cached contracts. */

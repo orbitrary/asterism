@@ -1,6 +1,6 @@
 # Authentication and upstream credentials
 
-Clients authenticate to MOSAIC with a [local API key](configuration.md#create-a-local-profile)
+Clients authenticate to Asterism with a [local API key](configuration.md#create-a-local-profile)
 or an [OAuth access token](oauth-engine.md). Both grant access to the same MCP
 and HTTP operations. Each connection selects its own upstream credential.
 A client never needs to know a shared service token.
@@ -15,15 +15,15 @@ a persistent [local vault](storage.md) on a single Linux host.
    `DEFAULT_URI` or use the YAML fallback `settings.public_url`.
    Serve only `public/` from the web server. Pass the Authorization header
    to PHP and restrict trusted proxy headers to your reverse proxy.
-2. Generate a [vault key](storage.md#configure) and set `MOSAIC_VAULT_KEYS`
+2. Generate a [vault key](storage.md#configure) and set `ASTERISM_VAULT_KEYS`
    outside Git. Protect `var/` against writes by other accounts.
    Set an independent `APP_SECRET` and disable debug mode in production.
 3. For external sign-in, choose one [OIDC, OAuth or LDAP provider](identity.md).
    For local keys with personal credentials, omit `settings.oauth`.
    A local identity and an external identity with the same name are separate.
-4. Configure each connection and run `php bin/console mosaic:validate`.
+4. Configure each connection and run `php bin/console asterism:validate`.
    This checks local files and environment references. It makes no network
-   requests. Run `php bin/console mosaic:vault:rotate` with the initial key
+   requests. Run `php bin/console asterism:vault:rotate` with the initial key
    to check vault access before accepting traffic.
 5. For OAuth, read the [client registration and consent guide](oauth-engine.md).
    Check the callback hosts before enabling public registration.
@@ -32,16 +32,16 @@ a persistent [local vault](storage.md) on a single Linux host.
 
 For a new installation, start with [oidc.yaml](examples/oidc.yaml). Copy the
 two files into the ignored configuration paths and set
-`MOSAIC_CONFIG=mosaic.local.yaml` in the environment.
+`ASTERISM_CONFIG=asterism.local.yaml` in the environment.
 
 ```sh
-mkdir -p config/mosaic
-cp -n docs/examples/oidc.yaml config/mosaic.local.yaml
-cp -n docs/examples/weather.yaml config/mosaic/weather.yaml
+mkdir -p config/asterism
+cp -n docs/examples/oidc.yaml config/asterism.local.yaml
+cp -n docs/examples/weather.yaml config/asterism/weather.yaml
 ```
 
 Replace the example origins, issuer, client ID, scopes, group names and
-allowed callback hosts. Supply `MOSAIC_IDP_SECRET` privately. Register
+allowed callback hosts. Supply `ASTERISM_IDP_SECRET` privately. Register
 `/oauth/callback` on the gateway origin with the identity provider.
 The example uses a dedicated `weather_key` field. Remove the exchange
 settings and provider entry if your identity provider lacks token exchange.
@@ -79,7 +79,7 @@ An absent value advances to the next provider. A malformed value stops the
 request. [Token exchange](https://www.rfc-editor.org/rfc/rfc8693.html)
 posts the identity provider's access token, audience and client credentials
 to the fixed HTTPS endpoint. The exchange client uses `client_secret_post`.
-MOSAIC requires a bearer access token distinct from the subject token.
+Asterism requires a bearer access token distinct from the subject token.
 Only HTTP 400 with `unsupported_grant_type` permits the next provider after
 an exchange attempt. A refusal, timeout or malformed response ends the call.
 An upstream 401 or 403 never triggers a retry with another account.
@@ -108,7 +108,7 @@ or service account that already supplied a value earlier in the list.
 ### Basic authentication
 
 In the browser's **Credential for the upstream service** field, type
-`user:pass` exactly as supplied by the service. MOSAIC sets the header.
+`user:pass` exactly as supplied by the service. Asterism sets the header.
 Omit the `Basic` prefix and any Base64 encoding. Both parts must be
 nonempty. The [first colon](https://www.rfc-editor.org/rfc/rfc7617.html#section-2)
 separates the username and password. Further colons belong to the password.
@@ -128,9 +128,9 @@ The following examples represent the same fictional login.
 Call the MCP `user` tool or post the same JSON object to `/api/user`.
 A missing credential returns `credentials_required`. If a service with
 personal storage enabled returns HTTP 401 during discovery or execution,
-MOSAIC reports `credentials_rejected` and suggests `user` with
+Asterism reports `credentials_rejected` and suggests `user` with
 `action: credential_start` and the affected service ID. Direct HTTP clients
-receive 403. The client's MOSAIC sign-in remains valid. An upstream 403
+receive 403. The client's Asterism sign-in remains valid. An upstream 403
 or a service without personal storage offers no setup action.
 
 Show the user the option to add or replace the credential. Only start
@@ -143,7 +143,7 @@ no saved value. For example, send the following arguments to `user`.
 
 Open the returned HTTPS URL in the browser used to sign in. Enter the
 service ID, the one-time code and the upstream credential. Local users also
-enter their own MOSAIC API key. Keep both secrets out of chat and URLs.
+enter their own Asterism API key. Keep both secrets out of chat and URLs.
 The code alone cannot authorize a change. It expires in five minutes.
 Starting again invalidates the previous code. Saving replaces the old value.
 The response field `credential_format` specifies `user:pass` for Basic
@@ -163,7 +163,7 @@ action. Never repeat a workflow automatically.
 
 If the vault cannot read, start or delete a personal credential, the
 `user` tool returns `credentials_unavailable`. The HTTP API returns 503.
-Check storage access with [`mosaic:doctor`](operations.md#read-diagnostics-in-automation).
+Check storage access with [`asterism:doctor`](operations.md#read-diagnostics-in-automation).
 
 A tool on hold cannot run. Owners can still manage credentials for visible
 services. Inaccessible services stay out of the list. Ownership follows the

@@ -91,7 +91,7 @@ final readonly class McpUpstream
     private function connected(Connection $service, callable $action, ?Deadline $deadline): array
     {
         $deadline?->remaining();
-        $client = Client::builder()->setClientInfo('MOSAIC', Version::current())
+        $client = Client::builder()->setClientInfo('Asterism', Version::current())
             ->setProtocolVersion(ProtocolVersion::V2025_11_25)
             ->setMaxRetries(0)->setInitTimeout(5)->setRequestTimeout(10)->build();
         $http = new McpHttpClient($this->http, $deadline, $service);

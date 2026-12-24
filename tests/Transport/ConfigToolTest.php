@@ -49,7 +49,7 @@ final class ConfigToolTest extends WebTestCase
     /** Reload the same temporary profile and cache on every request. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $this->files = new Filesystem();
         $this->files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->directory . '/issues.yaml');
         $this->files->dumpFile($this->directory . '/gateway.yaml', self::PROFILE);
@@ -60,7 +60,7 @@ final class ConfigToolTest extends WebTestCase
         $loader = new ConfigLoader(new YamlFiles($this->directory, new ArrayAdapter()), 'gateway.yaml');
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
-        self::getContainer()->set('mosaic.upstream_client', $this->http = new MockHttpClient());
+        self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
     }
 
     /** Discard synthetic user and reviewed files. */
@@ -90,14 +90,15 @@ final class ConfigToolTest extends WebTestCase
         self::assertFalse($result->isError);
         $draft = $result->structuredContent;
         self::assertEquals($draft, json_decode($result->content[0]->text));
+        self::assertSame('asterism://config/' . $draft->filename, $result->content[1]->resource->uri);
         self::assertSame('application/yaml', $result->content[1]->resource->mimeType);
         self::assertSame($draft->yaml, $result->content[1]->resource->text);
-        self::assertSame('config/mosaic/fragments/' . $draft->filename, $draft->path);
+        self::assertSame('config/asterism/fragments/' . $draft->filename, $draft->path);
         $this->client->jsonRequest('POST', '/api/config', self::ALIAS);
         self::assertEquals($draft, $this->response());
-        self::assertDirectoryDoesNotExist($this->directory . '/mosaic/fragments');
+        self::assertDirectoryDoesNotExist($this->directory . '/asterism/fragments');
         $this->assertBlocked('tr_weekly');
-        $this->files->dumpFile($this->directory . '/mosaic/fragments/' . $draft->filename, $draft->yaml);
+        $this->files->dumpFile($this->directory . '/asterism/fragments/' . $draft->filename, $draft->yaml);
         $details = $this->rpc('help', ['tool' => 'tr_weekly'])->result->structuredContent;
         self::assertSame('Submit weekly review', $details->description);
         $this->assertBlocked('tr_list_issues');

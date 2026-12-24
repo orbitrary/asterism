@@ -33,7 +33,7 @@ final class DiscoveryCandidatesTest extends TestCase
     /** Keep discovery, cache and credentials local to each command invocation sequence. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-review-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-review-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->directory);
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', 'fixture-review');
         $clock = new MockClock();

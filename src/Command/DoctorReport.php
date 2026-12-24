@@ -11,13 +11,13 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class DoctorReport
 {
     private const CHECKS = [
-        'configuration' => ['Configuration', 'Run mosaic:validate for details.'],
+        'configuration' => ['Configuration', 'Run asterism:validate for details.'],
         'cache' => ['Application cache', 'Check cache permissions and available space.'],
         'locks' => ['Lock store', 'Check LOCK_DSN and lock permissions.'],
-        'vault' => ['Vault', 'Check MOSAIC_VAULT_KEYS and var/data permissions.'],
+        'vault' => ['Vault', 'Check ASTERISM_VAULT_KEYS and var/data permissions.'],
         'connectivity' => ['Upstream reachability (HEAD)', 'Check service visibility, URL and TLS.'],
         'provider' => ['Login provider', 'Check the configured provider, its endpoints and TLS.'],
-        'catalog' => ['Catalog', 'Check access and run mosaic:discover with --report --dry-run.'],
+        'catalog' => ['Catalog', 'Check access and run asterism:discover with --report --dry-run.'],
     ];
 
     /** @var array<string, array{status: 'ok'|'fail'|'skip', hint?: string}> */

@@ -36,7 +36,10 @@ use Symfony\Component\Yaml\Yaml;
  *     tools: list<ToolDescription>, unsupported: Unsupported
  * }|array{candidates: list<array{name: string}>, unsupported: Unsupported}
  */
-#[AsCommand(name: 'mosaic:discover', description: 'Refresh and export visible MCP and OpenAPI tools for a local user.')]
+#[AsCommand(
+    name: 'asterism:discover',
+    description: 'Refresh and export visible MCP and OpenAPI tools for a local user.',
+)]
 final readonly class DiscoverCommand
 {
     public function __construct(

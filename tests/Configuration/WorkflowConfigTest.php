@@ -25,7 +25,7 @@ final class WorkflowConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->directory);
         $this->loader = new ConfigLoader(new YamlFiles($this->directory, new ArrayAdapter()), 'main.yaml');
     }

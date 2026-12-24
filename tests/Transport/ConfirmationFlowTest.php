@@ -67,7 +67,7 @@ final class ConfirmationFlowTest extends WebTestCase
     /** Isolate the vault and use an API description from the shipped examples. */
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->dumpFile($this->path . '/main.yaml', self::PROFILE);
         $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->path . '/issues.yaml');
@@ -80,7 +80,7 @@ final class ConfirmationFlowTest extends WebTestCase
         $loader = new ConfigLoader(new YamlFiles($this->path, new ArrayAdapter()), 'main.yaml', $vault);
         $container->set(ConfigLoader::class, $loader);
         $container->set('cache.app', new ArrayAdapter());
-        $container->set('mosaic.upstream_client', $this->http = new MockHttpClient());
+        $container->set('asterism.upstream_client', $this->http = new MockHttpClient());
     }
 
     /** Discard synthetic credentials and request records. */
@@ -96,7 +96,7 @@ final class ConfirmationFlowTest extends WebTestCase
     {
         $question = $this->challenge();
         self::assertSame(120, $question['expires_in']);
-        self::assertStringContainsString('mosaic:password:issue ' . $question['id'], $question['message']);
+        self::assertStringContainsString('asterism:password:issue ' . $question['id'], $question['message']);
         $this->login($question);
         $html = $this->client->getCrawler()->filterXPath('//pre[@aria-label="Tool arguments"]')->text();
         self::assertStringContainsString('handbook', $html);

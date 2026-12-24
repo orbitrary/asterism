@@ -1,5 +1,5 @@
 ---
-- name: Review and switch a local MOSAIC example
+- name: Review and switch a local Asterism example
   hosts: localhost
   connection: local
   gather_facts: false
@@ -7,7 +7,7 @@
   vars:
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
     project: "{{ (playbook_dir ~ '/../../..') | realpath }}"
-    profile: mosaic/ansible-demo
+    profile: asterism/ansible-demo
     directory: "{{ project }}/config/{{ profile }}"
     proposed: "{{ 'previous.yaml' if demo_action == 'rollback' else 'candidate.yaml' }}"
     spec: "{{ playbook_dir }}/../issues.yaml"
@@ -47,7 +47,7 @@
 
         - name: Render only operator-approved tools
           ansible.builtin.template:
-            src: mosaic.yaml.j2
+            src: asterism.yaml.j2
             dest: "{{ directory }}/candidate.yaml"
             mode: "0600"
 
@@ -64,24 +64,24 @@
     - name: Check the proposed profile without publishing a catalog
       no_log: true
       environment:
-        MOSAIC_CONFIG: "{{ profile }}/{{ proposed }}"
-        MOSAIC_REVIEWER_HASH: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['0123456789abcdef'], length=64) }}"
-        MOSAIC_READER_HASH: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['0123456789abcdef'], length=64) }}"
+        ASTERISM_CONFIG: "{{ profile }}/{{ proposed }}"
+        ASTERISM_REVIEWER_HASH: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['0123456789abcdef'], length=64) }}"
+        ASTERISM_READER_HASH: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['0123456789abcdef'], length=64) }}"
       module_defaults:
         ansible.builtin.command:
           chdir: "{{ project }}"
       block:
         - name: Validate YAML and the local specification
-          ansible.builtin.command: php bin/console mosaic:validate
+          ansible.builtin.command: php bin/console asterism:validate
           changed_when: false
 
         - name: Find unselected operations for manual review
-          ansible.builtin.command: php bin/console mosaic:discover tracker --user=reviewer --candidates --format=json
+          ansible.builtin.command: php bin/console asterism:discover tracker --user=reviewer --candidates --format=json
           register: review
           changed_when: false
 
         - name: Read the effective catalog for each account
-          ansible.builtin.command: php bin/console mosaic:discover tracker --user={{ item }} --report --dry-run --format=json
+          ansible.builtin.command: php bin/console asterism:discover tracker --user={{ item }} --report --dry-run --format=json
           loop: [reviewer, reader]
           register: reports
           changed_when: false

@@ -13,6 +13,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 final class Upstreams
 {
     public int $requests = 0;
+    public ?string $clientName = null;
     public ?string $clientVersion = null;
     public bool $largeCatalog = false;
     public bool $failSecondPage = false;
@@ -63,6 +64,7 @@ final class Upstreams
     private function mcp(array $request): MockResponse
     {
         if ('initialize' === $request['method']) {
+            $this->clientName = $request['params']['clientInfo']['name'];
             $this->clientVersion = $request['params']['clientInfo']['version'];
         }
         if ('notifications/initialized' === $request['method']) {

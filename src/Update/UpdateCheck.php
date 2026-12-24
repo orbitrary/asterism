@@ -9,7 +9,7 @@ use App\Configuration\UpdateSettings;
 /** Match a Flex response to the installed build and the requested release channel. */
 final readonly class UpdateCheck
 {
-    private const PROJECT = 'dbce7bc7024007af8beb11b5f7f2a4d7';
+    private const PROJECT = 'Asterism';
     private const STABLE = 'stable';
     private const VERSION = '/\A(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}\z/';
 
@@ -36,7 +36,7 @@ final readonly class UpdateCheck
     {
         $suffix = self::STABLE === $this->channel ? '' : '-' . $this->channel;
 
-        return 'MOSAIC__v' . $this->version . $suffix;
+        return self::PROJECT . '__v' . $this->version . $suffix;
     }
 
     /** Distinguish an empty result from a failed refresh so withdrawn notices disappear. */
@@ -62,9 +62,14 @@ final readonly class UpdateCheck
             return null;
         }
 
-        $project = $projects->{self::PROJECT} ?? null;
-        if ('MOSAIC' !== ($project->project ?? null) || !is_bool($project->active ?? null)) {
-            throw new \UnexpectedValueException('Invalid MOSAIC project.');
+        // A check returns a single project. Its storage key belongs to the configured catalog.
+        $entries = (array) $projects;
+        $project = reset($entries);
+        if (
+            1 !== count($entries) || self::PROJECT !== ($project->project ?? null)
+            || !is_bool($project->active ?? null)
+        ) {
+            throw new \UnexpectedValueException('Invalid Asterism project.');
         }
 
         return $project->active ? $this->notice($project) : null;

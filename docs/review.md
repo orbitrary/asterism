@@ -1,11 +1,11 @@
-# MOSAIC review notes
+# Asterism review notes
 
 The [configuration guide](configuration.md) covers the working preview.
 The [design](concept.md) also describes features that still need implementation.
 
 ## Package decisions
 
-The server runs PHP 8.6.1 and Composer 2.9.5. Symfony 8.2 in the existing lock
+The review used PHP 8.6.1 and Composer 2.9.5. Symfony 8.2 in the reviewed lock
 requires at least PHP 8.4.1. Composer resolves against that minimum to avoid
 accidentally requiring PHP 8.6. The project keeps the existing Symfony skeleton
 packages. The package license now matches the repository's MIT license.
@@ -50,7 +50,7 @@ schemas and request arguments with default insertion disabled. This change
 adds no production dependency.
 
 A skipped operation contributes only its name and a reason code to the
-cached listing. Use `mosaic:discover --report --dry-run` with a service and
+cached listing. Use `asterism:discover --report --dry-run` with a service and
 user to review compatibility before export. The report can contain descriptions
 and examples of user-facing values. Treat upstream text as untrusted.
 
@@ -65,8 +65,8 @@ can happen after earlier steps have already run.
 
 The status page and readiness probe share a local check. The HTML response
 stays accessible when configuration fails. Only the probe changes the HTTP
-status to 503. CSS, the illustration, the mark and the Outfit font are local.
-The font's [license](../public/assets/outfit-LICENSE.txt) ships with the files.
+status to 503. CSS, artwork and fonts are local. Space Grotesk and Nunito
+Sans ship with their [license](../public/assets/fonts/LICENSE).
 
 ## Phase 9 discovery checks
 
@@ -106,7 +106,7 @@ single unrelated glob took a median of 0.38 ms across three local runs,
 compared with 168.70 ms when scanning all rules. This measures selection
 alone. A refresh checks for overlapping selectors before publication.
 
-## Internal review for 0.2.2
+## Internal review
 
 The review followed configuration loading, authorization, catalog updates
 and workflow execution across HTTP and MCP. It also covered the operator
@@ -203,9 +203,8 @@ was connected. The CI matrix still needs to run on GitHub.
 
 ## Local HTTPS credential acceptance
 
-On 2026-12-21 two isolated MOSAIC installations ran the working tree
-based on `e80efbe` (0.1.9) with the phase 9 changes. Both used Nginx
-1.28.3 and PHP-FPM 8.6.1 in production mode. Both passed validation,
+On 2026-12-21 two isolated installations tested the phase 9 changes
+with Nginx 1.28.3 and PHP-FPM 8.6.1 in production mode. Both passed validation,
 the vault check and `/readyz`. The gateway used the other installation
 as an MCP server and an OpenAPI service. Each connection used only
 personal credentials and manual catalog refresh.
@@ -231,19 +230,20 @@ upstream that changes its operations when the token changes.
 
 ## Archive upgrade and rollback
 
-On 2026-12-21 the 0.2.0 working tree and the previous 0.1.9 commit
-(`e80efbe`) each produced a [production archive](operations.md#build-a-production-archive).
-The local rehearsal used two clean extractions, Nginx, PHP-FPM 8.6.1 and
-a loopback HTTPS fixture with HTTP Basic authentication.
+On 2026-12-21 a local rehearsal used two compatible development snapshots
+and a clean extraction of each [production archive](operations.md#build-a-production-archive).
+The test ran with Nginx, PHP-FPM 8.6.1 and a loopback HTTPS fixture with
+HTTP Basic authentication. Verify [vault compatibility](operations.md#prepare-an-upgrade)
+separately for each planned upgrade.
 
-1. Save a URI-encoded login through the 0.1.9 form. Back up the vault.
-2. Move the vault to 0.2.0 while PHP is stopped. Confirm that the stored
+1. Save a URI-encoded login through the form in the initial build. Back up the vault.
+2. Move the vault to the candidate while PHP is stopped. Confirm that the stored
    login works. Make the fixture reject that login with HTTP 401.
 3. Check that the direct route returns `credentials_rejected` with the
    `user` action. Enter a replacement in the HTTPS form with a literal
    percent sequence, colon and plus sign. Confirm the login through MCP.
-4. Move the current vault back to 0.1.9. Verify the replacement still works.
-5. Restore the original backup into the isolated 0.2.0 installation.
+4. Return the vault to the initial build. Verify the replacement still works.
+5. Restore the original backup into the isolated candidate installation.
    Configure the fixture to accept the original login and verify it again.
 
 All four starts passed readiness, footer version, OpenAPI version, vault
@@ -255,7 +255,7 @@ were outside this run.
 
 ## Release rehearsal
 
-A local production copy of `3352aab` ran on PHP 8.6.1 with debug disabled
+A local production installation ran on PHP 8.6.1 with debug disabled
 and CLI OPcache enabled. A loopback HTTPS fixture served 1,001 typed
 MCP operations in two pages of 500 and 501. Each transport used five
 new callers. Each caller made a cold request and a warm repeat with
@@ -289,15 +289,14 @@ without a live Semaphore deployment.
 
 The Composer license matches the MIT license at the repository root.
 The security policy covers the development series and private reporting.
-The public issue tracker, security advisory page and contact page returned
-HTTP 200. No report was submitted.
+Check the [private reporting instructions](../SECURITY.md) before publication.
 
 ## Release notifications
 
 The public status page sends the project name, numeric version and
 optional channel suffix. Cached results, ETags and refresh locks
 are separate for each source and `check` value. The service combines the
-changelog. MOSAIC renders Markdown links and images as labels and shows
+changelog. Asterism renders Markdown links and images as labels and shows
 notes larger than 32 KiB as escaped text. The server never probes the
 download page.
 
@@ -312,7 +311,6 @@ keyboard and touch at widths of 320, 390, 1,024 and 1,280 pixels. The
 page showed the update check time. Repeated clicks within 30 seconds
 showed the same time. **Check again** returned to the normal status page.
 
-A separate live check for `0.1.3-dev` returned one changelog covering
-`0.1.4` through `0.1.7`. The check for `0.1.8-dev` returned an empty
-project map. Both requests returned HTTP 304 when repeated with their
-ETags.
+A separate release feed check returned one changelog covering four
+versions and an empty project map for a build without updates.
+Both requests returned HTTP 304 when repeated with their ETags.

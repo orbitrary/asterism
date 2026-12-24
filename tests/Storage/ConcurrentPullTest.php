@@ -17,7 +17,7 @@ final class ConcurrentPullTest extends TestCase
         if (!function_exists('proc_open')) {
             self::markTestSkipped('Process creation is disabled.');
         }
-        $directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $vault = new Vault($directory, base64_encode(str_repeat('x', 32)));
         $program = <<<'PHP'
             require 'vendor/autoload.php';

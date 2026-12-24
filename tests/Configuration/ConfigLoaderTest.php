@@ -23,21 +23,21 @@ final class ConfigLoaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $files = new Filesystem();
-        $files->mkdir($this->directory . '/mosaic');
+        $files->mkdir($this->directory . '/asterism');
         $examples = __DIR__ . '/../../docs/examples/';
-        $files->copy($examples . 'mosaic.yaml', $this->directory . '/mosaic.yaml');
-        $files->copy($examples . 'weather.yaml', $this->directory . '/mosaic/weather.yaml');
+        $files->copy($examples . 'asterism.yaml', $this->directory . '/asterism.yaml');
+        $files->copy($examples . 'weather.yaml', $this->directory . '/asterism/weather.yaml');
         $this->cache = new ArrayAdapter();
-        $this->loader = new ConfigLoader(new YamlFiles($this->directory, $this->cache), 'mosaic.yaml');
-        $_SERVER['MOSAIC_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
+        $this->loader = new ConfigLoader(new YamlFiles($this->directory, $this->cache), 'asterism.yaml');
+        $_SERVER['ASTERISM_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
     }
 
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->directory);
-        unset($_SERVER['MOSAIC_ALEX_HASH']);
+        unset($_SERVER['ASTERISM_ALEX_HASH']);
     }
 
     /** Unusable confirmation settings must fail before the first call, including rules on included tools. */
@@ -48,7 +48,7 @@ final class ConfigLoaderTest extends TestCase
     #[TestWith([true, true, 'binding: token'])]
     public function testInvalidConfirmation(bool $origin, bool $vault, string $setting): void
     {
-        file_put_contents($this->directory . '/mosaic.yaml', <<<YAML
+        file_put_contents($this->directory . '/asterism.yaml', <<<YAML
             settings: {confirmation: { $setting }}
             connections:
               - id: weather
@@ -61,7 +61,7 @@ final class ConfigLoaderTest extends TestCase
         file_put_contents($this->directory . '/rule.yaml', 'tools: [{name: clear, state: confirm}]');
         $loader = new ConfigLoader(
             new YamlFiles($this->directory, $this->cache),
-            'mosaic.yaml',
+            'asterism.yaml',
             $vault ? new Vault($this->directory . '/vault', base64_encode(random_bytes(32))) : null,
             $origin ? 'https://gateway.example.org' : null,
         );
@@ -76,14 +76,14 @@ final class ConfigLoaderTest extends TestCase
         $header = 'Bearer ' . str_repeat('a', 40);
         self::assertSame('alex', $config->authenticate($header)?->username);
         self::assertNull($config->authenticate('Basic ' . str_repeat('a', 40)));
-        $_SERVER['MOSAIC_ALEX_HASH'] = hash('sha256', str_repeat('b', 40));
+        $_SERVER['ASTERISM_ALEX_HASH'] = hash('sha256', str_repeat('b', 40));
         self::assertNull($this->loader->load()->authenticate($header));
     }
 
     /** A nested edit replaces only the changed file's cache entry. */
     public function testSelectiveRefresh(): void
     {
-        $path = $this->directory . '/mosaic/weather.yaml';
+        $path = $this->directory . '/asterism/weather.yaml';
         $original = file_get_contents($path);
         file_put_contents($path, "tools: [{file: shared.yaml}]");
         file_put_contents($this->directory . '/shared.yaml', $original);
@@ -104,12 +104,12 @@ final class ConfigLoaderTest extends TestCase
     /** Diagnose contradictory field constraints in the source file, including nested includes. */
     public function testInvalidInputContract(): void
     {
-        $path = $this->directory . '/mosaic/weather.yaml';
+        $path = $this->directory . '/asterism/weather.yaml';
         $original = file_get_contents($path);
         $this->loader->load();
         file_put_contents($path, str_replace('minLength: 1', 'minLength: 101', $original));
         $this->expectException(InvalidConfiguration::class);
-        $this->expectExceptionMessage('mosaic/weather.yaml');
+        $this->expectExceptionMessage('asterism/weather.yaml');
         $this->loader->load();
     }
 
@@ -125,7 +125,7 @@ final class ConfigLoaderTest extends TestCase
     public function testDiscoveryTimeout(): void
     {
         self::assertSame(10, $this->loader->load()->discoveryTimeout);
-        file_put_contents($this->directory . '/mosaic.yaml', <<<'YAML'
+        file_put_contents($this->directory . '/asterism.yaml', <<<'YAML'
             settings: {discovery_timeout: 4.0}
             connections:
               - {id: test, name: Test, prefix: ts, type: mcp, server: https://example.org, discovery: {interval: 1.0}}
@@ -147,7 +147,7 @@ final class ConfigLoaderTest extends TestCase
                 prefix: gh
                 server: https://git.example.org/mcp
             YAML;
-        $path = $this->directory . '/mosaic.yaml';
+        $path = $this->directory . '/asterism.yaml';
         foreach (['', "\n    tools: []"] as $all) {
             file_put_contents($path, $base . $all);
             self::assertNotNull($this->loader->load()->connections['git']->discovery->select('create'));
@@ -168,7 +168,7 @@ final class ConfigLoaderTest extends TestCase
     #[DataProvider('invalidFiles')]
     public function testInvalidConfig(string $yaml): void
     {
-        file_put_contents($this->directory . '/mosaic.yaml', $yaml);
+        file_put_contents($this->directory . '/asterism.yaml', $yaml);
         $this->expectException(InvalidConfiguration::class);
         $this->loader->load();
     }
@@ -181,7 +181,7 @@ final class ConfigLoaderTest extends TestCase
         yield 'fractional discovery' => ['settings: {discovery_timeout: 1.5}'];
         yield 'excessive discovery' => ['settings: {discovery_timeout: 31}'];
         yield 'wrong structure' => ['connections: {}'];
-        yield 'cycle' => ['users: [{file: mosaic.yaml}]'];
+        yield 'cycle' => ['users: [{file: asterism.yaml}]'];
         yield 'traversal' => ['users: [{file: ../outside.yaml}]'];
         yield 'plaintext' => ["users: [{id: a, username: alex, token_hash: plaintext}]"];
         $tool = '{name: one, description: One, method: GET, path: /one}';

@@ -35,7 +35,7 @@ final class DiscoveryCandidatesTest extends WebTestCase
     /** Configure an isolated profile and intercept both upstream and model requests. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $this->configure(false);
         $this->reviewer = bin2hex(random_bytes(20));
         $this->reader = bin2hex(random_bytes(20));
@@ -77,7 +77,7 @@ final class DiscoveryCandidatesTest extends WebTestCase
         $container->set(ConfigLoader::class, $loader);
         // The kernel resets the container's in-memory cache between HTTP requests.
         $container->set('cache.app', new FilesystemAdapter(directory: $this->directory . '/cache'));
-        $container->set('mosaic.upstream_client', $this->growingCatalog($upstream));
+        $container->set('asterism.upstream_client', $this->growingCatalog($upstream));
         $container->set(ModelClient::class, new ModelClient(new MockHttpClient($this->model(...))));
         $discovery = $container->get(Discovery::class);
         $command = new CommandTester(new DiscoverCommand($loader, $discovery));

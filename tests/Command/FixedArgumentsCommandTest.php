@@ -37,7 +37,7 @@ final class FixedArgumentsCommandTest extends TestCase
     /** Read a local specification and a separately editable selector file with an isolated cache. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-fixed-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-fixed-' . bin2hex(random_bytes(8));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/issue-filters.yaml', $this->directory . '/api.yaml');
         $files->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'

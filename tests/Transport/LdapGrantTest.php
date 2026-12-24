@@ -32,7 +32,7 @@ final class LdapGrantTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-ldap-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-ldap-' . bin2hex(random_bytes(8));
         (new Filesystem())->mkdir($this->directory);
         $_SERVER['TEST_LDAP_BIND'] = 'synthetic-reader';
         file_put_contents($this->directory . '/gateway.yaml', <<<'YAML'

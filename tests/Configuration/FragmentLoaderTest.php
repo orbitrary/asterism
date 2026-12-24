@@ -26,8 +26,8 @@ final class FragmentLoaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
-        $this->fragments = $this->directory . '/mosaic/fragments';
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->fragments = $this->directory . '/asterism/fragments';
         (new Filesystem())->mkdir($this->directory);
         file_put_contents($this->directory . '/main.yaml', self::MAIN);
         $this->cache = new ArrayAdapter();
@@ -175,7 +175,7 @@ final class FragmentLoaderTest extends TestCase
     #[DataProvider('invalidSources')]
     public function testInvalidSource(string $kind): void
     {
-        (new Filesystem())->mkdir($this->directory . '/mosaic');
+        (new Filesystem())->mkdir($this->directory . '/asterism');
         if ('directory' === $kind) {
             mkdir($this->directory . '/empty');
             symlink($this->directory . '/empty', $this->fragments);

@@ -98,20 +98,20 @@ final class DocumentationExamplesTest extends TestCase
     /** Use the installed directory layout and synthetic values for every documented environment reference. */
     private function loadProfile(string $yaml): GatewayConfig
     {
-        $root = sys_get_temp_dir() . '/mosaic-examples-' . bin2hex(random_bytes(8));
+        $root = sys_get_temp_dir() . '/asterism-examples-' . bin2hex(random_bytes(8));
         $files = new Filesystem();
         $environment = $_ENV;
         try {
             $_ENV = [
-                'MOSAIC_ALEX_HASH' => hash('sha256', 'local-example'),
+                'ASTERISM_ALEX_HASH' => hash('sha256', 'local-example'),
                 'ALEX_API_KEY_HASH' => hash('sha256', 'design-example'),
-                'MOSAIC_MODEL_KEY' => 'example-model-key',
+                'ASTERISM_MODEL_KEY' => 'example-model-key',
                 'GIT_SERVICE_TOKEN' => 'example-service-token',
-                'MOSAIC_IDP_SECRET' => 'example-client-secret',
-                'MOSAIC_LDAP_PASSWORD' => 'example-bind-password',
+                'ASTERISM_IDP_SECRET' => 'example-client-secret',
+                'ASTERISM_LDAP_PASSWORD' => 'example-bind-password',
                 'SERVICE_LOGIN' => 'reader:example-password',
             ] + $_ENV;
-            $files->mirror(self::EXAMPLES, $root . '/mosaic');
+            $files->mirror(self::EXAMPLES, $root . '/asterism');
             $files->dumpFile($root . '/profile.yaml', $yaml);
             $vault = new Vault($root . '/vault', base64_encode(random_bytes(32)));
             $loader = new ConfigLoader(new YamlFiles($root, new ArrayAdapter()), 'profile.yaml', $vault);

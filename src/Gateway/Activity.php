@@ -33,7 +33,7 @@ final readonly class Activity
     /** @return list<Event> */
     public function recent(Principal $principal): array
     {
-        return $this->cache->getItem('mosaic.activity.' . $principal->key())->get() ?? [];
+        return $this->cache->getItem('asterism.activity.' . $principal->key())->get() ?? [];
     }
 
     /**
@@ -43,7 +43,7 @@ final readonly class Activity
      */
     public function lastCall(Principal $caller, string $version): ?array
     {
-        return $this->cache->getItem('mosaic.last.' . $caller->key() . '.' . $version)->get();
+        return $this->cache->getItem('asterism.last.' . $caller->key() . '.' . $version)->get();
     }
 
     /** Persist only sanitized event metadata. Never replay a call to repair a missing log. */
@@ -57,7 +57,7 @@ final readonly class Activity
             'duration_ms' => (int) ((hrtime(true) - $start) / 1e6),
         ];
         $this->logger->info(
-            'MOSAIC operation={operation} outcome={outcome} duration_ms={duration_ms} request_id={request_id}',
+            'Asterism operation={operation} outcome={outcome} duration_ms={duration_ms} request_id={request_id}',
             $event + [
                 'principal' => $principal->key(),
                 'service' => $attempt?->service->id,
@@ -66,7 +66,7 @@ final readonly class Activity
         );
         try {
             if ($attempt) {
-                $key = 'mosaic.last.' . $principal->key() . '.' . $attempt->service->targetKey();
+                $key = 'asterism.last.' . $principal->key() . '.' . $attempt->service->targetKey();
                 $last = $this->cache->getItem($key);
                 $this->cache->save($last->set(['time' => $event['time'], 'outcome' => $outcome])->expiresAfter(3600));
             }
@@ -85,7 +85,7 @@ final readonly class Activity
      */
     private function append(Principal $principal, array $event): void
     {
-        $key = 'mosaic.activity.' . $principal->key();
+        $key = 'asterism.activity.' . $principal->key();
         $lock = $this->locks->createLock($key);
         if ($lock->acquire()) {
             try {

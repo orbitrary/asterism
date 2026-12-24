@@ -37,11 +37,11 @@ final class AuthorizationTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(6));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/oidc.yaml', $this->directory . '/gateway.yaml');
-        $files->copy(__DIR__ . '/../../docs/examples/weather.yaml', $this->directory . '/mosaic/weather.yaml');
-        $_SERVER['MOSAIC_IDP_SECRET'] = 'client-test-only';
+        $files->copy(__DIR__ . '/../../docs/examples/weather.yaml', $this->directory . '/asterism/weather.yaml');
+        $_SERVER['ASTERISM_IDP_SECRET'] = 'client-test-only';
         $this->client = self::createClient([], ['REMOTE_ADDR' => '2001:db8::' . bin2hex(random_bytes(2))]);
         $this->client->disableReboot();
         $this->clock = new MockClock();
@@ -54,12 +54,12 @@ final class AuthorizationTest extends WebTestCase
         $this->provider = new OpenIdProvider();
         self::getContainer()->set(ProviderHttp::class, $this->provider->http);
         $this->upstream = new MockHttpClient(new JsonMockResponse(['temperature' => 20]));
-        self::getContainer()->set('mosaic.upstream_client', $this->upstream);
+        self::getContainer()->set('asterism.upstream_client', $this->upstream);
     }
 
     protected function tearDown(): void
     {
-        unset($_SERVER['MOSAIC_IDP_SECRET']);
+        unset($_SERVER['ASTERISM_IDP_SECRET']);
         (new Filesystem())->remove($this->directory);
         parent::tearDown();
     }
@@ -205,7 +205,7 @@ final class AuthorizationTest extends WebTestCase
         self::getContainer()->set('cache.app', $cache);
         $pair = $this->login();
         $keys = array_keys($cache->getValues());
-        $name = array_find($keys, static fn ($key) => str_starts_with($key, 'mosaic.profile.'));
+        $name = array_find($keys, static fn ($key) => str_starts_with($key, 'asterism.profile.'));
         self::assertNotNull($name);
         $cache->save($cache->getItem($name)->set($value));
         if ($renew) {

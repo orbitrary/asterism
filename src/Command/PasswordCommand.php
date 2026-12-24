@@ -14,28 +14,28 @@ use Symfony\Component\Console\Output\OutputInterface;
 /** Manage the independent browser confirmation password from a trusted console. */
 final readonly class PasswordCommand
 {
-    private const OWNER = 'User ID from a MOSAIC confirmation request';
+    private const OWNER = 'User ID from a Asterism confirmation request';
 
     public function __construct(private Passwords $passwords)
     {
     }
 
     /** Only a new user receives a password from this command. */
-    #[AsCommand(name: 'mosaic:password:issue', description: 'Issue the first confirmation password for a user.')]
+    #[AsCommand(name: 'asterism:password:issue', description: 'Issue the first confirmation password for a user.')]
     public function issue(#[Argument(self::OWNER)] string $id, OutputInterface $output): int
     {
         return $this->change('issue', $id, $output);
     }
 
     /** Reset an existing password and invalidate prior confirmations. */
-    #[AsCommand(name: 'mosaic:password:reset', description: 'Replace an existing confirmation password.')]
+    #[AsCommand(name: 'asterism:password:reset', description: 'Replace an existing confirmation password.')]
     public function reset(#[Argument(self::OWNER)] string $id, OutputInterface $output): int
     {
         return $this->change('reset', $id, $output);
     }
 
     /** Disable browser confirmations for this identity until a new password is issued. */
-    #[AsCommand(name: 'mosaic:password:revoke', description: 'Revoke an existing confirmation password.')]
+    #[AsCommand(name: 'asterism:password:revoke', description: 'Revoke an existing confirmation password.')]
     public function revoke(#[Argument(self::OWNER)] string $id, OutputInterface $output): int
     {
         return $this->change('revoke', $id, $output);
@@ -61,7 +61,7 @@ final readonly class PasswordCommand
             return Command::FAILURE;
         }
         $output->writeln('Store this password securely. It will only be shown once.');
-        $output->writeln('Never give it to an agent. Enter it only on your MOSAIC confirmation page.');
+        $output->writeln('Never give it to an agent. Enter it only on your Asterism confirmation page.');
         $output->writeln($password, OutputInterface::OUTPUT_RAW);
 
         return Command::SUCCESS;

@@ -28,7 +28,7 @@ final class DoctorCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         (new Filesystem())->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'
             connections:
               - id: private
@@ -70,7 +70,7 @@ final class DoctorCommandTest extends TestCase
                 'configuration' => ['status' => 'ok'],
                 'cache' => ['status' => 'ok'],
                 'locks' => ['status' => 'ok'],
-                'vault' => ['status' => 'skip', 'hint' => 'Vault. MOSAIC_VAULT_KEYS is unset.'],
+                'vault' => ['status' => 'skip', 'hint' => 'Vault. ASTERISM_VAULT_KEYS is unset.'],
             ],
         ], json_decode($result->getOutput(), true, flags: JSON_THROW_ON_ERROR));
         self::assertDirectoryDoesNotExist($this->directory . '/data');
@@ -153,7 +153,7 @@ final class DoctorCommandTest extends TestCase
         foreach (['Configuration', 'Application cache', 'Lock store', 'Vault'] as $name) {
             self::assertStringContainsString('[FAIL] ' . $name, $result->getOutput());
         }
-        self::assertStringContainsString('mosaic:validate', $result->getOutput());
+        self::assertStringContainsString('asterism:validate', $result->getOutput());
         self::assertStringNotContainsString('private', $result->getOutput());
         self::assertDirectoryDoesNotExist($this->directory . '/data');
     }

@@ -11,7 +11,7 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 /** Share a server-generated identifier across the main request and its workflow steps. */
 final readonly class RequestId
 {
-    private const ATTRIBUTE = '_mosaic_request_id';
+    private const ATTRIBUTE = '_asterism_request_id';
     public const HEADER = 'X-Request-ID';
 
     public function __construct(private RequestStack $requests)

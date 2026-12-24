@@ -1,6 +1,6 @@
 {
-    "name": "aavion/mosaic",
-    "version": "0.2.4",
+    "name": "orbitrary/asterism",
+    "version": "0.1.1",
     "description": "A file-based MCP gateway for discovering and calling tools across services.",
     "type": "project",
     "license": "MIT",

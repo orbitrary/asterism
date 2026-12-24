@@ -60,7 +60,7 @@ the user directory.
 | `permit`, `confirm`, `hold`, `deny`, `hidden` | Ordinary policy result |
 | `unselected` | The upstream offers this name outside the current selectors |
 | `missing` | An exact selector or alias expects a name absent from this listing |
-| `unsupported` | MOSAIC cannot use the operation or its binding. Check `reason` |
+| `unsupported` | Asterism cannot use the operation or its binding. Check `reason` |
 
 For a remote service, each inventory request reads the current listing
 under the caller's configured credential plan. It does not publish a
@@ -103,13 +103,13 @@ the general issue creation operation.
 
 The response contains `filename`, suggested `path`, `yaml` and a
 `review` reminder. MCP also returns the YAML as an embedded resource
-with media type `application/yaml`. Clients can save the text from
-`yaml` if they lack attachment support.
+at `asterism://config/<filename>` with media type `application/yaml`.
+Clients can save the text from `yaml` if they lack attachment support.
 
 Drafts contain only submitted declarations. Use `%env(NAME)%` references
 for secret fields. Supply every declaration in a profile directly.
 Generated files cannot contain `file` includes. Both encoded input and
-YAML are limited to 128 KiB per draft. MOSAIC checks the YAML round trip,
+YAML are limited to 128 KiB per draft. Asterism checks the YAML round trip,
 schema, name collisions, selectors and workflow graph. It checks additions
 against the installed profile in memory and checks bindings against
 already loaded local specifications. It never fetches proposed URLs,
@@ -119,16 +119,16 @@ reads proposed files or resolves proposed secrets.
 
 1. Inspect destinations, secret references, permissions, workflow steps
    and fixed values. Validate the entire proposed installation in a staging
-   copy with `php bin/console mosaic:validate`. The deployment check resolves
+   copy with `php bin/console asterism:validate`. The deployment check resolves
    environment values, files and authentication settings. Check remote
    contracts with [discovery in dry-run mode](configuration.md#refresh-and-export).
-2. For an addition, put the reviewed file in `config/mosaic/fragments/`.
+2. For an addition, put the reviewed file in `config/asterism/fragments/`.
    A file contributes one connection, one published tool or one
    `service` extension with a single tool. Use one declaration per name.
    Replace or remove the previous declaration when changing an existing
    rule. Multiple files cannot override each other.
-3. For a full profile, save it under `config/mosaic/` and set
-   `MOSAIC_CONFIG` to its path relative to `config/`. Check that it
+3. For a full profile, save it under `config/asterism/` and set
+   `ASTERISM_CONFIG` to its path relative to `config/`. Check that it
    preserves a working login. All profiles that enable fragments use
    the same directory. Avoid duplicating installed entries in the profile.
 4. Publish reviewed changes together. The next request reads direct

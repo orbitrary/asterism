@@ -9,7 +9,7 @@ work=$(mktemp -d "$PWD/var/dist/.build.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/source"
 git archive "$tree" -- .env LICENSE SECURITY.md bin/console composer.json composer.lock symfony.lock \
-    config/bundles.php config/mosaic.yaml config/packages config/preload.php config/routes \
+    config/bundles.php config/asterism.yaml config/packages config/preload.php config/routes \
     config/routes.yaml config/services.yaml public/index.php public/assets resources src \
     | tar -xf - -C "$work/source"
 
@@ -21,18 +21,19 @@ version=$(php -r '
     }
     echo $version;
 ')
-name="mosaic-$version"
+name="asterism-$version"
 cd "$work"
 mv source "$name"
 cd "$name"
-sed -i 's/^APP_ENV=dev$/APP_ENV=prod/' .env
+sed 's/^APP_ENV=dev$/APP_ENV=prod/' .env > .env.prod
+mv .env.prod .env
 grep -qx 'APP_ENV=prod' .env
 grep -qx 'APP_SECRET=' .env
-if grep -qvE '^(#.*|APP_ENV=prod|APP_SECRET=|APP_SHARE_DIR=var/share|LOCK_DSN=flock|MOSAIC_CONFIG=mosaic.yaml|MOSAIC_UPDATE_CHANNEL=[a-z0-9_-]+)?$' .env; then
+if grep -qvE '^(#.*|APP_ENV=prod|APP_SECRET=|APP_SHARE_DIR=var/share|LOCK_DSN=flock|ASTERISM_CONFIG=asterism[.]yaml|ASTERISM_UPDATE_CHANNEL=[a-z0-9_-]+)?$' .env; then
     echo "Unexpected environment settings in the release tree." >&2
     exit 1
 fi
-export APP_ENV=prod APP_DEBUG=0 MOSAIC_CONFIG=mosaic.yaml
+export APP_ENV=prod APP_DEBUG=0 ASTERISM_CONFIG=asterism.yaml
 unset COMPOSER COMPOSER_VENDOR_DIR COMPOSER_BIN_DIR
 composer validate --strict --no-check-version
 composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-scripts --no-progress
@@ -43,7 +44,7 @@ test ! -e .env.local
 test ! -e .env.local.php
 php -r '
     require "vendor/autoload.php";
-    $profile = Symfony\Component\Yaml\Yaml::parseFile("config/mosaic.yaml");
+    $profile = Symfony\Component\Yaml\Yaml::parseFile("config/asterism.yaml");
     if (["users" => [], "connections" => []] !== $profile) {
         throw new RuntimeException("The default gateway profile must be empty.");
     }
@@ -66,10 +67,10 @@ mkdir check
 tar -xzf "$name.tar.gz" -C check
 cd "check/$name"
 APP_SECRET=$(php -r 'echo bin2hex(random_bytes(32));')
-MOSAIC_VAULT_KEYS=$(php -r 'echo base64_encode(random_bytes(32));')
-export APP_SECRET MOSAIC_VAULT_KEYS
-php bin/console mosaic:validate
-php bin/console mosaic:doctor
+ASTERISM_VAULT_KEYS=$(php -r 'echo base64_encode(random_bytes(32));')
+export APP_SECRET ASTERISM_VAULT_KEYS
+php bin/console asterism:validate
+php bin/console asterism:doctor
 cd "$work"
 ln "$name.tar.gz" "../$name.tar.gz"
 printf 'Built var/dist/%s.tar.gz\n' "$name"

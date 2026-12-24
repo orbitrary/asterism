@@ -29,7 +29,7 @@ final class UpdatePanelTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/mosaic-releases-' . bin2hex(random_bytes(8));
+        $this->directory = sys_get_temp_dir() . '/asterism-releases-' . bin2hex(random_bytes(8));
     }
 
     protected function tearDown(): void
@@ -39,10 +39,10 @@ final class UpdatePanelTest extends WebTestCase
     }
 
     /** Probes stay local. Even in the test environment, a missing channel selects stable releases. */
-    #[WithEnvironmentVariable('MOSAIC_UPDATE_CHANNEL')]
+    #[WithEnvironmentVariable('ASTERISM_UPDATE_CHANNEL')]
     public function testPublicPage(): void
     {
-        unset($_SERVER['MOSAIC_UPDATE_CHANNEL']);
+        unset($_SERVER['ASTERISM_UPDATE_CHANNEL']);
         $client = $this->browser();
         foreach (['/healthz', '/readyz'] as $probe) {
             $client->request('GET', $probe);
@@ -60,7 +60,7 @@ final class UpdatePanelTest extends WebTestCase
         self::assertCount(0, $page->filterXPath('//details//script | //details//img | //details//a | //details//form'));
         self::assertStringNotContainsString('Private beta', $page->text());
         self::assertStringContainsString('Ready', $page->text());
-        self::assertStringContainsString('MOSAIC v' . Version::current(), $page->text());
+        self::assertStringContainsString('Asterism v' . Version::current(), $page->text());
         self::assertStringNotContainsString('internal-reference', $page->text());
 
         $page = $client->submit($page->selectButton('Check again')->form());
@@ -71,14 +71,14 @@ final class UpdatePanelTest extends WebTestCase
     /** The footer rechecks the feed immediately. Regular page loads reuse the new result. */
     public function testVersionButton(): void
     {
-        $_ENV['MOSAIC_UPDATE_CHANNEL'] = 'beta';
+        $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'beta';
         $client = $this->browser();
         $page = $client->request('GET', '/');
         self::assertCount(1, $page->filterXPath('//details'));
         self::assertCount(1, $page->filterXPath('//footer//button[@title="Click to check for updates"]'));
 
         $this->http->setResponseFactory(new MockResponse('{"schema":1,"projects":{}}'));
-        $button = $page->selectButton('MOSAIC v' . Version::current())->form();
+        $button = $page->selectButton('Asterism v' . Version::current())->form();
         self::assertSame('POST', $button->getMethod());
         $page = $client->submit($button);
         self::assertResponseIsSuccessful();
@@ -96,11 +96,11 @@ final class UpdatePanelTest extends WebTestCase
     /** A failed manual check must not imply the installation is current or expose diagnostics. */
     public function testManualFailure(): void
     {
-        $_ENV['MOSAIC_UPDATE_CHANNEL'] = 'beta';
+        $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'beta';
         $client = $this->browser();
         $page = $client->request('GET', '/');
         $this->http->setResponseFactory(new MockResponse('Private diagnostic', ['http_code' => 503]));
-        $page = $client->submit($page->selectButton('MOSAIC v' . Version::current())->form());
+        $page = $client->submit($page->selectButton('Asterism v' . Version::current())->form());
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Update check unavailable', $page->text());
         self::assertStringContainsString('Private beta', $page->text());
@@ -125,7 +125,7 @@ final class UpdatePanelTest extends WebTestCase
     /** A separate channel can select a release before its optional landing page exists. */
     public function testChannelOverride(): void
     {
-        $_ENV['MOSAIC_UPDATE_CHANNEL'] = 'beta';
+        $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'beta';
         $page = $this->browser()->request('GET', '/');
         self::assertSame(['92.0.0'], $page->filterXPath('//details//h3')->extract(['_text']));
         self::assertStringContainsString('Private beta', $page->text());
@@ -135,7 +135,7 @@ final class UpdatePanelTest extends WebTestCase
     /** Never borrow a release from another channel. */
     public function testNoChannel(): void
     {
-        $_ENV['MOSAIC_UPDATE_CHANNEL'] = 'prod';
+        $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'prod';
         $page = $this->browser()->request('GET', '/');
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filterXPath('//details'));
@@ -151,7 +151,7 @@ final class UpdatePanelTest extends WebTestCase
         $files = new YamlFiles($directory, new ArrayAdapter());
         self::getContainer()->set(ConfigLoader::class, new ConfigLoader($files, $file));
         self::getContainer()->set('cache.app', new FilesystemAdapter(directory: $this->directory));
-        $project = ['project' => 'MOSAIC', 'active' => true, 'latest' => [
+        $project = ['project' => 'Asterism', 'active' => true, 'latest' => [
             'stable' => [
                 'version' => '91.0.0', 'from_version' => '90.0.0', 'download' => self::DOWNLOAD,
                 'commit_hash' => 'internal-reference',
@@ -163,9 +163,9 @@ final class UpdatePanelTest extends WebTestCase
         ]];
         $response = new JsonMockResponse([
             'schema' => 1,
-            'projects' => ['dbce7bc7024007af8beb11b5f7f2a4d7' => $project],
+            'projects' => ['release-project' => $project],
         ]);
-        self::getContainer()->set('mosaic.upstream_client', $this->http = new MockHttpClient([$response]));
+        self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient([$response]));
 
         return $client;
     }

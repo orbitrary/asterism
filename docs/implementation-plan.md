@@ -1,6 +1,6 @@
-# MOSAIC implementation plan
+# Asterism implementation plan
 
-Start from the Symfony skeleton. Follow the [design](concept.md) for behavior.
+Follow the [design](concept.md) for behavior and the [version policy](operations.md#project-version) for releases.
 Complete phases in order unless the stated dependency allows independent work.
 Mark a phase complete only after its acceptance checks pass. Record the test
 command and any remaining limitations in the change description.
@@ -24,7 +24,7 @@ installation. Record any gap that prevents using a maintained protocol library.
 ## 2. Load configuration and resolve access
 
 - [x] Define the YAML schema, defaults, environment references and file inclusion
-  rules. Add `mosaic:validate` with file and field diagnostics.
+  rules. Add `asterism:validate` with file and field diagnostics.
 - [x] Build the qualified name registry, normalized contracts and policy evaluator.
   Implement local API-key authentication and isolated caller identities.
 - [x] Version configuration sections and dependent cache entries. Validate
@@ -56,10 +56,10 @@ upstream requests. Test malformed input and a failing service.
   report unsupported operations with `--report`.
 - [x] Use per-catalog locks, atomic publication and bounded stale results.
   Separate data freshness from authorization freshness.
-- [x] Add `mosaic:discover [service] --user=ID --format=yaml`, JSON export, `--diff`
+- [x] Add `asterism:discover [service] --user=ID --format=yaml`, JSON export, `--diff`
   and a dry run. Sort output deterministically for Semaphore and redact secrets.
 
-**Exit check** Reimport exported YAML through `mosaic:validate`. Simulate two
+**Exit check** Reimport exported YAML through `asterism:validate`. Simulate two
 users, concurrent cold starts, expiry, partial pagination failure and a
 revoked credential. Verify zero interval and service isolation.
 
@@ -119,7 +119,7 @@ between model advice and gateway access decisions.
 
 ## 8. Prepare the first release
 
-- [x] Add `mosaic:doctor` and document installation, file permissions, backup,
+- [x] Add `asterism:doctor` and document installation, file permissions, backup,
   key recovery, configuration validation and atomic deployment with Semaphore.
 - [x] Run end-to-end checks with an MCP client and an OpenAPI client. Measure
   cold and warm discovery with at least 1,000 tools. Record latency, memory
@@ -152,9 +152,9 @@ The development series is still pending review.
 download link and the stable default. See the [release checks](review.md#release-notifications)
 and [operator settings](configuration.md#release-notifications).
 
-## 9. Review upstream changes and automate configuration (0.2.x-dev)
+## 9. Review upstream changes and automate configuration
 
-- [x] Add a read-only `mosaic:discover --candidates` report for accessible
+- [x] Add a read-only `asterism:discover --candidates` report for accessible
   operations outside the current selectors. Report unsupported names with
   safe reasons. Keep `--diff` for changes to selected tools. Never grant
   access, publish a catalog or modify YAML during a candidate review.
@@ -196,15 +196,15 @@ cache, import and diagnostic tests. The
 [operator probes](operations.md#probe-a-configured-service-or-login-provider)
 were verified with simulated providers and an isolated vault.
 
-### Integration preparation (0.2.2)
+### Integration preparation
 
 - [x] Add machine-readable diagnostics with the same checks and exit codes as the text report.
 - [x] Correlate route logs, workflow steps, activity and upstream requests.
 - [x] Check the documented YAML examples and transport contracts in PHPUnit.
-- [x] [Review](review.md#internal-review-for-022) permission changes, credential errors,
+- [x] [Review](review.md#internal-review) permission changes, credential errors,
   catalog publication and workflow failures. Cover corrections with regression tests.
 
-### Import Swagger 2.0 (0.2.3)
+### Import Swagger 2.0
 
 - [x] Read Swagger 2.0 JSON and YAML directly on `openapi` connections.
   Reuse input validation, HTTP mappings, access rules and OpenAPI output.
@@ -214,7 +214,7 @@ were verified with simulated providers and an isolated vault.
   data. [Check public specs offline](openapi-inputs.md#swagger-import-checks)
   outside the repository. Live acceptance stays in phase 10.
 
-## 10. Verify real integrations (0.3.x-dev)
+## 10. Verify real integrations
 
 - [ ] Complete the outstanding phase 6 Authentik test. Exercise DCR, OIDC,
   PKCE, refresh, revocation and group removal with a dedicated test user.
@@ -223,7 +223,7 @@ were verified with simulated providers and an isolated vault.
   with a real MCP upstream and an OpenAPI service, including Grav.
 - [x] Follow the personal credential flow from a missing token through
   browser entry, successful use, replacement and deletion. Two local
-  MOSAIC instances exercised MCP and OpenAPI over HTTPS.
+  instances exercised MCP and OpenAPI over HTTPS.
 - [ ] Exercise `ask` through Open WebUI and LiteLLM with Luna. Compare
   plain and structured replies, check prompt reuse and select the correct
   Grav instance using the supplied context. Keep knowledge sources external.
@@ -238,7 +238,7 @@ cover the browser and both transports. The four live checks remain open.
 and observed results. Keep credentials, personal data and private catalogs
 out of the report. Record skipped integrations separately.
 
-## 11. Reuse upstream operations and track jobs (0.4.x-dev)
+## 11. Reuse upstream operations and track jobs
 
 Use a Semaphore task as the first example. Keep the features available to
 any upstream with equivalent operations. Start with the existing
@@ -288,7 +288,7 @@ any upstream request. Start one job, check its mapped result and test
 cross-user lookup, revoked access, expiry and a timeout after submission.
 Repeat with a second service using different field names.
 
-## 12. Review the beta (0.9.x-beta)
+## 12. Review the beta
 
 - [ ] Review the complete implementation, including authorization at each
   entry point, credential handling, cache isolation and partial workflow
@@ -300,14 +300,14 @@ Repeat with a second service using different field names.
 
 **Local verification** The [quality checks](quality.md) and
 [concurrent tests](load-testing.md) can run before the external acceptance
-tests. The [0.2.2 review](review.md#internal-review-for-022) extended the
+tests. The [internal review](review.md#internal-review) extended the
 earlier checks on catalog isolation, credentials and partial workflow
 failures. The full beta review and the hosted CI run remain open.
 
 **Exit check** Resolve release-blocking findings, record remaining limitations
 and verify the candidate from a clean checkout in CI.
 
-## 13. Publish the first stable release (1.0.0)
+## 13. Publish the first stable release
 
 - [x] Document [Apache and Nginx setup](web-server.md), common configurations,
   updates, migrations and rollback.
@@ -319,7 +319,7 @@ and verify the candidate from a clean checkout in CI.
 - [ ] Automate release tagging and publication to the download page.
   Verify the Composer version and channel metadata against the same artifact.
 
-**Local verification** The [0.2.0 rehearsal](review.md#archive-upgrade-and-rollback)
+**Local verification** The [upgrade rehearsal](review.md#archive-upgrade-and-rollback)
 used isolated directories on one host. Repeat it with the release candidate
 on a clean host before publication.
 

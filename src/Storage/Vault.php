@@ -17,7 +17,7 @@ final readonly class Vault
     /** Optional until an operation needs persistence. Never store decoded keys alongside their data. */
     public function __construct(
         #[Autowire('%kernel.project_dir%/var/data')] string $directory,
-        #[Autowire('%env(default::MOSAIC_VAULT_KEYS)%')] #[\SensitiveParameter] ?string $keys,
+        #[Autowire('%env(default::ASTERISM_VAULT_KEYS)%')] #[\SensitiveParameter] ?string $keys,
         private ClockInterface $clock = new NativeClock(),
     ) {
         $this->files = new VaultFiles($directory);

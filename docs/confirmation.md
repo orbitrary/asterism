@@ -60,12 +60,12 @@ On a trusted server console, use the 64-character ID from the call.
 Verify the account owner before delivering the password privately.
 
 ```sh
-php bin/console mosaic:password:issue <id>
+php bin/console asterism:password:issue <id>
 ```
 
 Replace `<id>` with the actual ID. The command displays the random
 password once. Save it in a password manager. Only enter the password
-on the configured MOSAIC HTTPS site. Never give it to the agent, send
+on the configured Asterism HTTPS site. Never give it to the agent, send
 it through a tool or put it in a URL. An agent with independent access
 to the server console or the vault could take over the confirmation
 process. Restrict that access separately.
@@ -74,8 +74,8 @@ The vault stores a salted password verifier and a random revision.
 To replace a lost password or withdraw access, use the appropriate command.
 
 ```sh
-php bin/console mosaic:password:reset <id>
-php bin/console mosaic:password:revoke <id>
+php bin/console asterism:password:reset <id>
+php bin/console asterism:password:revoke <id>
 ```
 
 Both changes invalidate existing browser proofs and remembered answers.
@@ -115,7 +115,7 @@ A remembered answer keeps its own deadline.
 
 `list`, `help` and `ask` identify tools requiring confirmation. Direct
 OpenAPI operations carry `x-confirmation-required: true`. Published MCP
-workflows use `_meta["mosaic/confirmationRequired"]`.
+workflows use `_meta["asterism/confirmationRequired"]`.
 
 A pending call returns HTTP 403 or an MCP tool error with
 `error: confirmation_required`. Its `confirmation` object includes
@@ -127,7 +127,7 @@ and consumed under a lock before execution. It covers the actual operation
 and exact effective arguments. A refusal returns `confirmation_denied`.
 Respect the refusal and stop.
 
-MOSAIC checks the current user's access again on every call. Credentials,
+Asterism checks the current user's access again on every call. Credentials,
 configuration changes and upstream errors can still prevent execution.
 If a [workflow](workflows.md) already completed steps, follow its
 `workflow_failed` response. Never replay a partial workflow automatically.

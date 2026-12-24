@@ -25,7 +25,7 @@ final class VaultTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/mosaic-' . bin2hex(random_bytes(8));
+        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
         $this->key = base64_encode(random_bytes(32));
         $this->clock = new MockClock('@1700000000');
         $this->vault = new Vault($this->path, $this->key, $this->clock);

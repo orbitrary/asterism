@@ -9,7 +9,7 @@ use App\Gateway\ToolFailure;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/** Check the Swagger wire format and the shared MOSAIC input contract. */
+/** Check the Swagger wire format and the shared Asterism input contract. */
 final class SwaggerImporterTest extends TestCase
 {
     /** Resolve path and body parameters from their own namespaces, even when keys overlap. */

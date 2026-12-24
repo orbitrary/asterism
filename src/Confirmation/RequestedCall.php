@@ -65,7 +65,7 @@ final readonly class RequestedCall
             . ' Never ask for a password or enter one for the user.';
         if ($first) {
             $message .= " The operator can issue the initial password on a trusted server console with"
-                . " php bin/console mosaic:password:issue $this->id";
+                . " php bin/console asterism:password:issue $this->id";
         }
 
         return new ToolFailure('confirmation_required', 403, ['confirmation' => [
