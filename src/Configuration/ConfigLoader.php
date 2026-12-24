@@ -21,6 +21,8 @@ final readonly class ConfigLoader
         #[Autowire('%env(ASTERISM_CONFIG)%')] private string $file,
         private ?Vault $vault = null,
         #[Autowire(env: 'default::DEFAULT_URI')] private ?string $defaultUri = null,
+        #[Autowire('%kernel.environment%')] private string $environment = 'prod',
+        #[Autowire(env: 'default::SYMFONY_PROJECT_DEFAULT_ROUTE_URL')] private ?string $projectRoute = null,
     ) {
     }
 
@@ -28,7 +30,7 @@ final readonly class ConfigLoader
     public function load(): GatewayConfig
     {
         $root = $this->files->read($this->file);
-        $security = SecuritySettings::fromConfig($root->settings ?? null, $this->vault, $this->defaultUri);
+        $security = SecuritySettings::fromConfig($root->settings ?? null, $this->vault, $this->deploymentUri());
         $connections = ConnectionCompiler::compile($root, fn (\stdClass $node) => $this->resolve($node, $security));
 
         return new GatewayConfig(
@@ -45,6 +47,22 @@ final readonly class ConfigLoader
                 : null,
             ConfirmationSettings::fromConfig($root, $security->origin, $this->vault),
         );
+    }
+
+    /** Ignore Symfony CLI's automatic HTTP routing address only when its project URL matches exactly. */
+    private function deploymentUri(): ?string
+    {
+        if (
+            'dev' === $this->environment
+            && null !== $this->defaultUri
+            && $this->projectRoute === $this->defaultUri . '/'
+            && preg_match('~\Ahttp://127\.0\.0\.1:([1-9][0-9]{0,4})\z~', $this->defaultUri, $match)
+            && (int) $match[1] <= 65535
+        ) {
+            return null;
+        }
+
+        return $this->defaultUri;
     }
 
     /**

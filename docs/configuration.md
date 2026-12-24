@@ -69,8 +69,15 @@ DEFAULT_URI=https://gateway.example.org
 ```
 
 If `DEFAULT_URI` is unset or empty, Asterism uses `settings.public_url` from
-the gateway YAML. A nonempty `DEFAULT_URI` takes precedence. If you keep
-both settings, the YAML value must still pass schema validation.
+the gateway YAML. An explicit HTTPS origin in `DEFAULT_URI` takes precedence.
+If you keep both settings, the YAML value must still pass schema validation.
+
+In `dev`, the [Symfony CLI sets `DEFAULT_URI` automatically](https://github.com/symfony-cli/symfony-cli/issues/725).
+Asterism treats `http://127.0.0.1:<port>` as unset only when
+`SYMFONY_PROJECT_DEFAULT_ROUTE_URL` matches it exactly with a trailing slash.
+This keeps the local status page and API keys usable over HTTP. OAuth and
+personal credentials still require HTTPS. All other HTTP overrides fail
+validation, including every HTTP override in `prod`.
 
 Asterism uses the selected origin for public links, including OAuth callbacks
 and credential forms. MCP accepts the selected host in addition to

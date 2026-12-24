@@ -263,8 +263,9 @@ No container rebuild or global cache clear is required for gateway YAML.
 ## Identity and credentials
 
 Use a fixed [public HTTPS origin](configuration.md#public-origin) for OAuth
-and personal credentials. A nonempty `DEFAULT_URI` overrides
-`settings.public_url`. Generate public links and select the allowed MCP
+and personal credentials. An explicit HTTPS `DEFAULT_URI` overrides
+`settings.public_url`. In `dev`, ignore the Symfony CLI's automatic HTTP
+loopback address. Generate public links and select the allowed MCP
 host from the same origin. Local API keys on loopback need no origin.
 
 Asterism serves as the OAuth authorization server for clients and protects its

@@ -18,6 +18,10 @@
 - Improved responsive behavior and readability across screen sizes.
 - Made update checks independent of catalog-specific project IDs.
 
+### Fixed
+
+- Restored local readiness and the update button when the Symfony CLI sets an HTTP loopback URL in development.
+
 ## Releases
 
 ### v0.1.0-dev
