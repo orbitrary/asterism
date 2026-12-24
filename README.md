@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="public/assets/asterism-dark.svg">
-  <img alt="Asterism" width="320" src="public/assets/asterism-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/header-dark.svg">
+  <img src="docs/images/header-light.svg" alt="Asterism. Self-hosted MCP gateway." width="1200">
 </picture>
 
 # Asterism MCP gateway
