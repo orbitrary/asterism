@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="Asterism">
+<g transform="translate(50 56.9) scale(1.035 1.035)">
+<g transform="translate(0 0) scale(1 1)">
+<g transform="rotate(0)"><path fill="#000000" d="M-1.6 -48Q0 -52 1.6 -48C5 -32 10 -26 22 -22Q27 -20 22 -19C11 -17 6 -15 2 -12Q0 -10 -2 -12C-6 -15 -11 -17 -22 -19Q-27 -20 -22 -22C-10 -26 -5 -32 -1.6 -48Z"/></g><g transform="rotate(120)"><path fill="#000000" d="M-1.6 -48Q0 -52 1.6 -48C5 -32 10 -26 22 -22Q27 -20 22 -19C11 -17 6 -15 2 -12Q0 -10 -2 -12C-6 -15 -11 -17 -22 -19Q-27 -20 -22 -22C-10 -26 -5 -32 -1.6 -48Z"/></g><g transform="rotate(240)"><path fill="#000000" d="M-1.6 -48Q0 -52 1.6 -48C5 -32 10 -26 22 -22Q27 -20 22 -19C11 -17 6 -15 2 -12Q0 -10 -2 -12C-6 -15 -11 -17 -22 -19Q-27 -20 -22 -22C-10 -26 -5 -32 -1.6 -48Z"/></g></g>
+<circle cx="0" cy="0" r="7.3" fill="#000000"/></g>
+
+</svg>

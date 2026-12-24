@@ -1,0 +1,91 @@
+# Normalize detected text to LF in Git and in the working tree.
+* text=auto eol=lf
+
+# Windows command scripts use CRLF on checkout.
+*.[bB][aA][tT] text eol=crlf
+*.[cC][mM][dD] text eol=crlf
+
+# Two spaces at the end of a Markdown line can mean a hard line break.
+# Keep the other Git whitespace checks, including blank lines at EOF.
+*.[mM][dD]                text diff=markdown whitespace=-blank-at-eol
+*.[mM][dD][xX]            text diff=markdown whitespace=-blank-at-eol
+*.[mM][aA][rR][kK][dD][oO][wW][nN] text diff=markdown whitespace=-blank-at-eol
+
+# Keep scripts and editable vectors reviewable as text.
+*.sh    text
+*.bash  text
+*.zsh   text
+*.php   text diff=php
+*.py    text diff=python
+*.svg   text
+
+# Binary assets should never be line-normalized or merged as text.
+*.png   binary !eol
+*.jpg   binary !eol
+*.jpeg  binary !eol
+*.gif   binary !eol
+*.webp  binary !eol
+*.avif  binary !eol
+*.ico   binary !eol
+*.bmp   binary !eol
+*.tif   binary !eol
+*.tiff  binary !eol
+*.svgz  binary !eol
+*.psd   binary !eol
+*.ase   binary !eol
+*.pdf   binary !eol
+*.ttf   binary !eol
+*.otf   binary !eol
+*.eot   binary !eol
+*.woff  binary !eol
+*.woff2 binary !eol
+*.mp3   binary !eol
+*.wav   binary !eol
+*.flac  binary !eol
+*.ogg   binary !eol
+*.mp4   binary !eol
+*.mov   binary !eol
+*.webm  binary !eol
+*.zip   binary !eol
+*.tar   binary !eol
+*.gz    binary !eol
+*.bz2   binary !eol
+*.xz    binary !eol
+*.7z    binary !eol
+*.phar  binary !eol
+*.wasm  binary !eol
+
+# Omit repository metadata and development files from git archive.
+# Root paths leave nested tools, fixtures and application directories alone.
+/.gitattributes export-ignore
+/.gitignore     export-ignore
+/.editorconfig  export-ignore
+/.github        export-ignore
+/.gitlab        export-ignore
+/.gitlab-ci.yml export-ignore
+/.circleci      export-ignore
+/.travis.yml    export-ignore
+/.devcontainer  export-ignore
+/.idea          export-ignore
+/.vscode        export-ignore
+/AGENTS.md      export-ignore
+
+# Root-level tests and local quality tooling.
+/tests                    export-ignore
+/phpunit.xml              export-ignore
+/phpunit.xml.dist         export-ignore
+/phpstan.neon             export-ignore
+/phpstan.neon.dist        export-ignore
+/phpstan.dist.neon        export-ignore
+/phpstan-baseline.neon    export-ignore
+/phpcs.xml                export-ignore
+/phpcs.xml.dist           export-ignore
+/.php-cs-fixer.dist.php   export-ignore
+/.prettierrc              export-ignore
+/.prettierignore          export-ignore
+/eslint.config.js         export-ignore
+/eslint.config.mjs        export-ignore
+/eslint.config.cjs        export-ignore
+
+# Preserve upstream font notices exactly as supplied.
+/assets/fonts/**/*.txt -text !eol -whitespace

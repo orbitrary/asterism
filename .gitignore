@@ -1,0 +1,171 @@
+# Use this file at the root of one repository.
+# Keep lockfiles, shared configuration, source artwork and release assets in Git.
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/*/*.decrypt.private.php
+!/config/secrets/dev/dev.decrypt.private.php
+!/config/secrets/test/test.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+/auth.json
+/.composer/
+/.phpunit/
+/.symfony.local.yaml
+###< symfony/framework-bundle ###
+
+# Only use the dev and test exceptions above for intentionally shared keys.
+# Keep Symfony CLI entry points in bin/ and public encryption keys in config/.
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+/.phpunit.result.cache
+###< phpunit/phpunit ###
+
+###> phpstan/phpstan ###
+phpstan.neon
+/.phpstan.cache/
+###< phpstan/phpstan ###
+
+###> squizlabs/php_codesniffer ###
+/.phpcs-cache
+/phpcs.xml
+###< squizlabs/php_codesniffer ###
+
+###> Additional PHP tools ###
+/.php-cs-fixer.cache
+/.php-cs-fixer.php
+/.psalm/cache/
+###< Additional PHP tools ###
+
+###> Local settings and credentials ###
+*.local
+*.local.*
+.env
+.env.*
+.envrc
+.direnv/
+!.env.example
+!.env.sample
+!.env.dist
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.dist
+!.env.*.template
+!*.local.example
+!*.local.sample
+!*.local.dist
+!*.local.template
+!*.local.*.example
+!*.local.*.dist
+###! Symfony applications can opt in to reviewed, non-secret defaults. ###
+!/.env
+!/.env.dev
+!/.env.test
+!/.env.prod
+###< Local settings and credentials ###
+
+###> JavaScript dependencies and tool caches ###
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+.yarn/build-state.yml
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.sass-cache/
+.parcel-cache/
+.turbo/
+.vite/
+.next/
+.nuxt/
+.output/
+.svelte-kit/
+.astro/
+.angular/cache/
+###< JavaScript dependencies and tool caches ###
+
+###> Build output ###
+/build/*
+/dist/
+/out/
+/public/build/
+/public/hot
+/.cache/
+/tmp/
+/temp/
+###> Build output ###
+
+###> Python environments, bytecode and packaging ###
+.venv/
+/venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.tox/
+.hypothesis/
+.nox/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+###< Python environments, bytecode and packaging ###
+
+###> Native, JVM, Rust and .NET builds ###
+/target/
+.gradle/
+*.class
+*.o
+*.dSYM/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+**/bin/Debug/
+**/bin/Release/
+**/obj/Debug/
+**/obj/Release/
+###< Native, JVM, Rust and .NET builds ###
+
+###> Logs, tests and local reports ###
+*.log
+*.log.[0-9]*
+*.log.gz
+*.log.xz
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+/coverage/
+/coverage.xml
+/.coverage
+/.coverage.*
+/htmlcov/
+/.nyc_output/
+/playwright-report/
+/blob-report/
+/test-results/
+/junit.xml
+###< Logs, tests and local reports ###
+
+###> Editors and operating systems ###
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.vs/
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+###< Editors and operating systems ###

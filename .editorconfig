@@ -1,0 +1,54 @@
+# EditorConfig settings for this repository.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# Web content and structured data
+[*.{html,htm,twig,xml,svg,css,scss,sass,less,vue,svelte,astro}]
+indent_size = 2
+
+[*.{js,jsx,cjs,mjs,ts,tsx,cts,mts,json,jsonc,json5,webmanifest,yaml,yml}]
+indent_size = 2
+
+[*.{sh,bash,zsh}]
+indent_size = 2
+
+# Recipes and Go source use literal tabs.
+[{Makefile,Makefile.*,GNUmakefile,makefile,*.mk,*.mak,*.go,go.mod,go.work}]
+indent_style = tab
+indent_size = tab
+
+# Keep Windows command scripts in sync with .gitattributes.
+[*.{[bB][aA][tT],[cC][mM][dD]}]
+end_of_line = crlf
+
+# Preserve Markdown hard breaks, including in files such as guide.en.md.
+[*.{[mM][dD],[mM][dD][xX],[mM][aA][rR][kK][dD][oO][wW][nN]}]
+trim_trailing_whitespace = false
+
+# Keep original line endings and spacing in upstream font notices.
+[/assets/fonts/**/*.txt]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = false
+
+# Generated artwork may end with or without a newline.
+[*.svg]
+insert_final_newline = unset
+
+# Leave generated single-line outputs as written by the build.
+[*.webmanifest]
+insert_final_newline = false
+
+[/build/css/site.css]
+insert_final_newline = false
+
+[/catalog/dependencies.json]
+insert_final_newline = false

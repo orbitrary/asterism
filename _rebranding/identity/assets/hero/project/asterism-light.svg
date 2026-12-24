@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-label="Three red stars guide a sailboat along a ribbon of light between two snowy peaks."><title>Asterism</title>
+<style>
+@supports (color: var(--orb-test)) {
+[data-orb-hero="project-asterism-light"] [data-fill="background-secondary"]{fill:var(--orb-background-secondary,#FFF9EF)}
+[data-orb-hero="project-asterism-light"] [data-stroke="text-primary"]{stroke:var(--orb-text-primary,#101D33)}
+[data-orb-hero="project-asterism-light"] [data-fill="text-primary"]{fill:var(--orb-text-primary,#101D33)}
+[data-orb-hero="project-asterism-light"] [data-fill="accent"]{fill:var(--orb-accent,#1559E9)}
+[data-orb-hero="project-asterism-light"] [data-fill="primary"]{fill:var(--orb-primary,#F33E2E)}
+[data-orb-hero="project-asterism-light"] [data-stroke="accent"]{stroke:var(--orb-accent,#1559E9)}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+@keyframes comet-project-asterism-light-pulse{50%{opacity:.79}}
+.hero-motion [data-orb-hero="project-asterism-light"] [data-layer="breath"]{animation:comet-project-asterism-light-pulse 11s ease-in-out infinite}
+}
+</style>
+<g data-orb-hero="project-asterism-light">
+<g data-layer="himmel">
+<rect x="0" y="0" width="1200" height="440" rx="0" fill="#FFF9EF" data-fill="background-secondary"/>
+</g>
+<path fill="none" stroke="#101D33" data-stroke="text-primary" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="M744 194Q937 -114 1130 194"/>
+<circle cx="744" cy="194" r="3" fill="#101D33" data-fill="text-primary"/>
+<circle cx="1130" cy="194" r="3" fill="#101D33" data-fill="text-primary"/>
+<g transform="translate(711 130) rotate(0) scale(7)"><path fill="#101D33" data-fill="text-primary" d="M-1 0Q-.09 -.09 0 -1Q.09 -.09 1 0Q.09 .09 0 1Q-.09 .09 -1 0Z"/></g>
+<circle cx="754" cy="80" r="2.4" fill="#101D33" data-fill="text-primary"/>
+<circle cx="1150" cy="115" r="2" fill="#101D33" data-fill="text-primary"/>
+<g data-layer="breath">
+<g transform="translate(1082 66) rotate(0) scale(8)"><path fill="#1559E9" data-fill="accent" d="M-1 0Q-.09 -.09 0 -1Q.09 -.09 1 0Q.09 .09 0 1Q-.09 .09 -1 0Z"/></g>
+</g>
+
+<path fill="#F33E2E" data-fill="primary" d="M934.63 61.96Q937 56.04 939.37 61.96C944.4 85.64 951.8 94.52 969.56 100.44Q976.96 103.4 969.56 104.88C953.28 107.84 945.88 110.8 939.96 115.24Q937 118.2 934.04 115.24C928.12 110.8 920.72 107.84 904.44 104.88Q897.04 103.4 904.44 100.44C922.2 94.52 929.6 85.64 934.63 61.96ZM999.71 166.47Q1003.65 171.48 997.34 170.57C974.31 163.09 962.92 165.06 948.92 177.48Q942.65 182.41 945.07 175.26C950.65 159.68 951.79 151.79 950.9 144.44Q949.82 140.4 953.86 139.32C960.67 136.41 966.93 131.48 977.63 118.86Q982.61 113.19 981.48 121.08C977.72 139.42 981.71 150.27 999.71 166.47ZM876.66 170.57Q870.35 171.48 874.29 166.47C892.29 150.27 896.28 139.42 892.52 121.08Q891.39 113.19 896.37 118.86C907.07 131.48 913.33 136.41 920.14 139.32Q924.18 140.4 923.1 144.44C922.21 151.79 923.35 159.68 928.93 175.26Q931.35 182.41 925.08 177.48C911.08 165.06 899.69 163.09 876.66 170.57Z"/>
+<circle cx="937" cy="133" r="10.8" fill="#1559E9" data-fill="accent"/>
+<path fill="#BACDE7" d="M0 337L486 328L656 289L717 245L760 266L845 216L904 250L937 263L987 238L1032 252L1167 185L1200 203V440H0Z"/>
+<path fill="#7294BB" d="M0 357L504 341L654 321L741 285L802 266L851 272L937 282L988 266L1047 271L1142 239L1200 252V440H0Z"/>
+<path fill="#BACDE7" d="M688 297H1200V440H520Z"/>
+<path fill="#6389B3" d="M655 301H916L829 313L890 320L755 349L845 362L629 440H374Z M1200 302H977L1005 311L970 318L1117 359L1021 380L1163 440H1200Z"/>
+<path fill="#E9F1F8" d="M925 297L949 297L941 302L961 305L927 311L958 315L913 327L945 334L871 354L940 365L795 412L899 440H633L798 390L757 374L893 338L858 332L921 315L901 311L936 303Z"/>
+<g data-layer="breath">
+<path fill="none" stroke="#1559E9" data-stroke="accent" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M929 300h16M919 308h22M926 315h12"/>
+
+
+<path fill="none" stroke="#E9F1F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M866 328h44M823 354h46M791 390h56M946 340h21"/>
+</g>
+
+<path fill="#36577F" d="M0 379L414 362L615 318L690 286L725 277L786 212L824 181L853 232L899 286L853 295L766 295L698 330L551 352L0 397Z"/>
+<path fill="#7294BB" d="M824 181L853 232L899 286L838 258L810 262Z"/>
+<path fill="#E9F1F8" d="M824 181L843 215L827 208L821 226L815 214L791 230L802 209Z"/>
+<path fill="#172B46" d="M0 409Q353 401 574 353L702 305L753 299L803 290L843 298L774 307L807 310L667 343L713 349L532 395L475 440H0Z"/>
+<path fill="#36577F" d="M1200 162L1160 202L1136 216L1084 175L1032 241L976 282L1028 296L1200 300Z"/>
+<path fill="#7294BB" d="M1084 175L1050 259L1023 263L976 282L1032 241Z"/>
+<path fill="#E9F1F8" d="M1084 175L1118 202L1095 197L1100 210L1081 194L1066 225L1067 210L1049 220Z"/>
+<path fill="#172B46" d="M1200 194Q1140 260 1077 275L1011 291L1068 304L1030 307L1125 327L1080 344L1200 386Z"/>
+<path fill="#172B46" d="M1200 381L1114 358L1009 364L1062 379L935 407L1047 440H1200Z"/>
+<path fill="#36577F" d="M1200 381L1114 358L1009 364L1104 370L1122 390Z"/>
+<path fill="#172B46" d="M783 296L789 279L787 280L792 268L796 281L794 280L800 295Z M801 293L806 281L804 282L809 270L814 282L812 281L818 296Z M1029 296L1035 281L1033 282L1038 269L1043 282L1041 281L1047 297Z M1040 292L1049 271L1045 273L1053 252L1061 273L1057 271L1066 292Z"/>
+<path fill="#172B46" d="M0 428L390 397L531 389L648 406L593 416L671 440H0Z"/>
+<path fill="#172B46" d="M879 351H932L922 360H891Z"/>
+<path fill="none" stroke="#172B46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M908 350V306"/>
+<path fill="#F33E2E" data-fill="primary" d="M904 310L904 347H879Q896 328 904 310Z"/>
+<path fill="#172B46" d="M911 319Q918 334 928 347H911Z"/>
+<path fill="none" stroke="#E9F1F8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M914 343h7"/>
+<g data-layer="breath">
+<path fill="none" stroke="#FB8B69" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M891 365H916M898 369H928M900 376H916"/>
+</g>
+
+</g>
+</svg>

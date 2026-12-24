@@ -1,0 +1,24 @@
+<main class="overview">
+    <h1>Hello from<br>Asterism<span>.</span></h1>
+    <p>Connect your AI assistant to one MCP gateway to discover and use tools across your services.</p>
+    <nav aria-label="Project links">
+        <a href="https://www.aavion.dev/mosaic" target="_blank" rel="noreferrer">Overview</a>
+        <a href="https://docs.aavion.dev/mosaic" target="_blank" rel="noreferrer">Docs</a>
+        <a href="https://github.com/aavion/mosaic" target="_blank" rel="noreferrer">GitHub</a>
+    </nav>
+    <form id="status-check" action="/" method="get">
+        <div role="status" class="{{state}}">
+            <strong>{{label}}</strong>
+            <span>Checked at <time datetime="{{timestamp}}">{{time}} UTC</time></span>
+        </div>
+        <button type="submit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 4v5h-5M21 9a9.3 9.3 0 1 0 0 6"/>
+            </svg>
+            Check again
+        </button>
+    </form>
+    <p class="update-feedback">{{feedback}}</p>
+    {{update}}
+</main>
