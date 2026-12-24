@@ -1,0 +1,30 @@
+language:
+    name: English
+    label: Change language
+
+site:
+    navigation: Project links
+    quick: Quick start
+    docs: Docs
+    github: GitHub
+
+status:
+    greeting: Hello from
+    description: Give your AI assistant one MCP gateway to find and use tools across your services.
+    ready: Ready
+    unavailable: Unavailable
+    checked: Checked at
+    again: Check again
+
+update:
+    hint: Click to check for updates
+    check: Check for updates
+    current: No updates available. Checked at %time% UTC.
+    checked: Checked for updates at %time% UTC.
+    failed: Update check unavailable. Try again later.
+    stale: Update check unavailable. Showing the last known release.
+    available: Asterism v%version% is available
+    installed: You’re running v%version%.
+    download: Download
+    changes: What’s new?
+    empty: No release notes provided.

@@ -1,0 +1,30 @@
+language:
+    name: Deutsch
+    label: Sprache wechseln
+
+site:
+    navigation: Projektlinks
+    quick: Schnellstart
+    docs: Doku
+    github: GitHub
+
+status:
+    greeting: Hallo von
+    description: Ein MCP-Gateway verbindet deinen KI‑Assistenten mit den Tools deiner Dienste.
+    ready: Bereit
+    unavailable: Nicht verfügbar
+    checked: Geprüft um
+    again: Erneut prüfen
+
+update:
+    hint: Klicke hier, um nach Updates zu suchen
+    check: Nach Updates suchen
+    current: Keine Updates verfügbar. Geprüft um %time% UTC.
+    checked: Um %time% UTC nach Updates gesucht.
+    failed: Die Update-Prüfung ist nicht verfügbar. Versuche es später erneut.
+    stale: Die Update-Prüfung ist nicht verfügbar. Du siehst die letzte bekannte Version.
+    available: Asterism v%version% ist verfügbar
+    installed: Du verwendest v%version%.
+    download: Herunterladen
+    changes: Was ist neu?
+    empty: Für diese Version liegen keine Hinweise vor.

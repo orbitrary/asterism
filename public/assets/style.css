@@ -61,10 +61,25 @@ img { display: block; width: 100%; height: auto; }
     padding-block: clamp(1.75rem, 5svh, 4rem) 1.25rem;
 }
 
-header { width: min(100%, 12.5rem); }
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .55rem 1rem;
+    grid-column: 1 / -1;
+}
+header picture { width: min(100%, 12.5rem); }
+.page:has(.overview) {
+    padding-top: clamp(1.25rem, 3svh, 2rem);
+    row-gap: clamp(1.5rem, 3.8svh, 3rem);
+}
+header:has(nav) { border-bottom: 1px solid var(--line); padding-bottom: 1.1rem; }
 
 .landscape {
-    grid-area: 1 / 2 / span 2;
+    grid-area: 2 / 2;
+    justify-self: end;
+    width: min(100%, 57svh);
     align-self: center;
 }
 
@@ -89,8 +104,35 @@ small { font-size: .88em; }
 .overview h1 { font-size: clamp(3.5rem, min(6.7vw, 10svh), 6.1rem); line-height: .98; margin-bottom: .32em; }
 .overview h1 span { color: var(--brand); }
 .overview > p:first-of-type { max-width: 38ch; font-size: 1.12em; }
-nav { display: flex; flex-wrap: wrap; gap: .25em 1.4em; margin-top: .85em; }
-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .94em; font-weight: 800; }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem clamp(.8rem, 2.4vw, 1.65rem); }
+nav a, .language-switch summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: .94rem;
+    font-weight: 800;
+    color: var(--ink);
+    text-decoration: none;
+}
+nav a:hover { color: var(--link); text-decoration: underline; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.language-switch { position: relative; }
+.language-switch summary { gap: .45rem; margin: 0; padding: 0; border: 0; list-style: none; }
+.language-switch summary::-webkit-details-marker { display: none; }
+.language-switch summary::before { content: ""; border: .29rem solid transparent; border-top-color: currentColor; margin-top: .29rem; }
+.language-switch[open] summary::before { transform: rotate(180deg); margin-top: -.29rem; }
+.language-switch > div {
+    position: absolute;
+    z-index: 1;
+    inset-inline-end: 0;
+    padding: .3rem;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    background: var(--canvas);
+    box-shadow: 0 .45rem 1.65rem #101d3329;
+}
+.language-switch a { display: flex; padding: .55rem .85rem; border-radius: .4rem; white-space: nowrap; }
+.language-switch a[aria-current] { color: var(--link); background: var(--surface); }
 
 form, .release, footer {
     display: flex;
@@ -214,15 +256,16 @@ footer button:hover { color: var(--link); }
 
 @media (max-width: 52rem), (orientation: portrait) and (max-width: 65rem) {
     .page { display: flex; flex-direction: column; width: min(88%, 34rem); gap: 2rem; }
-    header { width: min(100%, 10rem); }
+    header picture { width: min(100%, 10rem); }
     main { align-self: stretch; margin-block: auto; font-size: 1.0625rem; }
     .overview h1 { font-size: clamp(2.8rem, 13.5vw, 4.5rem); }
-    .landscape { width: min(75%, 35svh); }
+    .landscape { align-self: center; width: min(75%, 35svh); }
     .page:not(:has(.overview)) .landscape { display: none; }
     footer { margin-top: auto; }
 }
 
 @media (max-width: 25rem) {
+    nav { width: 100%; justify-content: space-between; gap: .25rem .55rem; }
     .overview form { gap: 1.1rem; }
     .overview button { width: 100%; }
     footer { gap: .4rem 1rem; }

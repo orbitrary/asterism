@@ -1,6 +1,6 @@
 {
     "name": "orbitrary/asterism",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "description": "A file-based MCP gateway for discovering and calling tools across services.",
     "type": "project",
     "license": "MIT",
@@ -35,6 +35,8 @@
         "symfony/psr-http-message-bridge": "8.2.*",
         "symfony/rate-limiter": "8.2.*",
         "symfony/runtime": "8.2.*",
+        "symfony/translation": "8.2.*",
+        "symfony/twig-bundle": "8.2.*",
         "symfony/yaml": "8.2.*"
     },
     "config": {

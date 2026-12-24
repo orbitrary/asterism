@@ -1,0 +1,15 @@
+<section class="updates" aria-labelledby="update-title">
+    <div class="release">
+        <div>
+            <h2 id="update-title">{{ 'update.available'|trans({'%version%': notice.version}) }}</h2>
+            <p>{{ 'update.installed'|trans({'%version%': version}) }}</p>
+        </div>
+        {% if notice.download %}
+            <a href="{{ notice.download }}" rel="noreferrer">{{ 'update.download'|trans }} <b aria-hidden="true">↗</b></a>
+        {% endif %}
+    </div>
+    <details>
+        <summary>{{ 'update.changes'|trans }}</summary>
+        <div class="changes">{% if notes %}{{ notes }}{% else %}<p>{{ 'update.empty'|trans }}</p>{% endif %}</div>
+    </details>
+</section>

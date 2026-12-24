@@ -137,6 +137,12 @@ Live Authentik testing is pending. See the
 for the remaining checks. Report vulnerabilities privately as described
 in the [security policy](SECURITY.md).
 
+## Browser language
+
+Use the language menu on the status page to switch between English and German.
+The choice applies to sign-in, consent, confirmation and personal credentials.
+[Add another language](docs/configuration.md#browser-languages) by translating the YAML catalogues.
+
 ## Project assets and license
 
 The [identity directory](identity/) contains the Asterism logos, illustrations

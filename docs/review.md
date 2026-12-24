@@ -14,6 +14,7 @@ packages. The package license now matches the repository's MIT license.
 | --- | --- |
 | [league/commonmark](https://commonmark.thephpleague.com/2.x/security/) 2.11.2, BSD-3-Clause | Renders release notes with raw HTML escaped and bounded nesting. Adds four transitive packages. The five packages use about 2.4 MiB on the development machine. |
 | [mcp/sdk](https://github.com/modelcontextprotocol/php-sdk) 0.10.0, Apache-2.0 | Provides client and server transports, explicit tool registration, protocol validation and pagination types. Brings PSR and PHPDoc dependencies. Review minor updates while the API is pre-1.0. |
+| Symfony Twig Bundle 8.2.1 and Translation 8.2.2, MIT | Render the browser pages with automatic escaping and load YAML messages from the release. Both use the installed Symfony branch. The two requirements add Twig Bridge and Translation Contracts (MIT) and Twig 3.32.1 (BSD-3-Clause). The five packages use about 3.2 MiB on the development machine. Symfony caches compiled templates and catalogues on disk. |
 | Symfony PSR HTTP Message Bridge 8.2.2 and Nyholm PSR-7 1.8.3, MIT | Connect Symfony requests to the SDK. The Symfony MCP bundle 0.15.0 requires SDK 0.9.x. Direct integration permits 0.10.0. |
 | Opis JSON Schema 2.6.3, Apache-2.0 | Also used by the SDK. Reuse it for YAML structure and selected tool inputs. |
 | Symfony HttpClient 8.2.2, Cache 8.2.2, Lock 8.2.1, RateLimiter 8.2.1 and Clock 8.2.0, MIT | Limit HTTP requests, isolate file-backed state and control time in tests. No database or additional daemon. |

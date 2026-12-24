@@ -28,6 +28,7 @@ final readonly class CredentialController
     private const MAX_BODY = 65_536;
 
     public function __construct(
+        private HtmlPage $page,
         private ConfigLoader $config,
         private Sessions $sessions,
         private Discovery $discovery,
@@ -43,14 +44,13 @@ final readonly class CredentialController
         try {
             $response = $this->dispatch($request);
         } catch (InvalidConfiguration | StorageFailure) {
-            $response = $this->message('Credential storage is unavailable. Try again later.', 503);
+            $response = $this->message('credential.unavailable', 503);
         } catch (ToolFailure $error) {
             $response = $this->message(match ($error->getMessage()) {
-                'invalid_credential_code' =>
-                    'The code is invalid or expired. Request a new code through the user tool.',
-                'invalid_upstream_credential' => 'Check the credential format required by this service.',
-                'unauthorized' => 'Sign in through Asterism or enter a valid local Asterism API key.',
-                default => 'The request could not be completed. Check the service and reopen the form.',
+                'invalid_credential_code' => 'credential.invalid_code',
+                'invalid_upstream_credential' => 'credential.invalid_format',
+                'unauthorized' => 'credential.unauthorized',
+                default => 'credential.failed',
             }, $error->status);
         }
         $response->headers->add([
@@ -69,7 +69,7 @@ final readonly class CredentialController
     {
         $limit = $this->limiter->create($request->getClientIp())->consume();
         if (!$limit->isAccepted()) {
-            $response = $this->message('Too many requests. Try again later.', 429);
+            $response = $this->message('credential.throttled', 429);
             $response->headers->set('Retry-After', (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()));
 
             return $response;
@@ -86,7 +86,7 @@ final readonly class CredentialController
         }
         if ('POST' === $request->getRealMethod()) {
             $this->submit($request, $config);
-            $response = $this->message('Credential saved. You can close this page and return to your client.', 200);
+            $response = $this->message('credential.saved', 200);
             $response->headers->clearCookie(
                 self::COOKIE,
                 secure: true,
@@ -104,7 +104,7 @@ final readonly class CredentialController
     private function form(): Response
     {
         $csrf = bin2hex(random_bytes(32));
-        $response = new Response(HtmlPage::Credential->render(['{{csrf}}' => $csrf]));
+        $response = new Response($this->page->render('credential.html.twig', ['csrf' => $csrf]));
         $response->headers->setCookie(Cookie::create(
             self::COOKIE,
             $csrf,
@@ -166,9 +166,9 @@ final readonly class CredentialController
     /** Render fixed messages only. The response never contains the original form or its data. */
     private function message(string $message, int $status): Response
     {
-        return new Response(HtmlPage::CredentialResult->render([
-            '{{message}}' => $message,
-            '{{state}}' => 200 === $status ? 'ready' : 'unavailable',
+        return new Response($this->page->render('credential-result.html.twig', [
+            'message' => $message,
+            'state' => 200 === $status ? 'ready' : 'unavailable',
         ]), $status);
     }
 }

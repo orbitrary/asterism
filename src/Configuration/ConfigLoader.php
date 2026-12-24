@@ -23,6 +23,7 @@ final readonly class ConfigLoader
         #[Autowire(env: 'default::DEFAULT_URI')] private ?string $defaultUri = null,
         #[Autowire('%kernel.environment%')] private string $environment = 'prod',
         #[Autowire(env: 'default::SYMFONY_PROJECT_DEFAULT_ROUTE_URL')] private ?string $projectRoute = null,
+        #[Autowire(env: 'default::ASTERISM_UPDATE_URL')] private ?string $updateUrl = null,
     ) {
     }
 
@@ -40,7 +41,7 @@ final readonly class ConfigLoader
             $root->help,
             $security,
             AssistantSettings::fromConfig($root->settings->assistant ?? null, $this->files),
-            UpdateSettings::fromConfig($root->settings->updates ?? null),
+            UpdateSettings::fromConfig($root->settings->updates ?? null, $this->updateUrl),
             (int) ($root->settings->discovery_timeout ?? GatewayConfig::DEFAULT_DISCOVERY_TIMEOUT),
             isset($root->settings->config->permit)
                 ? new ConfigTool(Policy::fromConfig($root->settings->config), $root)

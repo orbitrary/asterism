@@ -43,7 +43,7 @@ final class StatusPageTest extends WebTestCase
                 "https://docs.aavion.dev/versions.json?check=Asterism__v$version-rc1",
                 $feed->getRequestUrl(),
             );
-            self::assertCount(0, $page->filterXPath('//details'));
+            self::assertCount(0, $page->filterXPath('//section[@class="updates"]//details'));
             self::assertStringContainsString('no-store', $client->getResponse()->headers->get('Cache-Control'));
             self::assertResponseHeaderSame('Content-Type', 'text/html; charset=UTF-8');
 

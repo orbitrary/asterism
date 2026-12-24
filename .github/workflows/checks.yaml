@@ -22,7 +22,8 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: composer check-platform-reqs
       - run: composer quality
-      - run: php bin/console lint:yaml config/
+      - run: php bin/console lint:yaml config/ translations/
+      - run: php bin/console lint:twig templates/
       - run: php bin/console lint:container
       - run: php bin/console asterism:validate
       - run: php bin/console asterism:doctor

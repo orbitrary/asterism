@@ -36,6 +36,24 @@ final class UpdateConfigTest extends TestCase
         (new Filesystem())->remove($this->directory);
     }
 
+    /** A deployment can switch feeds without overriding an explicit choice in a profile. */
+    public function testEnvironmentDefaultAndProfilePrecedence(): void
+    {
+        $url = 'https://updates.example.org/versions.json';
+        $this->loader = new ConfigLoader(
+            new YamlFiles($this->directory, new ArrayAdapter()),
+            'gateway.yaml',
+            updateUrl: $url,
+        );
+
+        self::assertSame($url, $this->load()->source);
+        self::assertSame($url, $this->load(['interval' => 60])->source);
+        $custom = 'https://profile.example.org/releases';
+        self::assertSame($custom, $this->load(['source' => $custom])->source);
+        $this->expectException(InvalidConfiguration::class);
+        UpdateSettings::fromConfig(null, 'http://example.test/versions.json');
+    }
+
     /** Existing gateway files get an eight-hour interval. A local change takes effect on the next load. */
     public function testDefaultsAndReload(): void
     {

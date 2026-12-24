@@ -463,6 +463,32 @@ By default, each question includes the full catalog allowed by the
 `settings.assistant.max_candidates` to an integer from 1 to 100 for local
 selection. Discovery and health checks never contact the model.
 
+## Browser languages
+
+The status page and browser forms use your saved language, then the browser's
+preferred supported language, with English as the fallback. Use the language
+menu on `/` or open `/?lang=de` to set the `ASTERISM_LANG` cookie for one year.
+Only a selection on the status page writes this cookie. Private forms keep
+their existing URL and method. The setting applies only to browser pages.
+
+To add a language, copy both English YAML catalogues under `translations/`.
+Use a two- or three-letter lowercase code with an optional uppercase region.
+
+```sh
+cp translations/messages.en.yaml translations/messages.fr.yaml
+cp translations/forms.en.yaml translations/forms.fr.yaml
+```
+
+Translate the values, including the native name in `language.name`. Preserve keys,
+placeholders and plural rules. Keep HTML in the Twig templates. Clear the
+cache in the target environment to add the new language to the menu.
+
+```sh
+php bin/console lint:yaml translations
+php bin/console cache:clear
+php bin/phpunit tests/Transport/TranslationCatalogTest.php
+```
+
 ## Release notifications
 
 Opening `/` or selecting **Check again** runs the local readiness check.
@@ -494,6 +520,10 @@ settings:
 | `enabled` | `true` | Permit automatic and manual update checks on the public page |
 | `interval` | `480` | Minutes between automatic checks, from 1 to 43,200 |
 | `source` | `https://docs.aavion.dev/versions.json` | Fixed HTTPS URL of a [compatible service](operations.md#publish-a-release) without the `check` parameter |
+
+Set `ASTERISM_UPDATE_URL` in the environment or `.env.local` to change the default
+HTTPS feed. An explicit `settings.updates.source` takes precedence. An empty
+or missing environment value uses the built-in source.
 
 Only `ASTERISM_UPDATE_CHANNEL` selects the channel. The supplied `.env`
 sets it to `dev`. Changing `APP_ENV` has no effect on update checks.

@@ -24,6 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class ConfirmationController
 {
     public function __construct(
+        private HtmlPage $page,
         private ConfigLoader $config,
         private Vault $vault,
         private Approvals $approvals,
@@ -39,12 +40,12 @@ final readonly class ConfirmationController
         try {
             $response = $this->dispatch($request);
         } catch (InvalidConfiguration | StorageFailure) {
-            $response = $this->error('Confirmation storage is unavailable. Try again later.', 503);
+            $response = $this->error('confirmation.unavailable', 503);
         } catch (ToolFailure $error) {
             $response = $this->error(match ($error->getMessage()) {
-                'invalid_duration' => 'Choose a tool or connection and a positive number of minutes.',
-                'invalid_confirmation' => 'This request is no longer available. Ask for a new link.',
-                default => 'The request could not be completed. Reopen the confirmation link.',
+                'invalid_duration' => 'confirmation.duration',
+                'invalid_confirmation' => 'confirmation.expired',
+                default => 'confirmation.failed',
             }, $error->status);
         }
         $response->headers->add([
@@ -99,7 +100,7 @@ final readonly class ConfirmationController
         if ($limit->isAccepted()) {
             return null;
         }
-        $response = $this->error('Too many sign-in attempts. Try again later.', 429);
+        $response = $this->error('confirmation.throttled', 429);
         $response->headers->set('Retry-After', (string) max(1, $limit->getRetryAfter()->getTimestamp() - time()));
 
         return $response;
@@ -114,21 +115,24 @@ final readonly class ConfirmationController
         #[\SensitiveParameter] array $fields,
     ): Response {
         $action = $fields['action'] ?? 'open';
-        $message = 'Enter a confirmation code to review a tool call.';
+        $message = 'confirmation.prompt';
+        $scope = null;
+        $minutes = 0;
         if ('approve' === $action || 'deny' === $action) {
             [$scope, $minutes] = ConfirmationForm::duration($fields);
             $this->approvals->decide($id, $code, $revision, 'approve' === $action, $scope, $minutes);
-            $message = 'approve' === $action ? 'Approved. This page did not run the tool.' : 'Request denied.';
-            if ($scope) {
-                $message .= " This answer applies to the $scope for $minutes minutes.";
-            }
+            $message = 'approve' === $action ? 'confirmation.approved' : 'confirmation.denied';
         } elseif ('' !== $code) {
             return $this->review($session, $id, $code, $revision);
         }
         $this->sessions->touch($session);
 
-        return new Response(HtmlPage::ConfirmationResult->render([
-            '{{id}}' => $id, '{{message}}' => $message, '{{csrf}}' => ConfirmationSession::csrf($session),
+        return new Response($this->page->render('confirmation-result.html.twig', [
+            'id' => $id,
+            'message' => $message,
+            'scope' => $scope,
+            'minutes' => $minutes,
+            'csrf' => ConfirmationSession::csrf($session),
         ]));
     }
 
@@ -138,38 +142,39 @@ final readonly class ConfirmationController
         $call = $this->approvals->details($id, $code, $revision);
         $this->sessions->touch($session);
 
-        return new Response(HtmlPage::Confirmation->render([
-            '{{id}}' => $id,
-            '{{code}}' => $code,
-            '{{csrf}}' => ConfirmationSession::csrf($session, $code),
-            '{{tool}}' => $call['tool'],
-            '{{service}}' => $call['service'],
-            '{{description}}' => $call['description'],
-            '{{arguments}}' => json_encode(
+        return new Response($this->page->render('confirmation.html.twig', [
+            'id' => $id,
+            'code' => $code,
+            'csrf' => ConfirmationSession::csrf($session, $code),
+            'tool' => $call['tool'],
+            'service' => $call['service'],
+            'description' => $call['description'],
+            'arguments' => json_encode(
                 json_decode($call['arguments'], flags: JSON_THROW_ON_ERROR),
                 JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
                     | JSON_PRESERVE_ZERO_FRACTION
             ),
-            '{{expires}}' => gmdate('H:i:s', $call['expires']),
+            'expires' => gmdate('H:i:s', $call['expires']),
         ]));
     }
 
     /** Show public link data only. Passwords never appear in browser responses. */
     private function login(SessionInterface $session, string $id, string $code, int $status = 200): Response
     {
-        return new Response(HtmlPage::ConfirmationLogin->render([
-            '{{csrf}}' => ConfirmationSession::csrf($session),
-            '{{id}}' => $id,
-            '{{code}}' => $code,
-            '{{error}}' => 401 === $status ? 'Sign in again. Check your user ID and confirmation password.' : '',
+        return new Response($this->page->render('confirmation-login.html.twig', [
+            'csrf' => ConfirmationSession::csrf($session),
+            'id' => $id,
+            'code' => $code,
+            'failed' => 401 === $status,
         ]), $status);
     }
 
     /** Only static text belongs on the unauthenticated error page. */
     private function error(string $message, int $status): Response
     {
-        return new Response(HtmlPage::AuthorizationError->render([
-            '{{heading}}' => 'Tool confirmation', '{{message}}' => $message,
+        return new Response($this->page->render('authorization-error.html.twig', [
+            'heading' => 'confirmation.title',
+            'message' => $message,
         ]), $status);
     }
 }

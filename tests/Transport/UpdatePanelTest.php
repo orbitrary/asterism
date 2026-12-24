@@ -53,18 +53,19 @@ final class UpdatePanelTest extends WebTestCase
         $page = $client->request('GET', '/');
         self::assertResponseIsSuccessful();
         BrowserPage::assertLayout($client);
-        self::assertCount(1, $page->filterXPath('//details[not(@open)]/summary'));
+        $notes = $page->filterXPath('//section[@class="updates"]//details');
+        self::assertCount(1, $notes->filterXPath('//details[not(@open)]/summary'));
         self::assertSame(['91.0.0', '90.0.0'], $page->filterXPath('//details//h3')->extract(['_text']));
         self::assertSame([self::DOWNLOAD], $page->filterXPath('//section//a')->extract(['href']));
         self::assertCount(1, $page->filterXPath('//details//li/strong'));
-        self::assertCount(0, $page->filterXPath('//details//script | //details//img | //details//a | //details//form'));
+        self::assertCount(0, $notes->filterXPath('//*[self::script or self::img or self::a or self::form]'));
         self::assertStringNotContainsString('Private beta', $page->text());
         self::assertStringContainsString('Ready', $page->text());
         self::assertStringContainsString('Asterism v' . Version::current(), $page->text());
         self::assertStringNotContainsString('internal-reference', $page->text());
 
         $page = $client->submit($page->selectButton('Check again')->form());
-        self::assertCount(1, $page->filterXPath('//details'));
+        self::assertCount(1, $page->filterXPath('//section[@class="updates"]//details'));
         self::assertSame(1, $this->http->getRequestsCount());
     }
 
@@ -74,7 +75,7 @@ final class UpdatePanelTest extends WebTestCase
         $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'beta';
         $client = $this->browser();
         $page = $client->request('GET', '/');
-        self::assertCount(1, $page->filterXPath('//details'));
+        self::assertCount(1, $page->filterXPath('//section[@class="updates"]//details'));
         self::assertCount(1, $page->filterXPath('//footer//button[@title="Click to check for updates"]'));
 
         $this->http->setResponseFactory(new MockResponse('{"schema":1,"projects":{}}'));
@@ -82,14 +83,14 @@ final class UpdatePanelTest extends WebTestCase
         self::assertSame('POST', $button->getMethod());
         $page = $client->submit($button);
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $page->filterXPath('//details'));
+        self::assertCount(0, $page->filterXPath('//section[@class="updates"]//details'));
         self::assertStringContainsString('No updates available', $page->text());
         self::assertSame(2, $this->http->getRequestsCount());
 
         $client->submit($button);
         $page = $client->request('GET', '/');
         self::assertStringNotContainsString('No updates available', $page->text());
-        self::assertCount(0, $page->filterXPath('//details'));
+        self::assertCount(0, $page->filterXPath('//section[@class="updates"]//details'));
         self::assertSame(2, $this->http->getRequestsCount());
     }
 
@@ -138,7 +139,7 @@ final class UpdatePanelTest extends WebTestCase
         $_ENV['ASTERISM_UPDATE_CHANNEL'] = 'prod';
         $page = $this->browser()->request('GET', '/');
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $page->filterXPath('//details'));
+        self::assertCount(0, $page->filterXPath('//section[@class="updates"]//details'));
         self::assertSame(1, $this->http->getRequestsCount());
     }
 

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Gateway\Readiness;
 use App\Transport\HtmlPage;
+use App\Transport\UpdatePanel;
 use App\Update\UpdateFeed;
 use App\Version;
 use Psr\Clock\ClockInterface;
@@ -18,6 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class StatusPageController
 {
     public function __construct(
+        private HtmlPage $page,
         private Readiness $readiness,
         private ClockInterface $clock,
         private UpdateFeed $updates,
@@ -36,12 +38,14 @@ final readonly class StatusPageController
             ? $this->updates->get($config->updates, Version::current(), $this->channel, $manual)
             : null;
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
-        $html = HtmlPage::Status->render([
-            '{{state}}' => $ready ? 'ready' : 'unavailable',
-            '{{label}}' => $ready ? 'Ready' : 'Unavailable',
-            '{{timestamp}}' => $now->format(DATE_ATOM),
-            '{{time}}' => $now->format('H:i:s'),
-        ], update: $update, manual: $manual);
+        $changelog = $update->notice->changelog ?? '';
+        $html = $this->page->render('status.html.twig', [
+            'ready' => $ready,
+            'now' => $now,
+            'update' => $update,
+            'manual' => $manual,
+            'notes' => '' === $changelog ? null : UpdatePanel::notes($changelog),
+        ]);
 
         return new Response($html, headers: [
             'Cache-Control' => 'private, no-store',

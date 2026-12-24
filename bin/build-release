@@ -10,7 +10,7 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/source"
 git archive "$tree" -- .env LICENSE SECURITY.md bin/console composer.json composer.lock symfony.lock \
     config/bundles.php config/asterism.yaml config/packages config/preload.php config/routes \
-    config/routes.yaml config/services.yaml public/index.php public/assets resources src \
+    config/routes.yaml config/services.yaml public/index.php public/assets resources src templates translations \
     | tar -xf - -C "$work/source"
 
 cd "$work/source"
