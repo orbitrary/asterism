@@ -1,0 +1,93 @@
+users:
+  - id: local-alex
+    username: alex
+    groups: [developers]
+    token_hash: '%env(MOSAIC_ALEX_HASH)%'
+
+connections:
+  - id: directory
+    name: Project directory
+    type: http
+    prefix: dir
+    server: https://directory.example.org
+    permit: [developers]
+    tools:
+      - name: lookup
+        description: Find a project by name.
+        method: GET
+        path: /projects
+        inputSchema:
+          type: object
+          additionalProperties: false
+          properties:
+            name: {type: string, minLength: 1}
+          required: [name]
+      - name: archive
+        description: Save a project summary.
+        method: POST
+        path: /reports
+        permit: [writers]
+        inputSchema:
+          type: object
+          additionalProperties: false
+          properties:
+            project: {type: string}
+            open: {type: integer, minimum: 0}
+          required: [project, open]
+
+  - id: tracker
+    name: Issue tracker
+    type: openapi
+    prefix: tr
+    server: https://tracker.example.org/v1
+    specs: mosaic/issues.yaml
+    permit: [developers]
+    tools:
+      - name: list_issues
+
+  - id: reports
+    name: Project reports
+    type: virtual
+    prefix: rpt
+    permit: [developers]
+    tools:
+      - name: summary
+        description: Look up a project and count its open issues.
+        inputSchema:
+          type: object
+          additionalProperties: false
+          properties:
+            name: {type: string, minLength: 1}
+          required: [name]
+        steps:
+          - id: project
+            tool: dir_lookup
+            arguments: {name: '{input.name}'}
+          - id: issues
+            tool: tr_list_issues
+            arguments: {project: '{project.result.key}', state: open}
+        output:
+          project: '{project.result.key}'
+          open: '{issues.result.total}'
+
+tools:
+  - prefix: pub
+    name: report
+    description: Count open issues for a project. Writers can also archive the summary.
+    permit: [developers]
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, minLength: 1}
+        archive: {type: boolean}
+      required: [name]
+    steps:
+      - id: report
+        tool: rpt_summary
+        arguments: {name: '{input.name}'}
+      - id: save
+        tool: dir_archive
+        when: {value: '{input.archive}', equals: true}
+        arguments: {project: '{report.result.project}', open: '{report.result.open}'}
+    output: '{report.result}'

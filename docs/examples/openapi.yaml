@@ -1,0 +1,18 @@
+users:
+  - id: local-alex
+    username: alex
+    groups: [developers]
+    token_hash: '%env(MOSAIC_ALEX_HASH)%'
+
+connections:
+  - id: tracker
+    type: openapi
+    name: Issue tracker
+    prefix: tr
+    server: https://tracker.example.org/v1
+    specs: mosaic/issues.yaml
+    permit: [developers]
+    tools:
+      - match: list_*
+      - name: create_issue
+        state: hold

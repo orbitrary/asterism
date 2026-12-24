@@ -1,0 +1,21 @@
+<main class="overview">
+    <h1>Hello from<br>MOSAIC.</h1>
+    <p>MOSAIC stands for &#187;<strong>M</strong>CP <strong>O</strong>rchestration <strong>S</strong>erver for <strong>A</strong>PIs, <strong>I</strong>ntegrations and <strong>C</strong>onnections&#171; and brings your tools together so your AI assistant can find and use them in one place.<br />
+    <small>&#91; <a href="https://www.aavion.dev/mosaic" target=_blank>Overview</a> &#93; &#91; <a href="https://docs.aavion.dev/mosaic" target=_blank>Docs</a> &#93; &#91; <a href="https://github.com/aavion/mosaic" target=_blank>GitHub</a> &#93;</small></p>
+    <p class="copyright">&copy; 2026-2027 aavion Media</p>
+    <form id="status-check" action="/" method="get">
+        <div role="status" class="{{state}}">
+            <strong>{{label}}</strong>
+            <span>Checked at <time datetime="{{timestamp}}">{{time}} UTC</time></span>
+        </div>
+        <button type="submit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 4v5h-5M21 9a9.3 9.3 0 1 0 0 6"/>
+            </svg>
+            Check again
+        </button>
+    </form>
+    <p class="update-feedback">{{feedback}}</p>
+    {{update}}
+</main>

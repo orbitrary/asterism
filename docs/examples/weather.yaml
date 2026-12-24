@@ -1,0 +1,11 @@
+tools:
+  - name: forecast
+    description: Return the weather forecast for a city.
+    method: GET
+    path: /forecast
+    inputSchema:
+      type: object
+      properties:
+        city: {type: string, minLength: 1, maxLength: 100}
+      required: [city]
+      additionalProperties: false

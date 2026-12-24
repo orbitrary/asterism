@@ -1,0 +1,32 @@
+name: Checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ldap, sodium
+          coverage: none
+          tools: composer:v2
+      - run: composer validate --strict --no-check-version
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer check-platform-reqs
+      - run: composer quality
+      - run: php bin/console lint:yaml config/
+      - run: php bin/console lint:container
+      - run: php bin/console mosaic:validate
+      - run: php bin/console mosaic:doctor
+      - run: php bin/phpunit
+      - name: Build and verify the production archive
+        if: matrix.php == '8.4'
+        run: bin/build-release

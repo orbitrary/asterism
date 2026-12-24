@@ -1,0 +1,8 @@
+settings:
+  assistant:
+    enabled: false
+
+users:
+  - id: fixture-owner
+    username: fixture-username
+    token_hash: '%env(TEST_ASSISTANT_HASH)%'

@@ -1,0 +1,3 @@
+tools:
+  - match: list_*
+  - name: create_issue

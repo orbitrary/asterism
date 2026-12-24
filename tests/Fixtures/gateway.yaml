@@ -1,0 +1,50 @@
+users:
+  - id: alex
+    username: alex
+    token_hash: '%env(TEST_ALEX_HASH)%'
+    groups: [developers]
+  - id: sam
+    username: sam
+    token_hash: '%env(TEST_SAM_HASH)%'
+    groups: [support]
+
+connections:
+  - id: weather
+    name: Weather
+    prefix: wt
+    server: https://weather.example.org
+    type: http
+    permit: [developers]
+    auth:
+      type: bearer
+      credentials: '%env(TEST_WEATHER_TOKEN)%'
+    tools:
+      - name: forecast
+        description: Forecast by city.
+        method: GET
+        path: /forecast
+        inputSchema:
+          type: object
+          properties:
+            city: {type: string, minLength: 1}
+          required: [city]
+          additionalProperties: false
+      - name: create
+        description: Save a city.
+        method: POST
+        path: /cities
+      - name: pending
+        description: Waiting for review.
+        method: GET
+        path: /pending
+        state: hold
+      - name: forbidden
+        description: Only admins.
+        method: GET
+        path: /admin
+        permit: [admins]
+      - name: secret
+        description: Private.
+        method: GET
+        path: /secret
+        policy: hidden

@@ -1,0 +1,10 @@
+rate_limiter:
+    limiters:
+        gateway:
+            policy: fixed_window
+            limit: 120
+            interval: '1 minute'
+        confirmation_login:
+            policy: fixed_window
+            limit: 10
+            interval: '1 minute'

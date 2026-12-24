@@ -1,0 +1,463 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "settings": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "public_url": {"$ref": "#/$defs/origin"},
+                "discovery_timeout": {"type": "integer", "minimum": 1, "maximum": 30},
+                "oauth": {"$ref": "#/$defs/oauth"},
+                "config": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "permit": {"$ref": "#/$defs/groups", "minItems": 1},
+                        "deny": {"$ref": "#/$defs/groups"}
+                    }
+                },
+                "assistant": {"$ref": "#/$defs/assistant"},
+                "updates": {"$ref": "#/$defs/updates"},
+                "confirmation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "session_ttl": {"type": "integer", "minimum": 1, "maximum": 86400},
+                        "request_ttl": {"type": "integer", "minimum": 1, "maximum": 3600}
+                    }
+                },
+                "policy": {"enum": ["permit", "confirm", "deny", "hold", "hidden"]}
+            }
+        },
+        "users": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/user"}, {"$ref": "#/$defs/include"}]}},
+        "connections": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/connection"}, {"$ref": "#/$defs/discoverable"}, {"$ref": "#/$defs/virtual"}, {"$ref": "#/$defs/include"}]}},
+        "tools": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/published"}, {"$ref": "#/$defs/include"}]}},
+        "help": {"type": "array", "items": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/$defs/include"}]}}
+    },
+    "$defs": {
+        "origin": {"type": "string", "maxLength": 2048, "pattern": "^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(?![\\s\\S])"},
+        "fieldName": {"type": "string", "pattern": "^[a-zA-Z0-9_.:/-]{1,128}(?![\\s\\S])"},
+        "endpoint": {"type": "string", "minLength": 1, "maxLength": 512, "pattern": "^https://[^\\s?#@]+(?![\\s\\S])"},
+        "qualifiedName": {"type": "string", "pattern": "^[a-z0-9]{1,4}_[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}(?![\\s\\S])"},
+        "updates": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "enabled": {"type": "boolean"},
+                "interval": {"type": "integer", "minimum": 1, "maximum": 43200},
+                "source": {"type": "string", "maxLength": 2048, "pattern": "^https://[^\\s#]+(?![\\s\\S])"}
+            }
+        },
+        "assistant": {
+            "type": "object",
+            "additionalProperties": false,
+            "if": {"required": ["enabled"], "properties": {"enabled": {"const": true}}},
+            "then": {"required": ["endpoint", "model"]},
+            "properties": {
+                "enabled": {"type": "boolean"},
+                "endpoint": {"$ref": "#/$defs/endpoint"},
+                "model": {"type": "string", "maxLength": 256, "pattern": "^(?=.*\\S)[^\\x00-\\x1F\\x7F]+(?![\\s\\S])"},
+                "api_key": {"$ref": "#/$defs/env"},
+                "group_map": {
+                    "type": "object",
+                    "maxProperties": 128,
+                    "propertyNames": {"maxLength": 512, "pattern": "\\S"},
+                    "additionalProperties": {"type": "string", "maxLength": 128, "pattern": "\\S"}
+                },
+                "denied_summaries": {
+                    "type": "object",
+                    "maxProperties": 512,
+                    "propertyNames": {"$ref": "#/$defs/qualifiedName"},
+                    "additionalProperties": {"type": "string", "maxLength": 512, "pattern": "\\S"}
+                },
+                "context_file": {"type": "string", "maxLength": 1024, "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\\.(?:md|txt)(?![\\s\\S])"},
+                "max_prompt_bytes": {"type": "integer", "minimum": 4096, "maximum": 4194304},
+                "max_candidates": {"oneOf": [{"const": "all"}, {"type": "integer", "minimum": 1, "maximum": 100}]},
+                "inline_tool": {"type": "boolean"},
+                "reasoning_effort": {"enum": ["none", "low", "medium", "high", "xhigh", "max"]}
+            }
+        },
+        "providerText": {"type": "string", "minLength": 1, "maxLength": 512},
+        "hostname": {"type": "string", "pattern": "^[a-zA-Z0-9.-]{1,253}(?![\\s\\S])"},
+        "credentialFields": {"type": "array", "items": {"$ref": "#/$defs/fieldName"}, "uniqueItems": true, "maxItems": 64},
+        "providerScopes": {"type": "array", "items": {"$ref": "#/$defs/providerText"}, "uniqueItems": true, "maxItems": 64},
+        "oauth": {
+            "type": "object",
+            "required": ["provider"],
+            "additionalProperties": false,
+            "properties": {
+                "provider": {
+                    "oneOf": [
+                        {
+                            "type": "object",
+                            "required": ["type", "issuer", "client_id", "client_secret"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {"const": "oidc"},
+                                "username": {"$ref": "#/$defs/fieldName"},
+                                "groups": {"$ref": "#/$defs/fieldName"},
+                                "credentials": {"$ref": "#/$defs/credentialFields"},
+                                "client_id": {"$ref": "#/$defs/providerText"},
+                                "client_secret": {"$ref": "#/$defs/env"},
+                                "issuer": {"$ref": "#/$defs/endpoint"},
+                                "scopes": {"$ref": "#/$defs/providerScopes"},
+                                "trusted_origins": {
+                                    "type": "array",
+                                    "items": {"$ref": "#/$defs/origin"},
+                                    "uniqueItems": true,
+                                    "maxItems": 64
+                                }
+                            }
+                        },
+                        {
+                            "type": "object",
+                            "required": [
+                                "type",
+                                "issuer",
+                                "client_id",
+                                "client_secret",
+                                "authorization_endpoint",
+                                "token_endpoint",
+                                "userinfo_endpoint"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {"const": "oauth"},
+                                "username": {"$ref": "#/$defs/fieldName"},
+                                "groups": {"$ref": "#/$defs/fieldName"},
+                                "credentials": {"$ref": "#/$defs/credentialFields"},
+                                "client_id": {"$ref": "#/$defs/providerText"},
+                                "client_secret": {"$ref": "#/$defs/env"},
+                                "issuer": {"$ref": "#/$defs/endpoint"},
+                                "scopes": {"$ref": "#/$defs/providerScopes"},
+                                "authorization_endpoint": {"$ref": "#/$defs/endpoint"},
+                                "token_endpoint": {"$ref": "#/$defs/endpoint"},
+                                "userinfo_endpoint": {"$ref": "#/$defs/endpoint"},
+                                "subject": {"$ref": "#/$defs/fieldName"}
+                            }
+                        },
+                        {
+                            "type": "object",
+                            "required": ["type", "issuer", "host", "base_dn", "bind_dn", "bind_password"],
+                            "additionalProperties": false,
+                            "properties": {
+                                "type": {"const": "ldap"},
+                                "issuer": {"$ref": "#/$defs/fieldName"},
+                                "username": {"$ref": "#/$defs/fieldName"},
+                                "groups": {"$ref": "#/$defs/fieldName"},
+                                "credentials": {"$ref": "#/$defs/credentialFields"},
+                                "host": {"$ref": "#/$defs/hostname"},
+                                "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+                                "subject": {"$ref": "#/$defs/fieldName"},
+                                "base_dn": {"$ref": "#/$defs/providerText"},
+                                "bind_dn": {"$ref": "#/$defs/providerText"},
+                                "bind_password": {"$ref": "#/$defs/env"}
+                            }
+                        }
+                    ]
+                },
+                "claims_ttl": {"type": "integer", "minimum": 10, "maximum": 300},
+                "redirect_hosts": {"type": "array", "items": {"$ref": "#/$defs/hostname"}, "uniqueItems": true, "maxItems": 64},
+                "exchange": {
+                    "type": "object",
+                    "required": ["endpoint", "client_id", "client_secret"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "endpoint": {"$ref": "#/$defs/endpoint"},
+                        "client_id": {"$ref": "#/$defs/providerText"},
+                        "client_secret": {"$ref": "#/$defs/env"}
+                    }
+                }
+            }
+        },
+        "auth": {
+            "type": "object",
+            "required": ["type"],
+            "additionalProperties": false,
+            "properties": {
+                "type": {"enum": ["bearer", "token", "basic", "custom"]},
+                "credentials": {"$ref": "#/$defs/env"},
+                "header": {"type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9-]{0,62}(?![\\s\\S])"},
+                "providers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "items": {
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "required": ["type", "claim"],
+                                "additionalProperties": false,
+                                "properties": {"type": {"const": "claim"}, "claim": {"$ref": "#/$defs/fieldName"}}
+                            },
+                            {
+                                "type": "object",
+                                "required": ["type", "audience"],
+                                "additionalProperties": false,
+                                "properties": {"type": {"const": "exchange"}, "audience": {"$ref": "#/$defs/providerText"}}
+                            },
+                            {
+                                "type": "object",
+                                "required": ["type"],
+                                "additionalProperties": false,
+                                "properties": {"type": {"enum": ["personal", "service"]}}
+                            }
+                        ]
+                    }
+                }
+            },
+            "anyOf": [{"required": ["credentials"]}, {"required": ["providers"]}]
+        },
+        "id": {"type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}(?![\\s\\S])"},
+        "groups": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "env": {"type": "string", "pattern": "^%env\\([A-Z_][A-Z_0-9]*\\)%(?![\\s\\S])"},
+        "user": {
+            "type": "object",
+            "required": ["id", "username", "token_hash"],
+            "additionalProperties": false,
+            "properties": {
+                "id": {"$ref": "#/$defs/id"},
+                "username": {"type": "string", "minLength": 1},
+                "token_hash": {"$ref": "#/$defs/env"},
+                "groups": {"$ref": "#/$defs/groups"}
+            }
+        },
+        "rules": {
+            "type": "object",
+            "properties": {
+                "permit": {"$ref": "#/$defs/groups"},
+                "deny": {"$ref": "#/$defs/groups"},
+                "policy": {"enum": ["inherit", "permit", "confirm", "deny", "hold", "hidden"]},
+                "state": {"enum": ["hold", "confirm"]}
+            }
+        },
+        "prefix": {"type": "string", "pattern": "^[a-z0-9]{1,4}(?![\\s\\S])"},
+        "service": {
+            "allOf": [{"$ref": "#/$defs/rules"}],
+            "required": ["id", "name", "prefix", "type"],
+            "properties": {
+                "id": {"$ref": "#/$defs/id"},
+                "name": {"type": "string", "minLength": 1},
+                "prefix": {"$ref": "#/$defs/prefix"}
+            }
+        },
+        "virtual": {
+            "allOf": [{"$ref": "#/$defs/service"}],
+            "required": ["tools"],
+            "unevaluatedProperties": false,
+            "properties": {
+                "type": {"const": "virtual"},
+                "tools": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {"anyOf": [
+                        {"allOf": [{"$ref": "#/$defs/workflow"}], "unevaluatedProperties": false},
+                        {"$ref": "#/$defs/include"}
+                    ]}
+                }
+            }
+        },
+        "target": {
+            "allOf": [{"$ref": "#/$defs/service"}],
+            "required": ["server"],
+            "properties": {
+                "server": {"type": "string", "pattern": "^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/[a-zA-Z0-9_.~-]+)*/?(?![\\s\\S])"},
+                "auth": {"$ref": "#/$defs/auth"}
+            }
+        },
+        "connection": {
+            "allOf": [{"$ref": "#/$defs/target"}],
+            "required": ["tools"],
+            "unevaluatedProperties": false,
+            "properties": {
+                "type": {"const": "http"},
+                "tools": {"type": "array", "minItems": 1, "items": {"anyOf": [{"$ref": "#/$defs/tool"}, {"$ref": "#/$defs/include"}]}}
+            }
+        },
+        "discoverable": {
+            "allOf": [{"$ref": "#/$defs/target"}],
+            "unevaluatedProperties": false,
+            "if": {"properties": {"type": {"const": "openapi"}}},
+            "then": {
+                "properties": {
+                    "specs": {
+                        "type": "string",
+                        "maxLength": 1024,
+                        "pattern": "^(?:/[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*(?:/[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*)*|[a-zA-Z0-9_~-][a-zA-Z0-9_./~-]*\\.(?:json|ya?ml))(?![\\s\\S])"
+                    }
+                }
+            },
+            "properties": {
+                "type": {"enum": ["mcp", "openapi"]},
+                "discovery": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "scope": {"enum": ["shared", "personal"]},
+                        "interval": {"type": "integer", "minimum": 0, "maximum": 43200}
+                    }
+                },
+                "tools": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/selector"}, {"$ref": "#/$defs/include"}]}}
+            }
+        },
+        "selector": {
+            "allOf": [{"$ref": "#/$defs/rules"}],
+            "unevaluatedProperties": false,
+            "oneOf": [{"required": ["name"]}, {"required": ["match"]}],
+            "dependentRequired": {
+                "fixed": ["name"], "expose": ["fixed"],
+                "alias_of": ["name", "description"], "description": ["alias_of"]
+            },
+            "properties": {
+                "alias_of": {"$ref": "#/$defs/id"},
+                "description": {"type": "string", "minLength": 1, "maxLength": 4096},
+                "fixed": {"type": "object", "minProperties": 1, "maxProperties": 128},
+                "expose": {
+                    "type": "array", "uniqueItems": true, "maxItems": 128,
+                    "items": {
+                        "type": "string", "maxLength": 1024,
+                        "pattern": "^(?:/[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}){1,12}(?![\\s\\S])"
+                    }
+                },
+                "name": {"$ref": "#/$defs/id"},
+                "match": {"type": "string", "pattern": "^[a-zA-Z0-9_.?*-]{1,64}(?![\\s\\S])"}
+            }
+        },
+        "operation": {
+            "allOf": [{"$ref": "#/$defs/rules"}],
+            "required": ["name", "description"],
+            "properties": {
+                "name": {"$ref": "#/$defs/id"},
+                "description": {"type": "string", "minLength": 1},
+                "inputSchema": {
+                    "allOf": [{"$ref": "#/$defs/input"}],
+                    "required": ["properties", "additionalProperties"],
+                    "properties": {"additionalProperties": {"const": false}}
+                }
+            }
+        },
+        "tool": {
+            "allOf": [{"$ref": "#/$defs/operation"}],
+            "required": ["method", "path"],
+            "unevaluatedProperties": false,
+            "properties": {
+                "method": {"enum": ["GET", "POST"]},
+                "path": {"type": "string", "pattern": "^/(?:[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*(?:/[a-zA-Z0-9_~-][a-zA-Z0-9._~-]*)*)?(?![\\s\\S])"}
+            }
+        },
+        "workflow": {
+            "allOf": [{"$ref": "#/$defs/operation"}],
+            "required": ["steps"],
+            "properties": {
+                "steps": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"$ref": "#/$defs/step"}},
+                "output": {"not": {"type": "null"}}
+            }
+        },
+        "published": {
+            "allOf": [{"$ref": "#/$defs/workflow"}],
+            "required": ["prefix"],
+            "unevaluatedProperties": false,
+            "properties": {
+                "prefix": {"$ref": "#/$defs/prefix"},
+                "inputSchema": {"properties": {
+                    "properties": {"propertyNames": {"not": {"enum": ["_session", "_request"]}}}
+                }}
+            }
+        },
+        "step": {
+            "type": "object",
+            "required": ["id", "tool"],
+            "additionalProperties": false,
+            "properties": {
+                "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]{0,31}(?![\\s\\S])", "not": {"const": "input"}},
+                "tool": {"$ref": "#/$defs/qualifiedName"},
+                "arguments": {"type": "object"},
+                "when": {
+                    "type": "object",
+                    "required": ["value", "equals"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "value": {"type": "string", "pattern": "^\\{[^{}]+\\}(?![\\s\\S])"},
+                        "equals": {"type": ["boolean", "number", "string", "null"]}
+                    }
+                }
+            }
+        },
+        "input": {
+            "allOf": [{"$ref": "#/$defs/inputValue"}],
+            "properties": {"type": {"const": "object"}}
+        },
+        "inputName": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}(?![\\s\\S])"},
+        "choices": {"type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true},
+        "inputValue": {
+            "type": "object",
+            "required": ["type"],
+            "unevaluatedProperties": false,
+            "properties": {
+                "description": {"type": "string"},
+                "title": {"type": "string"}
+            },
+            "oneOf": [
+                {
+                    "properties": {
+                        "type": {"const": "object"},
+                        "properties": {
+                            "type": "object",
+                            "maxProperties": 128,
+                            "propertyNames": {"$ref": "#/$defs/inputName"},
+                            "additionalProperties": {"$ref": "#/$defs/inputValue"}
+                        },
+                        "additionalProperties": {"type": "boolean"},
+                        "required": {"$ref": "#/$defs/choices", "items": {"$ref": "#/$defs/inputName"}},
+                        "minProperties": {"type": "integer", "minimum": 0},
+                        "maxProperties": {"type": "integer", "minimum": 0}
+                    }
+                },
+                {
+                    "properties": {
+                        "type": {"const": "array"},
+                        "items": {"$ref": "#/$defs/inputValue"},
+                        "minItems": {"type": "integer", "minimum": 0},
+                        "maxItems": {"type": "integer", "minimum": 0}
+                    },
+                    "required": ["items"]
+                },
+                {
+                    "properties": {
+                        "type": {"const": "string"},
+                        "format": {"enum": ["date", "date-time", "email", "uri", "uuid", "ipv4", "ipv6"]},
+                        "enum": {"$ref": "#/$defs/choices", "items": {"type": "string"}},
+                        "default": {"type": "string"},
+                        "minLength": {"type": "integer", "minimum": 0},
+                        "maxLength": {"type": "integer", "minimum": 0}
+                    }
+                },
+                {
+                    "properties": {
+                        "type": {"enum": ["integer", "number"]},
+                        "enum": {"$ref": "#/$defs/choices", "items": {"type": "number"}},
+                        "default": {"type": "number"},
+                        "minimum": {"type": "number"},
+                        "maximum": {"type": "number"},
+                        "multipleOf": {"type": "number", "exclusiveMinimum": 0}
+                    }
+                },
+                {
+                    "properties": {
+                        "type": {"const": "boolean"},
+                        "enum": {"$ref": "#/$defs/choices", "items": {"type": "boolean"}},
+                        "default": {"type": "boolean"}
+                    }
+                }
+            ]
+        },
+        "include": {
+            "type": "object",
+            "required": ["file"],
+            "additionalProperties": false,
+            "properties": {"file": {"type": "string", "minLength": 1}}
+        }
+    }
+}

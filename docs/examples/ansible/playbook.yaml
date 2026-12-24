@@ -1,0 +1,129 @@
+---
+- name: Review and switch a local MOSAIC example
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files: [variables.yaml]
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+    project: "{{ (playbook_dir ~ '/../../..') | realpath }}"
+    profile: mosaic/ansible-demo
+    directory: "{{ project }}/config/{{ profile }}"
+    proposed: "{{ 'previous.yaml' if demo_action == 'rollback' else 'candidate.yaml' }}"
+    spec: "{{ playbook_dir }}/../issues.yaml"
+    spec_name: "issues-{{ lookup('ansible.builtin.file', spec, rstrip=false) | hash('sha256') }}.yaml"
+
+  tasks:
+    - name: Require local execution and an explicit action
+      ansible.builtin.assert:
+        that:
+          - ansible_connection == 'local'
+          - demo_action in ['preview', 'apply', 'rollback']
+          - not ansible_check_mode
+        fail_msg: Run locally with demo_action=preview, apply or rollback.
+
+    - name: Stage a proposed profile
+      when: demo_action != 'rollback'
+      block:
+        - name: Require exact, reviewed names and retain the reader operation
+          ansible.builtin.assert:
+            that:
+              - approved_tools is sequence and approved_tools is not string and approved_tools is not mapping
+              - "'list_issues' in approved_tools"
+              - approved_tools | difference(['list_issues', 'create_issue']) | length == 0
+              - approved_tools | unique | length == approved_tools | length
+
+        - name: Keep the example separate from the configured gateway
+          ansible.builtin.file:
+            path: "{{ directory }}"
+            state: directory
+            mode: "0700"
+
+        - name: Keep each revision of the local specification available for rollback
+          ansible.builtin.copy:
+            src: "{{ spec }}"
+            dest: "{{ directory }}/{{ spec_name }}"
+            mode: "0600"
+
+        - name: Render only operator-approved tools
+          ansible.builtin.template:
+            src: mosaic.yaml.j2
+            dest: "{{ directory }}/candidate.yaml"
+            mode: "0600"
+
+    - name: Find the proposed profile
+      ansible.builtin.stat:
+        path: "{{ directory }}/{{ proposed }}"
+      register: staged
+
+    - name: Require a previous release for rollback
+      ansible.builtin.assert:
+        that: staged.stat.isreg | default(false)
+        fail_msg: No previous profile. Apply two distinct approved configurations first.
+
+    - name: Check the proposed profile without publishing a catalog
+      no_log: true
+      environment:
+        MOSAIC_CONFIG: "{{ profile }}/{{ proposed }}"
+        MOSAIC_REVIEWER_HASH: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['0123456789abcdef'], length=64) }}"
+        MOSAIC_READER_HASH: "{{ lookup('ansible.builtin.password', '/dev/null', chars=['0123456789abcdef'], length=64) }}"
+      module_defaults:
+        ansible.builtin.command:
+          chdir: "{{ project }}"
+      block:
+        - name: Validate YAML and the local specification
+          ansible.builtin.command: php bin/console mosaic:validate
+          changed_when: false
+
+        - name: Find unselected operations for manual review
+          ansible.builtin.command: php bin/console mosaic:discover tracker --user=reviewer --candidates --format=json
+          register: review
+          changed_when: false
+
+        - name: Read the effective catalog for each account
+          ansible.builtin.command: php bin/console mosaic:discover tracker --user={{ item }} --report --dry-run --format=json
+          loop: [reviewer, reader]
+          register: reports
+          changed_when: false
+
+    - name: Show review candidates and the effective allowlist
+      ansible.builtin.debug:
+        msg:
+          review: "{{ review.stdout | from_json }}"
+          reviewer: "{{ (reports.results[0].stdout | from_json).tools | map(attribute='name') | list }}"
+          reader: "{{ (reports.results[1].stdout | from_json).tools | map(attribute='name') | list }}"
+
+    - name: Stop if the reader gains write access or an approved operation is missing
+      ansible.builtin.assert:
+        that:
+          - (reports.results[1].stdout | from_json).tools | map(attribute='name') | list == ['tr_list_issues']
+          - (reports.results[0].stdout | from_json).unsupported | length == 0
+          - >-
+            demo_action == 'rollback' or
+            (reports.results[0].stdout | from_json).tools | map(attribute='name') | sort ==
+            approved_tools | map('regex_replace', '^', 'tr_') | sort
+
+    - name: Find the active example profile
+      ansible.builtin.stat:
+        path: "{{ directory }}/active.yaml"
+      register: active
+
+    - name: Publish only a changed profile after explicit approval
+      when:
+        - demo_action != 'preview'
+        - staged.stat.checksum != active.stat.checksum | default('')
+      block:
+        - name: Save one previous profile
+          ansible.builtin.copy:
+            src: "{{ directory }}/active.yaml"
+            dest: "{{ directory }}/previous.yaml"
+            remote_src: true
+            mode: "0600"
+          when: demo_action == 'apply' and active.stat.exists
+
+        - name: Replace the demo root atomically
+          ansible.builtin.copy:
+            src: "{{ directory }}/{{ proposed }}"
+            dest: "{{ directory }}/active.yaml"
+            remote_src: true
+            mode: "0600"

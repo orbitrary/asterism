@@ -1,0 +1,51 @@
+# Copy this file and assistant.md into config/mosaic/ for a standalone example.
+settings:
+  assistant:
+    enabled: true
+    endpoint: https://model.example.org/v1/chat/completions
+    model: gpt-6-luna
+    reasoning_effort: none
+    inline_tool: true
+    # Send the full permitted catalog by default. Uncomment to rank tools locally.
+    # max_candidates: 32
+    api_key: '%env(MOSAIC_MODEL_KEY)%'
+    group_map:
+      developers: engineering
+    denied_summaries:
+      wt_publish: Publish a public weather warning.
+    context_file: mosaic/assistant.md
+
+users:
+  - id: local-alex
+    username: alex
+    groups: [developers]
+    token_hash: '%env(MOSAIC_ALEX_HASH)%'
+
+connections:
+  - id: weather
+    name: Weather
+    prefix: wt
+    type: http
+    server: https://weather.example.org
+    permit: [developers]
+    tools:
+      - name: forecast
+        description: Return the weather forecast for a city.
+        method: GET
+        path: /forecast
+        inputSchema:
+          type: object
+          properties:
+            city: {type: string, minLength: 1, maxLength: 100}
+          required: [city]
+          additionalProperties: false
+      - name: warnings
+        description: List active weather warnings.
+        method: GET
+        path: /warnings
+        state: hold
+      - name: publish
+        description: Publish a warning on the weather service.
+        method: POST
+        path: /warnings
+        permit: [editors]
