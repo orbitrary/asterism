@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block navigation %}
+    <nav aria-label="{{ 'site.navigation'|trans }}">
+        <a href="https://github.com/orbitrary/asterism#try-it-locally" target="_blank" rel="noreferrer">{{ 'site.quick'|trans }}</a>
+        <a href="https://github.com/orbitrary/asterism/blob/HEAD/docs/configuration.md" target="_blank" rel="noreferrer">{{ 'site.docs'|trans }}</a>
+        <a href="https://github.com/orbitrary/asterism" target="_blank" rel="noreferrer">{{ 'site.github'|trans }}</a>
+        <details class="language-switch">
+            <summary><span class="sr-only">{{ 'language.label'|trans }} </span>{{ app.locale|replace({'_': '-'})|upper }}</summary>
+            <div>
+                {% for locale in app.enabled_locales %}
+                    {% set tag = locale|replace({'_': '-'}) %}
+                    <a lang="{{ tag }}" hreflang="{{ tag }}" href="{{ path('status_page', {lang: locale}) }}"
+                        {% if locale == app.locale %}aria-current="true"{% endif %}>{{ 'language.name'|trans({}, 'messages', locale) }}</a>
+                {% endfor %}
+            </div>
+        </details>
+    </nav>
+{% endblock %}
+
+{% block content %}
+<main class="overview">
+    <h1>{{ 'status.greeting'|trans }}<br>Asterism<span>.</span></h1>
+    <p>{{ 'status.description'|trans }}</p>
+    <form id="status-check" action="/" method="get">
+        <div role="status" class="{{ ready ? 'ready' : 'unavailable' }}">
+            <strong>{{ (ready ? 'status.ready' : 'status.unavailable')|trans }}</strong>
+            <span>{{ 'status.checked'|trans }} <time datetime="{{ now|date('c', 'UTC') }}">{{ now|date('H:i:s', 'UTC') }} UTC</time></span>
+        </div>
+        <button type="submit">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 4v5h-5M21 9a9.3 9.3 0 1 0 0 6"/>
+            </svg>
+            {{ 'status.again'|trans }}
+        </button>
+    </form>
+    {% if manual and update %}
+        <p class="update-feedback">
+            {% if update.checkedAt is null %}
+                {{ (update.notice ? 'update.stale' : 'update.failed')|trans }}
+            {% else %}
+                {{ (update.notice ? 'update.checked' : 'update.current')|trans({'%time%': update.checkedAt|date('H:i:s', 'UTC')}) }}
+            {% endif %}
+        </p>
+    {% endif %}
+    {% if update and update.notice %}
+        {% include 'update.html.twig' with {notice: update.notice} %}
+    {% endif %}
+</main>
+{% endblock %}

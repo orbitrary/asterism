@@ -30,6 +30,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final readonly class AuthorizationController
 {
     public function __construct(
+        private HtmlPage $page,
         private ConfigLoader $loader,
         private Vault $vault,
         private Server $server,
@@ -49,9 +50,9 @@ final readonly class AuthorizationController
         try {
             $response = $this->process($request);
         } catch (OAuthFailure | IdentityFailure) {
-            $response = $this->error('Authorization failed', 'Start a new sign-in from your client.', 400);
+            $response = $this->error('authorization.failed', 'authorization.restart', 400);
         } catch (StorageFailure | InvalidConfiguration) {
-            $response = $this->error('Authorization unavailable', 'Please try again later.', 503);
+            $response = $this->error('authorization.unavailable', 'authorization.retry', 503);
         }
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set(
@@ -71,9 +72,9 @@ final readonly class AuthorizationController
     /** Keep local sign-in errors free of client input and provider details. */
     private function error(string $heading, string $message, int $status): Response
     {
-        return new Response(HtmlPage::AuthorizationError->render([
-            '{{heading}}' => $heading,
-            '{{message}}' => $message,
+        return new Response($this->page->render('authorization-error.html.twig', [
+            'heading' => $heading,
+            'message' => $message,
         ]), $status);
     }
 
@@ -86,7 +87,7 @@ final readonly class AuthorizationController
             return new Response('', 404);
         }
         if (!$this->limiter->create($request->getClientIp())->consume()->isAccepted()) {
-            return $this->error('Too many requests', 'Please try again later.', 429);
+            return $this->error('authorization.throttled', 'authorization.retry', 429);
         }
         $params = Parameters::read($request);
 
@@ -110,11 +111,12 @@ final readonly class AuthorizationController
         $this->server->validate($query, $settings->resource());
         $client = $this->vault->get('clients', $query['client_id']) ?? throw new OAuthFailure('invalid_client');
         $csrf = bin2hex(random_bytes(32));
-        $response = new Response(HtmlPage::Consent->render([
-            '{{name}}' => $client['client_name'],
-            '{{redirect}}' => $query['redirect_uri'],
-            '{{csrf}}' => $csrf,
-        ], ldap: 'ldap' === $settings->provider['type']));
+        $response = new Response($this->page->render('consent.html.twig', [
+            'name' => $client['client_name'],
+            'redirect' => $query['redirect_uri'],
+            'csrf' => $csrf,
+            'ldap' => 'ldap' === $settings->provider['type'],
+        ]));
         $response->headers->setCookie($this->flow->start(BrowserFlow::CONSENT, $csrf, $settings, $query));
 
         return $response;

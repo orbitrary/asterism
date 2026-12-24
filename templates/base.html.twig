@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ app.locale|replace({'_': '-'}) }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,8 +18,9 @@
             <source media="screen and (prefers-color-scheme: dark)" srcset="/assets/asterism-dark.svg">
             <img src="/assets/asterism-light.svg" alt="Asterism" width="485" height="66">
         </picture>
+        {% block navigation %}{% endblock %}
     </header>
-    {{content}}
+    {% block content %}{% endblock %}
     <picture class="landscape">
         <source media="(prefers-color-scheme: dark)" srcset="/assets/landscape-dark.webp">
         <img src="/assets/landscape.webp" width="1110" height="1356" alt="">
@@ -29,7 +30,8 @@
             <source media="screen and (prefers-color-scheme: dark)" srcset="/assets/orbitrary-dark.svg">
             <img src="/assets/orbitrary-light.svg" alt="Orbitrary" width="481" height="62">
         </picture>
-        <pre>{{version}}</pre>
+        <pre>{% if update|default(null) %}<button type="submit" form="status-check" formmethod="post" name="check" value="updates"
+            title="{{ 'update.hint'|trans }}" aria-label="Asterism v{{ version }} ({{ 'update.check'|trans }})">Asterism v{{ version }}</button>{% else %}Asterism v{{ version }}{% endif %}</pre>
     </footer>
 </body>
 </html>

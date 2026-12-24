@@ -26,9 +26,12 @@ final readonly class UpdateSettings
     }
 
     /** JSON Schema accepts integer-valued floats. Normalize them before passing the validated options. */
-    public static function fromConfig(?\stdClass $node): self
+    public static function fromConfig(?\stdClass $node, ?string $defaultSource = null): self
     {
         $options = (array) $node;
+        if (null !== $defaultSource && '' !== $defaultSource) {
+            $options['source'] ??= $defaultSource;
+        }
         if (isset($options['interval'])) {
             $options['interval'] = (int) $options['interval'];
         }

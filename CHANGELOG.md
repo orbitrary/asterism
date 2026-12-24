@@ -2,7 +2,24 @@
 
 ## [Unreleased]
 
-### Added
+### v0.1.2
+
+#### Added
+
+- English and German translations for the status page, update notices, sign-in, consent, tool confirmations and personal credential forms.
+- A language menu on the status page. Browser pages use the visitor's preferred supported language until they select one. The site remembers that choice for one year.
+- Automatic discovery of additional languages from YAML catalogues. Checks verify that translations include the same messages and placeholders.
+- Optional `ASTERISM_UPDATE_URL` to set the default HTTPS release feed. An explicit `settings.updates.source` in the gateway profile takes precedence.
+
+#### Changed
+
+- Replaced static HTML and placeholder substitution with a shared Twig layout and automatically escaped values.
+- Moved project links into the header alongside the language menu.
+- Included Twig templates and translations in production archives and added syntax checks for both to CI.
+
+### v0.1.1
+
+#### Added
 
 - New Asterism visual identity based on the typographic asterism symbol.
 - Dedicated project logo with light and dark variants.
@@ -11,20 +28,20 @@
 - Locally bundled Space Grotesk and Nunito Sans fonts.
 - Orbitrary publisher attribution.
 
-### Changed
+#### Changed
 
 - Redesigned the status, authorization, credential and confirmation pages.
 - Updated the appearance of release notifications and update controls.
 - Improved responsive behavior and readability across screen sizes.
 - Made update checks independent of catalog-specific project IDs.
 
-### Fixed
+#### Fixed
 
 - Restored local readiness and the update button when the Symfony CLI sets an HTTP loopback URL in development.
 
-## Releases
+### v0.1.0
 
-### v0.1.0-dev
+#### Added
 
 - Added JSON diagnostics, end-to-end request tracing and automated configuration and API contract checks. Improved cache consistency, credential handling and workflow reliability. Updated dependencies and expanded regression coverage.
 - Updated to PHPUnit 13, adopted Symfony's quality recipes, achieved full PSR-12 compliance and resolved all PHPStan level 6 findings.
@@ -62,3 +79,5 @@
 - Added health probes and the `asterism:validate` and `asterism:discover` commands.
 - Documented the gateway design and implementation plan.
 - Added the Symfony 8.2 skeleton with web and console entry points.
+
+## Releases

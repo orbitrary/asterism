@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block content %}
+<main class="confirmation">
+    <h1>{{ 'confirmation.login'|trans({}, 'forms') }}</h1>
+    <p>{{ 'confirmation.privacy'|trans({}, 'forms') }}</p>
+    <p class="login-error" role="alert">{% if failed %}{{ 'confirmation.bad_login'|trans({}, 'forms') }}{% endif %}</p>
+    <form method="post" action="/confirm" autocomplete="off">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>{{ 'confirmation.id'|trans({}, 'forms') }}
+            <input name="id" value="{{ id }}" required pattern="[a-f0-9]{64}" maxlength="64"
+                   autocomplete="username" autocapitalize="off" spellcheck="false">
+        </label>
+        <label>{{ 'confirmation.code'|trans({}, 'forms') }}
+            <input name="code" value="{{ code }}" required pattern="[a-f0-9]{32}" maxlength="32"
+                   autocapitalize="off" spellcheck="false">
+        </label>
+        <label>{{ 'confirmation.password'|trans({}, 'forms') }}
+            <input name="password" type="password" autocomplete="current-password" maxlength="32" required>
+        </label>
+        <button type="submit" name="action" value="login">{{ 'confirmation.review'|trans({}, 'forms') }}</button>
+    </form>
+</main>
+{% endblock %}

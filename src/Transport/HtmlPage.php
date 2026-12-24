@@ -4,56 +4,23 @@ declare(strict_types=1);
 
 namespace App\Transport;
 
-use App\Update\UpdateResult;
 use App\Version;
+use Twig\Environment;
 
-/** Render the bundled browser views inside the shared Asterism layout. */
-enum HtmlPage: string
+/** Render bundled browser pages. Only controllers choose template names. */
+final readonly class HtmlPage
 {
-    case Status = 'status';
-    case Consent = 'consent';
-    case Credential = 'credential';
-    case CredentialResult = 'credential-result';
-    case ConfirmationLogin = 'confirmation-login';
-    case Confirmation = 'confirmation';
-    case ConfirmationResult = 'confirmation-result';
-    case AuthorizationError = 'authorization-error';
+    public function __construct(private Environment $twig)
+    {
+    }
 
     /**
-     * Escape text in one pass so inserted values cannot expand placeholders.
-     * Only the status page accepts release notes.
+     * Share the installed version across layouts. Twig escapes user input and translated text.
      *
-     * @param array<string, string> $fields Placeholder to plain text
+     * @param array<string, mixed> $context
      */
-    public function render(
-        #[\SensitiveParameter] array $fields,
-        bool $ldap = false,
-        ?UpdateResult $update = null,
-        bool $manual = false,
-    ): string {
-        $directory = __DIR__ . '/../../resources/';
-        $layout = file_get_contents($directory . 'page.html');
-        $version = 'Asterism v' . htmlspecialchars(Version::current(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $content = file_get_contents($directory . $this->value . '.html');
-        $values = array_map(
-            static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-            $fields
-        );
-        if (self::Consent === $this) {
-            $values['{{login}}'] = $ldap ? file_get_contents($directory . 'ldap.html') : '';
-        } elseif (self::Status === $this) {
-            $values['{{update}}'] = $update?->notice ? UpdatePanel::render($update->notice) : '';
-            $values['{{feedback}}'] = $manual && $update ? UpdatePanel::feedback($update) : '';
-            if ($update) {
-                $version = '<button type="submit" form="status-check" formmethod="post" name="check" value="updates" '
-                    . 'title="Click to check for updates" aria-label="' . $version . ' (Check for updates)">'
-                    . $version . '</button>';
-            }
-        }
-
-        return strtr($layout, [
-            '{{content}}' => strtr($content, $values),
-            '{{version}}' => $version,
-        ]);
+    public function render(string $template, #[\SensitiveParameter] array $context = []): string
+    {
+        return $this->twig->render($template, ['version' => Version::current()] + $context);
     }
 }
