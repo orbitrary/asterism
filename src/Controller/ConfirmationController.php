@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Account\BrowserSession;
 use App\Configuration\ConfigLoader;
 use App\Configuration\InvalidConfiguration;
 use App\Confirmation\Approvals;
@@ -29,6 +30,7 @@ final readonly class ConfirmationController
         private Vault $vault,
         private Approvals $approvals,
         private ConfirmationSession $sessions,
+        private BrowserSession $browser,
         #[Target('confirmation_login')] private RateLimiterFactoryInterface $limiter,
     ) {
     }
@@ -76,7 +78,19 @@ final readonly class ConfirmationController
         if ('logout' === $action) {
             $session->invalidate();
 
-            return $this->login($session, '', '');
+            return $config->security->accounts ? $this->browser->login($request) : $this->login($session, '', '');
+        }
+        if ($config->security->accounts) {
+            $user = $this->browser->current($request, $config);
+            if (!$user) {
+                return $this->browser->login($request);
+            }
+            $id = $user->principal()->key();
+            if ($id !== ($fields['id'] ?? $id) || 'login' === $action) {
+                throw new ToolFailure('invalid_confirmation', 403);
+            }
+
+            return $this->authenticated($session, $user->revision, $id, $fields['code'] ?? '', $fields);
         }
         if ('login' === $action && ($retry = $this->throttle($request))) {
             return $retry;

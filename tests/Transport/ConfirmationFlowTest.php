@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Confirmation\Passwords;
 use App\Storage\Vault;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -81,6 +82,7 @@ final class ConfirmationFlowTest extends WebTestCase
         $container->set(ConfigLoader::class, $loader);
         $container->set('cache.app', new ArrayAdapter());
         $container->set('asterism.upstream_client', $this->http = new MockHttpClient());
+        ManualDiscovery::publish(self::getContainer(), 'reviews');
     }
 
     /** Discard synthetic credentials and request records. */

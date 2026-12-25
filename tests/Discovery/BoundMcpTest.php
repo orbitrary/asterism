@@ -93,6 +93,7 @@ final class BoundMcpTest extends TestCase
         ]]);
         $this->http->setResponseFactory([...$this->handshake(), $this->listing(), ...$this->handshake(), $call]);
         $config = new GatewayConfig([], ['db' => $this->service($alias)], Decision::Permit, []);
+        $this->discovery->operations($config->connections['db'], $this->caller, refresh: true);
         $catalog = new Catalog($this->caller, $config, $this->discovery);
         $context = ToolContext::contract($catalog->lookup($name));
         self::assertSame($name, $context['name']);
@@ -122,7 +123,7 @@ final class BoundMcpTest extends TestCase
         $this->http->setResponseFactory([
             ...$this->handshake(), $this->listing(), ...$this->handshake(), $this->listing('integer', $nextName),
         ]);
-        $this->discovery->operations($service, $this->caller);
+        $this->discovery->operations($service, $this->caller, refresh: true);
         $key = (new CatalogSlot($service, $this->caller))->key;
         $before = $this->cache->getItem($key)->get();
         self::assertStringNotContainsString('fixed-value', serialize($before));

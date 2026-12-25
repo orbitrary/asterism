@@ -27,8 +27,8 @@ use Symfony\Component\Yaml\Yaml;
  *
  * @phpstan-import-type ToolDescription from Entry
  * @phpstan-type Selector array{
- *     name: string, permit?: list<string>, deny?: list<string>, policy?: string, state?: 'hold'|'confirm',
- *     alias_of?: string, description?: string, fixed?: \stdClass, expose?: list<string>
+ *     name: string, permit?: list<string>, deny?: list<string>, policy?: string, access?: string,
+ *     state?: 'hold'|'confirm', alias_of?: string, description?: string, fixed?: \stdClass, expose?: list<string>
  * }
  * @phpstan-type Changes array{added: list<string>, removed: list<string>, changed: list<string>}
  * @phpstan-type Unsupported list<array{name: string, reason: string}>
@@ -75,7 +75,7 @@ final readonly class DiscoverCommand
 
         try {
             $data = $this->export($service, $user, $modes[0] ?? 'selectors', $dryRun);
-        } catch (InvalidConfiguration | ToolFailure | StorageFailure $error) {
+        } catch (InvalidConfiguration | ToolFailure | StorageFailure | \DomainException $error) {
             $output->writeln($error->getMessage(), OutputInterface::OUTPUT_RAW);
 
             return Command::FAILURE;
@@ -234,6 +234,7 @@ final readonly class DiscoverCommand
                 'deny' => $rule->deny,
                 'policy' => $rule->fallback?->value,
                 'state' => $rule->state(),
+                'access' => $rule->access?->value,
             ], static fn ($value) => null !== $value && [] !== $value);
         }
 

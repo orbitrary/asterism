@@ -1,0 +1,58 @@
+{% extends 'portal.html.twig' %}
+{% set section = 'access' %}
+{% macro action(csrf, item, action, label) %}
+    <form method="post" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="item" value="{{ item }}">
+        <button name="action" value="{{ action }}" aria-label="{{ ('ui.' ~ action)|trans }} · {{ label }}">{{ ('ui.' ~ action)|trans }}</button>
+    </form>
+{% endmacro %}
+{% macro label(service) -%}
+    {{ service.published ? ('admin.published'|trans ~ ' (' ~ service.prefix ~ ')') : service.name }}
+{%- endmacro %}
+{% block panel %}
+    <h1>{{ 'nav.access'|trans }}</h1>
+    <p>{{ 'account.accessHint'|trans }}</p>
+    <h2>{{ 'account.decisions'|trans }}</h2>
+    {% for key, entry in remembered %}
+        <div class="row"><strong>{{ entry.tool ?? entry.service }}</strong>
+            <span>{{ (entry.approve ? 'ui.allow' : 'ui.deny')|trans }} · {{ entry.expires|date('Y-m-d H:i:s', 'UTC') }} UTC</span>
+            {{ _self.action(csrf, key, 'withdraw', entry.tool ?? entry.service) }}</div>
+    {% else %}<p>{{ 'account.noDecisions'|trans }}</p>{% endfor %}
+    {% if user.blocked %}<h2>{{ 'account.blocked'|trans }}</h2>{% endif %}
+    {% for id in user.blocked %}
+        {% set restriction = id|split(':', 2) %}
+        <div class="row"><code>{{ restriction[1] }}</code><span>{{ (restriction[0] == 'tool' ? 'admin.tool' : 'admin.connection')|trans }}</span>{{ _self.action(csrf, id, 'restore', restriction[1]) }}</div>
+    {% endfor %}
+    <form method="get" class="filters">
+        <div class="search">
+            {% include 'account/icon.html.twig' with {icon:'search'} only %}
+            <input type="search" name="search" value="{{ search }}" placeholder="{{ 'admin.search'|trans }}" aria-label="{{ 'ui.search'|trans }}">
+        </div>
+        <select name="connection" aria-label="{{ 'nav.connections'|trans }}">
+            <option value="">{{ 'admin.allConnections'|trans }}</option>
+            {% for service in choices %}
+                <option value="{{ service.id }}" {% if service.id == connection %}selected{% endif %}>{{ _self.label(service) }}</option>
+            {% endfor %}
+        </select>
+        <button>{{ 'ui.filter'|trans }}</button>
+    </form>
+    {% for service in groups %}
+        <section class="connection">
+            <div class="heading">
+                <h2>{{ _self.label(service) }}</h2>
+                {{ _self.action(csrf, 'connection:' ~ service.id, 'block', _self.label(service)) }}
+            </div>
+            {% if service.failure %}
+                <p>{{ (service.failure == 'discovery_required' ? 'account.discovery' : 'account.unavailable')|trans }}</p>
+            {% endif %}
+            {% for tool in service.tools %}
+                <div class="row">
+                    <div><code>{{ tool.name }}</code><small>{{ tool.description|slice(0,160) }}{% if tool.description|length > 160 %}…{% endif %}</small></div>
+                    <span>{{ ('levels.' ~ tool.access)|trans }}</span>
+                    {{ _self.action(csrf, 'tool:' ~ tool.name, 'block', tool.name) }}
+                </div>
+            {% endfor %}
+        </section>
+    {% else %}<p>{{ 'account.noTools'|trans }}</p>{% endfor %}
+    {% include 'account/pager.html.twig' %}
+{% endblock %}

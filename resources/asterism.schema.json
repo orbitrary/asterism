@@ -224,13 +224,15 @@
                 "groups": {"$ref": "#/$defs/groups"}
             }
         },
+        "access": {"enum": ["permit", "confirm", "hold", "deny", "hidden"]},
         "rules": {
             "type": "object",
             "properties": {
                 "permit": {"$ref": "#/$defs/groups"},
                 "deny": {"$ref": "#/$defs/groups"},
                 "policy": {"enum": ["inherit", "permit", "confirm", "deny", "hold", "hidden"]},
-                "state": {"enum": ["hold", "confirm"]}
+                "state": {"enum": ["hold", "confirm"]},
+                "access": {"$ref": "#/$defs/access"}
             }
         },
         "prefix": {"type": "string", "pattern": "^[a-z0-9]{1,4}(?![\\s\\S])"},
@@ -251,7 +253,6 @@
                 "type": {"const": "virtual"},
                 "tools": {
                     "type": "array",
-                    "minItems": 1,
                     "items": {"anyOf": [
                         {"allOf": [{"$ref": "#/$defs/workflow"}], "unevaluatedProperties": false},
                         {"$ref": "#/$defs/include"}
@@ -273,7 +274,7 @@
             "unevaluatedProperties": false,
             "properties": {
                 "type": {"const": "http"},
-                "tools": {"type": "array", "minItems": 1, "items": {"anyOf": [{"$ref": "#/$defs/tool"}, {"$ref": "#/$defs/include"}]}}
+                "tools": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/tool"}, {"$ref": "#/$defs/include"}]}}
             }
         },
         "discoverable": {
@@ -296,7 +297,12 @@
                     "additionalProperties": false,
                     "properties": {
                         "scope": {"enum": ["shared", "personal"]},
-                        "interval": {"type": "integer", "minimum": 0, "maximum": 43200}
+                        "access": {
+                            "type": "object", "maxProperties": 10000,
+                            "propertyNames": {"$ref": "#/$defs/id"},
+                            "additionalProperties": {"$ref": "#/$defs/access"}
+                        },
+                        "interval": {"type": "integer", "minimum": 0, "maximum": 43200, "deprecated": true}
                     }
                 },
                 "tools": {"type": "array", "items": {"anyOf": [{"$ref": "#/$defs/selector"}, {"$ref": "#/$defs/include"}]}}

@@ -1,5 +1,11 @@
 # Help clients choose a tool
 
+An administrator can set the endpoint, model name and API key in
+[Settings](administration.md#model-and-logs). Model usage appears in the
+log viewer. Recording questions and answers requires the separate debug
+switch. Run manual discovery for MCP and OpenAPI connections before
+asking for suggestions.
+
 Enable `ask` to let a model recommend tools and explain missing access.
 Asterism exposes the same operation through MCP and `POST /api/ask`. The
 model cannot invoke a tool. Clients still use `help` to inspect a contract
@@ -208,7 +214,7 @@ the answer even when a suggested name is unknown. The structured list
 contains up to five distinct names from the actual prompt. Plain text alone
 yields an empty list. Asterism never treats text as an access decision.
 
-Discovery and model selection share a 30-second deadline. The
+Catalog lookup and model selection share a 30-second deadline. The
 [discovery timeout](configuration.md#limit-discovery-across-services)
 limits the catalog lookup within that deadline. If some services time out,
 the model receives the available tools with `partial: true`. The model

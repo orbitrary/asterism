@@ -1,5 +1,12 @@
 # Asterism review notes
 
+The earlier preview review below predates [database administration](administration.md).
+The managed installation adds PDO storage with SQLite by default. It reuses
+Symfony 8.2 Mailer and Mime for synchronous verification mail, including
+address validation and transport handling. The five additional MIT packages
+occupy about 1.9 MiB in the local installation. No queue service is required.
+Delivery is optional. Configure SMTP before enabling mail confirmation.
+
 The [configuration guide](configuration.md) covers the working preview.
 The [design](concept.md) also describes features that still need implementation.
 

@@ -1,0 +1,55 @@
+{% import 'admin/macros.html.twig' as controls %}
+<h1>{{ node.name ?? 'admin.newConnection'|trans }}</h1>
+<p>{{ 'admin.connectionForm'|trans }}</p>
+<form method="post" enctype="multipart/form-data" class="fields" data-connection>
+    {{ controls.form(csrf, 'connections.save', revision) }}
+    <label>{{ 'ui.id'|trans }}<input name="id" value="{{ draft.id ?? node.id ?? '' }}" required {% if node.id is defined %}readonly{% endif %} placeholder="weather"></label>
+    <label>{{ 'ui.name'|trans }}<input name="name" value="{{ draft.name ?? node.name ?? '' }}" required placeholder="Weather"></label>
+    <label>{{ 'admin.prefix'|trans }}<input name="prefix" value="{{ draft.prefix ?? node.prefix ?? '' }}" pattern="[a-z0-9]{1,4}" required placeholder="wt"></label>
+    <label>{{ 'admin.type'|trans }}<select name="type">
+        {% for type, label in {mcp:'MCP',openapi:'OpenAPI / Swagger',http:'HTTP',virtual:'admin.virtual'|trans} %}
+            <option value="{{ type }}" {% if (draft.type ?? node.type ?? defaultType) == type %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select></label>
+    <label data-types="http openapi mcp">{{ 'admin.server'|trans }}<input type="url" name="server" value="{{ draft.server ?? node.server ?? '' }}" placeholder="https://api.example.org"></label>
+    <label data-types="http openapi mcp">{{ 'admin.authentication'|trans }}
+        <select name="authentication">
+            {% set authentication = draft.authentication ?? (advanced|default(false) ? 'advanced' : node.auth.type|default('none')) %}
+            {% for method, name in {none:'admin.noAuth'|trans, bearer:'Bearer', token:'Token', basic:'Basic', custom:'admin.header'|trans, advanced:'admin.advanced'|trans} %}
+                <option value="{{ method }}" {% if method == authentication %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <label data-types="http openapi mcp" data-auth="custom">{{ 'admin.header'|trans }}
+        <input name="header" value="{{ draft.header ?? node.auth.header ?? '' }}" placeholder="X-API-Key">
+    </label>
+    <label data-types="http openapi mcp" data-auth="bearer basic custom token advanced">{{ 'admin.credential'|trans }}
+        <input name="credential" type="password" autocomplete="new-password" {% if locked|default(false) %}disabled data-locked{% endif %} {% if node.auth.credentials is defined %}placeholder="{{ 'admin.configured'|trans }}"{% endif %}>
+        <small>{{ (locked|default(false) ? 'admin.locked' : 'admin.credentialHint')|trans }}</small>
+        {% if node.auth.credentials is defined %}<small><code>{{ node.auth.credentials }}</code></small>{% endif %}
+    </label>
+    <label data-types="openapi mcp">{{ 'admin.scope'|trans }}
+        <select name="scope">{% for scope in ['shared','personal'] %}
+            <option value="{{ scope }}" {% if (draft.scope ?? node.discovery.scope ?? (node.id is defined ? 'personal' : 'shared')) == scope %}selected{% endif %}>{{ ('admin.' ~ scope)|trans }}</option>
+        {% endfor %}</select>
+    </label>
+    <label data-types="openapi">{{ 'admin.specs'|trans }}<input name="specs" value="{{ draft.specs ?? node.specs ?? '' }}" placeholder="/openapi.json"></label>
+    <label data-types="openapi">{{ 'admin.upload'|trans }}<input type="file" name="specification" accept=".json,.yaml,.yml"></label>
+    {% if node.id is defined and definition.specifications.(node.id) is defined %}
+        <label class="choice wide"><input type="checkbox" name="clear_specification" value="1">{{ 'admin.removeUpload'|trans }}</label>
+    {% endif %}
+    {{ controls.rules(node, draft) }}
+    <details class="wide" {% if advanced|default(false) or draft %}open{% endif %}>
+        <summary>{{ 'admin.advanced'|trans }}</summary>
+        <label class="wide" data-types="http virtual">{{ 'admin.initial'|trans }}
+        <textarea name="tools" rows="7" spellcheck="false" placeholder='[{"name":"ping","description":"Health","method":"GET","path":"/health"}]'>{{ draft.tools ?? (node.tools is defined and node.type in ['http','virtual'] ? node.tools|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) : '') }}</textarea>
+    </label>
+        <label data-types="http openapi mcp" data-auth="advanced">{{ 'admin.auth'|trans }}
+            <textarea name="auth" rows="4" spellcheck="false" placeholder='{"type":"bearer","credentials":"%env(ASTERISM_UPSTREAM_TOKEN)%"}'>{{ node.auth is defined ? node.auth|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) : '' }}</textarea>
+        </label>
+        <label data-types="openapi mcp">{{ 'admin.discovery'|trans }}
+            <textarea name="discovery" rows="4" spellcheck="false">{{ draft.discovery ?? (node.discovery is defined ? node.discovery|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) : '{}') }}</textarea>
+        </label>
+    </details>
+    <div class="actions wide"><button class="primary">{{ 'ui.save'|trans }}</button><a href="/admin/connections">{{ 'ui.cancel'|trans }}</a></div>
+</form>

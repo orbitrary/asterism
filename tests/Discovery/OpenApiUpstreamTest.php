@@ -120,10 +120,10 @@ final class OpenApiUpstreamTest extends TestCase
         );
         $caller = new Principal('alex', 'alex', []);
         $service = $this->service('good');
-        self::assertCount(1, $discovery->operations($service, $caller));
+        self::assertCount(1, $discovery->operations($service, $caller, refresh: true));
         $clock->sleep(3601);
         try {
-            $discovery->operations($service, $caller);
+            $discovery->operations($service, $caller, refresh: true);
             self::fail('OpenAPI used a stale catalog after a refusal.');
         } catch (ToolFailure) {
             self::assertSame([], $discovery->previous($service, $caller));
@@ -157,10 +157,17 @@ final class OpenApiUpstreamTest extends TestCase
         $connections = ['bad' => $this->service('bad'), 'good' => $this->service('good')];
         $config = new GatewayConfig([], $connections, Decision::Permit, []);
         $caller = new Principal('alex', 'alex', []);
+        try {
+            $discovery->operations($connections['bad'], $caller, refresh: true);
+            self::fail('The unavailable specification was published.');
+        } catch (ToolFailure $error) {
+            self::assertSame('specification_unavailable', $error->getMessage());
+        }
+        $discovery->operations($connections['good'], $caller, refresh: true);
         $search = $gateway->run(new Catalog($caller, $config, $discovery), 'list', ['search' => 'forecast']);
 
         self::assertSame(['good_forecast'], array_column($search['items'], 'name'));
-        self::assertSame(['bad' => 'specification_unavailable'], (array) $search['unavailable']);
+        self::assertSame(['bad' => 'discovery_required'], (array) $search['unavailable']);
         self::assertSame([], $discovery->previous($connections['bad'], $caller));
         $result = $gateway->run(new Catalog($caller, $config, $discovery), 'call', [
             'tool' => 'good_forecast', 'arguments' => new \stdClass(),

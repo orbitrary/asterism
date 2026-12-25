@@ -1,0 +1,13 @@
+{% extends 'account/public.html.twig' %}
+{% block title %}{{ 'mail.subject'|trans }} · Asterism{% endblock %}
+{% block content %}
+<main class="auth">
+    <h1>{{ 'mail.subject'|trans }}</h1>
+    <p>{{ 'mail.ignore'|trans }}</p>
+    <form method="post" action="/verify">
+        <input type="hidden" name="token" value="{{ token }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary">{{ 'mail.action'|trans }}</button>
+    </form>
+</main>
+{% endblock %}

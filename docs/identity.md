@@ -1,6 +1,7 @@
 # External login
 
-Choose one login provider under `settings.oauth.provider`. Local bearer keys
+Choose one login provider in [Administration](administration.md#accounts-and-identity-providers)
+or select the installed profile and set `settings.oauth.provider`. Local bearer keys
 continue to work independently. Configure the [vault](storage.md) first.
 Set the [public HTTPS origin](configuration.md#public-origin) in `DEFAULT_URI`
 or use `settings.public_url` as shown below. An HTTPS origin in `DEFAULT_URI`
@@ -9,9 +10,20 @@ Set secrets in the server environment and use whole `%env(NAME)%` references.
 
 For OpenID Connect (OIDC) or OAuth, register Asterism as a confidential web
 client with the identity provider. For the example below, register exactly
-`https://gateway.example.org/oauth/callback`. Enable authorization code with
+`https://gateway.example.org/login/callback`. Enable authorization code with
 [PKCE S256](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.1).
 Asterism uses a separate client registration for each downstream application.
+
+Browser login requires a single email address. Only verified addresses may
+create or update an external account. For OIDC and OAuth return `email`
+and the boolean `email_verified` in UserInfo. For LDAP configure the mail
+and verification attributes in Settings. Without a trusted verification
+signal, configure the [email flow](administration.md#verify-email-addresses).
+The first verified match links the provider and immutable subject. A linked
+address can only change through that identity. New accounts need an admin
+to activate them. Provider group membership alone cannot activate a user.
+Local sign-in and API keys use the admin-assigned groups. A fresh external
+profile can add groups for that login.
 
 ## OpenID Connect
 
@@ -48,11 +60,13 @@ issuer and audience. The client must be the sole audience. A supplied `azp`
 must equal the client ID. Asterism verifies `at_hash` when present. It uses
 `client_secret_basic` by default and supports advertised `client_secret_post`.
 
-The default scopes are `openid` and `profile`. Asterism always requests `openid`.
+The default scopes are `openid`, `email` and `profile`. Asterism requests `openid` and `email`.
 Configure the provider to return your selected fields from its JSON UserInfo
 endpoint. Choose scopes the provider supports. The [UserInfo subject](https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse)
-must match the ID token's `sub`. Profile fields supplied only in the ID token
-are ignored so that Asterism can reread them during the session.
+must match the ID token's `sub`. Mutable fields, including the email address,
+come from UserInfo so Asterism can reread them during the session. If
+UserInfo omits `email_verified`, a verified ID token can supply that proof
+for the exact same address. An explicit `false` in UserInfo wins.
 
 ## OAuth without OpenID Connect
 

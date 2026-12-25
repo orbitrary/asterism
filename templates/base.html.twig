@@ -6,13 +6,14 @@
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#fffefa" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0a1426" media="(prefers-color-scheme: dark)">
-    <title>Asterism</title>
+    <title>{% block title %}Asterism{% endblock %}</title>
     <link rel="icon" href="/assets/mark.png" type="image/png">
     <link rel="icon" href="/assets/mark-dark.png" type="image/png" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" sizes="any">
     <link rel="stylesheet" href="/assets/style.css">
+    {% block head %}{% endblock %}
 </head>
-<body class="page">
+<body class="{% block layout %}page{% endblock %}">
     <header>
         <picture>
             <source media="screen and (prefers-color-scheme: dark)" srcset="/assets/asterism-dark.svg">
@@ -21,10 +22,12 @@
         {% block navigation %}{% endblock %}
     </header>
     {% block content %}{% endblock %}
+    {% block illustration %}
     <picture class="landscape">
         <source media="(prefers-color-scheme: dark)" srcset="/assets/landscape-dark.webp">
         <img src="/assets/landscape.webp" width="1110" height="1356" alt="">
     </picture>
+    {% endblock %}
     <footer>
         <picture>
             <source media="screen and (prefers-color-scheme: dark)" srcset="/assets/orbitrary-dark.svg">

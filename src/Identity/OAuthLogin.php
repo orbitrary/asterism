@@ -72,7 +72,7 @@ final readonly class OAuthLogin
         if ('bearer' !== strtolower($values['token_type'] ?? '')) {
             throw new IdentityFailure();
         }
-        $subject = 'oidc' === $config['type'] ? $this->openId->subject(
+        $identity = 'oidc' === $config['type'] ? $this->openId->identity(
             $config,
             $endpoints['jwks_uri'],
             $values['id_token'] ?? '',
@@ -80,7 +80,14 @@ final readonly class OAuthLogin
             $token->getToken(),
         ) : null;
 
-        return $this->profile($config, $endpoints, $token->getToken(), $token->getExpires(), $subject);
+        return $this->profile(
+            $config,
+            $endpoints,
+            $token->getToken(),
+            $token->getExpires(),
+            $identity['subject'] ?? null,
+            $identity['verifiedEmail'] ?? null,
+        );
     }
 
     /**
@@ -111,6 +118,7 @@ final readonly class OAuthLogin
         #[\SensitiveParameter] string $token,
         ?int $expires,
         ?string $subject,
+        ?string $verifiedEmail = null,
     ): Principal {
         if (
             ($expires ?? PHP_INT_MAX) <= time() || strlen($token) > 16384
@@ -121,6 +129,13 @@ final readonly class OAuthLogin
         $fields = $this->http->read($endpoints['userinfo_endpoint'], $token);
         if ('oidc' === $config['type'] && ($fields['sub'] ?? null) !== $subject) {
             throw new IdentityFailure();
+        }
+
+        if (
+            null !== $verifiedEmail && !array_key_exists('email_verified', $fields)
+            && ($fields['email'] ?? null) === $verifiedEmail
+        ) {
+            $fields['email_verified'] = true;
         }
 
         return Profile::principal($config, $fields, $token, $expires);

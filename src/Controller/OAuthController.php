@@ -66,7 +66,7 @@ final readonly class OAuthController
         }
         $config = $this->config->load();
         $security = $config->security;
-        if (!$security->provider || !$request->isSecure() || $security->origin !== $request->getSchemeAndHttpHost()) {
+        if (!$security->enabled() || !$request->isSecure() || $security->origin !== $request->getSchemeAndHttpHost()) {
             return new JsonResponse(['error' => 'not_found'], 404);
         }
         if ($request->isMethod('POST') && $request->headers->has('Authorization')) {

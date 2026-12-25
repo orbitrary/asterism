@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Access\Sessions;
+use App\Account\BrowserSession;
 use App\Catalog\Catalog;
 use App\Configuration\ConfigLoader;
 use App\Configuration\GatewayConfig;
@@ -31,6 +32,7 @@ final readonly class CredentialController
         private HtmlPage $page,
         private ConfigLoader $config,
         private Sessions $sessions,
+        private BrowserSession $browser,
         private Discovery $discovery,
         private PersonalTokens $tokens,
         #[Target('gateway')] private RateLimiterFactoryInterface $limiter,
@@ -136,8 +138,11 @@ final readonly class CredentialController
             }
         }
         $this->checkOrigin($request, $config->security->origin, $form['csrf'] ?? '');
-        $caller = '' === ($form['key'] ?? '') ? $this->sessions->browser($request, $config)
-            : $config->authenticate('Bearer ' . $form['key']);
+        $caller = '' !== ($form['key'] ?? '')
+            ? $config->authenticate('Bearer ' . $form['key'])
+            : ($config->security->accounts
+                ? $this->browser->current($request, $config)?->principal()
+                : $this->sessions->browser($request, $config));
         if (!$caller) {
             throw new ToolFailure('unauthorized', 401);
         }

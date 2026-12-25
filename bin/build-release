@@ -60,17 +60,28 @@ test -z "$(find . -type l -print -quit)"
 test -f vendor/opis/json-schema/NOTICE
 test -f vendor/opis/string/NOTICE
 
-# Test an extraction in a different directory to catch missing files and build-time paths.
+# macOS can add AppleDouble files and host metadata even to a clean Git export.
 cd "$work"
-tar -czf "$name.tar.gz" "$name"
+if [[ $OSTYPE == darwin* && $(tar --version) == bsdtar* ]]; then
+    tar --no-mac-metadata --no-xattrs -czf "$name.tar.gz" "$name"
+else
+    tar -czf "$name.tar.gz" "$name"
+fi
+
+# Test an extraction in a different directory to catch missing files and build-time paths.
 mkdir check
 tar -xzf "$name.tar.gz" -C check
 cd "check/$name"
-APP_SECRET=$(php -r 'echo bin2hex(random_bytes(32));')
-ASTERISM_VAULT_KEYS=$(php -r 'echo base64_encode(random_bytes(32));')
-export APP_SECRET ASTERISM_VAULT_KEYS
-php bin/console asterism:validate
-php bin/console asterism:doctor
+# Do not open the builder's database or inherit its keys and provider settings.
+env -i PATH="$PATH" APP_ENV=prod APP_DEBUG=0 php bin/console asterism:validate
+env -i PATH="$PATH" APP_ENV=prod APP_DEBUG=0 php bin/console asterism:doctor
+php -r '
+    foreach (["var/private/APP_SECRET", "var/private/ASTERISM_VAULT_KEYS", "var/storage/asterism.sqlite"] as $path) {
+        if (!is_file($path) || !filesize($path) || (fileperms($path) & 0077)) {
+            throw new RuntimeException("First boot did not create private installation data.");
+        }
+    }
+'
 cd "$work"
 ln "$name.tar.gz" "../$name.tar.gz"
 printf 'Built var/dist/%s.tar.gz\n' "$name"

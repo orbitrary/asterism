@@ -63,7 +63,7 @@ final class ConfigInventoryTest extends TestCase
         );
     }
 
-    /** Hidden services can be inventoried without granting permission or updating a shared catalog. */
+    /** The inventory reads a manually published listing without granting execution rights. */
     public function testHiddenInventory(): void
     {
         $options = new DiscoveryOptions(0, false, ['create_issue' => new Policy(), 'gone' => new Policy()]);
@@ -88,12 +88,16 @@ final class ConfigInventoryTest extends TestCase
         $this->upstreams->onRequest = static function (array $options): void {
             self::assertContains('Authorization: Bearer private-token', $options['headers']);
         };
+        $resolved = $this->resolver->resolve($service, $this->caller, $config->security);
+        $this->discovery->operations($resolved, $this->caller, refresh: true);
+        $requests = $this->upstreams->requests;
         $inventory = ConfigInventory::page($config, $catalog, $this->discovery, ['service' => 'git']);
         self::assertSame(['create_issue', 'list_issues', 'gone'], array_column($inventory['items'], 'name'));
         self::assertSame(['hidden', 'unselected', 'missing'], array_column($inventory['items'], 'access'));
         self::assertStringNotContainsString('private-token', serialize($inventory));
         self::assertArrayNotHasKey('inputSchema', $inventory['items'][0]);
-        self::assertFalse($this->cache->hasItem((new CatalogSlot($service, $this->caller))->key));
+        self::assertSame($requests, $this->upstreams->requests);
+        self::assertTrue($this->cache->hasItem((new CatalogSlot($service, $this->caller))->key));
         $this->expectException(ToolFailure::class);
         $this->expectExceptionMessage('unknown_tool');
         $catalog->lookup('gh_create_issue');
@@ -139,6 +143,7 @@ final class ConfigInventoryTest extends TestCase
         );
         $config = new GatewayConfig([], ['search' => $service], Decision::Permit, []);
         $catalog = new Catalog($this->caller, $config, $this->discovery);
+        $this->discovery->operations($service, $this->caller, refresh: true);
         $items = ConfigInventory::page($config, $catalog, $this->discovery, [
             'service' => 'search', 'detail' => 'full',
         ])['items'];

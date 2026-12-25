@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ 'account.login'|trans }} · Asterism{% endblock %}
+{% block head %}<link rel="stylesheet" href="/assets/portal.css">{% endblock %}
+{% block navigation %}
+    <nav aria-label="{{ 'site.navigation'|trans }}">
+        <a href="/">{{ 'account.status'|trans }}</a>
+        {% include 'account/language.html.twig' %}
+    </nav>
+{% endblock %}

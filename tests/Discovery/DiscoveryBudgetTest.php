@@ -41,7 +41,7 @@ final class DiscoveryBudgetTest extends TestCase
               responses: {'200': {description: OK}}
         YAML;
 
-    /** A later warm or local catalog is still usable after the remote budget runs out. */
+    /** Search reads only published listings, without consuming the caller’s network budget. */
     public function testColdSearch(): void
     {
         $clock = new MockClock();
@@ -55,16 +55,20 @@ final class DiscoveryBudgetTest extends TestCase
         });
         $discovery = $this->discovery($http, $clock);
         $config = $this->config('one', 'two', 'next', 'warm', 'file');
-        $discovery->operations($config->connections['warm'], $caller);
+        $discovery->operations($config->connections['warm'], $caller, refresh: true);
+        $discovery->operations($config->connections['file'], $caller, refresh: true);
         $limits = [];
         $outer = new Deadline($clock, 'assistant_timeout');
         $catalog = new Catalog($caller, $config, $discovery);
         $entries = iterator_to_array($catalog->entries(deadline: $outer));
-        self::assertSame([1.0, 0.25], $limits);
-        self::assertSame(['one_list', 'warm_list', 'file_list'], array_keys($entries));
-        self::assertSame(['two' => 'discovery_timeout', 'next' => 'discovery_timeout'], $catalog->failures());
+        self::assertSame([], $limits);
+        self::assertSame(['warm_list', 'file_list'], array_keys($entries));
+        self::assertSame(
+            array_fill_keys(['one', 'two', 'next'], 'discovery_required'),
+            $catalog->failures()
+        );
         self::assertSame([], $discovery->previous($config->connections['two'], $caller));
-        $clock->sleep(28);
+        $clock->sleep(29);
         self::assertSame(1.0, $outer->remaining());
     }
 
@@ -76,8 +80,13 @@ final class DiscoveryBudgetTest extends TestCase
         $clock->sleep(29.75);
         $response = new MockResponse(self::SPEC);
         $discovery = $this->discovery(new MockHttpClient($response), $clock);
-        $catalog = new Catalog(new Principal('alex', 'alex', []), $this->config('one'), $discovery);
-        self::assertCount(1, iterator_to_array($catalog->entries(deadline: $outer)));
+        $tools = $discovery->operations(
+            $this->config('one')->connections['one'],
+            new Principal('alex', 'alex', []),
+            refresh: true,
+            deadline: $outer,
+        );
+        self::assertCount(1, $tools);
         self::assertSame(0.25, $response->getRequestOptions()['max_duration']);
     }
 
@@ -88,30 +97,35 @@ final class DiscoveryBudgetTest extends TestCase
         $outer = new Deadline($clock);
         $clock->sleep(29.9995);
         $http = new MockHttpClient(new MockResponse(self::SPEC));
-        $catalog = new Catalog(
-            new Principal('alex', 'alex', []),
-            $this->config('one'),
-            $this->discovery($http, $clock),
-        );
-        self::assertSame([], iterator_to_array($catalog->entries(deadline: $outer)));
-        self::assertSame(['one' => 'discovery_timeout'], $catalog->failures());
+        try {
+            $this->discovery($http, $clock)->operations(
+                $this->config('one')->connections['one'],
+                new Principal('alex', 'alex', []),
+                refresh: true,
+                deadline: new Deadline(error: 'discovery_timeout', parent: $outer),
+            );
+            self::fail('Discovery exceeded the parent deadline.');
+        } catch (ToolFailure $error) {
+            self::assertSame('discovery_timeout', $error->getMessage());
+        }
         self::assertSame(0, $http->getRequestsCount());
     }
 
-    /** Both public catalog projections use the operator's limit without a supplied deadline. */
+    /** Both public catalog projections stay offline for unpublished services. */
     #[TestWith([false])]
     #[TestWith([true])]
     public function testBothProjections(bool $spec): void
     {
         $response = new MockResponse(self::SPEC);
-        $discovery = $this->discovery(new MockHttpClient($response), new MockClock());
+        $http = new MockHttpClient($response);
+        $discovery = $this->discovery($http, new MockClock());
         $catalog = new Catalog(new Principal('alex', 'alex', []), $this->config('one'), $discovery);
         if ($spec) {
-            self::assertObjectHasProperty('/api/tools/one_list', OpenApi::document($catalog)['paths']);
+            self::assertObjectNotHasProperty('/api/tools/one_list', OpenApi::document($catalog)['paths']);
         } else {
-            self::assertSame(1, $catalog->page(['search' => 'list'])['total']);
+            self::assertSame(0, $catalog->page(['search' => 'list'])['total']);
         }
-        self::assertLessThanOrEqual(1, $response->getRequestOptions()['max_duration']);
+        self::assertSame(0, $http->getRequestsCount());
     }
 
     /** Initialization and each page must share the same shrinking time limit. */

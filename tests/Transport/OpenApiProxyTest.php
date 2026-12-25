@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use cebe\openapi\Reader;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -37,6 +38,7 @@ final class OpenApiProxyTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         $this->http = new MockHttpClient();
         self::getContainer()->set('asterism.upstream_client', $this->http);
+        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
     }
 
     protected function tearDown(): void
@@ -115,18 +117,21 @@ final class OpenApiProxyTest extends WebTestCase
     {
         $path = $this->root . '/asterism/issues.yaml';
         file_put_contents($path, str_replace('enum: [open, closed]', 'format: date', file_get_contents($path)));
+        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
         $this->client->jsonRequest('POST', '/api/tools/tr_list_issues', ['project' => 'a', 'state' => 'tomorrow']);
         self::assertResponseStatusCodeSame(400);
         self::assertSame(0, $this->http->getRequestsCount());
     }
 
-    /** A local document revision takes effect immediately, even with manual refresh. */
+    /** A changed local document invalidates the listing until the next manual refresh. */
     public function testSpecificationReload(): void
     {
         file_put_contents($this->root . '/gateway.yaml', "    discovery: {interval: 0}\n", FILE_APPEND);
         self::assertSame(2, $this->mcp('list', ['service' => 'tracker'])['total']);
         $file = $this->root . '/asterism/issues.yaml';
         file_put_contents($file, str_replace('list_issues', 'list_projects', file_get_contents($file)));
+        self::assertSame('discovery_required', $this->mcp('help', ['tool' => 'tr_list_issues'])['error']);
+        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
         self::assertSame('unknown_tool', $this->mcp('help', ['tool' => 'tr_list_issues'])['error']);
         self::assertSame('tr_list_projects', $this->mcp('help', ['tool' => 'tr_list_projects'])['name']);
         file_put_contents($file, 'invalid: document');
@@ -149,6 +154,7 @@ final class OpenApiProxyTest extends WebTestCase
             $this->http->setResponseFactory($this->response(...));
             self::assertSame('tracker', $this->mcp('list', [])['items'][0]['id']);
             self::assertSame(0, $this->http->getRequestsCount());
+            ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
             $schema = $this->mcp('help', ['tool' => 'tr_list_issues'])['inputSchema'];
             self::assertSame(['open', 'closed'], $schema['properties']['state']['enum']);
             $this->client->jsonRequest('POST', '/api/tools/tr_list_issues', ['project' => 'abc', 'state' => 'other']);

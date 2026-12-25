@@ -1,0 +1,7 @@
+{% if pages > 1 %}
+    <nav class="pages" aria-label="{{ 'admin.pages'|trans }}">
+        {% for n in 1..pages %}{% if n == 1 or n == pages or (n-page)|abs <= 2 %}
+            <a {% if n == page %}aria-current="page"{% endif %} href="?{{ {page:n,connection:connection,search:search,user:viewer|default(null)}|url_encode }}">{{ n }}</a>
+        {% endif %}{% endfor %}
+    </nav>
+{% endif %}

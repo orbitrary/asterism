@@ -77,6 +77,7 @@ final readonly class LdapLogin
     ): Principal {
         $config += ['subject' => 'entryUUID', 'username' => 'uid', 'groups' => 'memberOf'];
         $names = [$config['subject'], $config['username'], $config['groups'], ...($config['credentials'] ?? [])];
+        $names = [...$names, ...self::mailFields($config)];
         foreach ($names as $name) {
             if (!preg_match('/\A[a-zA-Z][a-zA-Z0-9-]*\z/', $name)) {
                 throw new IdentityFailure();
@@ -121,6 +122,15 @@ final readonly class LdapLogin
     }
 
     /**
+     * @param Provider $config
+     * @return list<string> Request only explicitly selected verification attributes.
+     */
+    private static function mailFields(array $config): array
+    {
+        return array_values(array_filter([$config['mail'] ?? '', $config['verified'] ?? '']));
+    }
+
+    /**
      * LDAP can return many values per attribute. Only group membership may be a list.
      *
      * @param Provider $config
@@ -128,7 +138,8 @@ final readonly class LdapLogin
     private function profile(#[\SensitiveParameter] array $config, Entry $entry): Principal
     {
         $fields = [$config['groups'] => $entry->getAttribute($config['groups'], false) ?? []];
-        foreach ([$config['subject'], $config['username'], ...($config['credentials'] ?? [])] as $name) {
+        $names = [$config['subject'], $config['username'], ...($config['credentials'] ?? [])];
+        foreach ([...$names, ...self::mailFields($config)] as $name) {
             $values = $entry->getAttribute($name, false);
             if (null === $values && $name !== $config['subject'] && $name !== $config['username']) {
                 continue;

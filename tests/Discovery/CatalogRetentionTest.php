@@ -49,14 +49,14 @@ final class CatalogRetentionTest extends TestCase
         $other = new Principal('alex', 'alex', [], 'another-issuer');
         $original = $this->service(0, $minutes, $shared);
         $second = $this->service(0, $minutes, $shared, 'two');
-        $this->discovery->operations($original, $other);
-        $this->discovery->operations($second, $this->alex);
-        $this->discovery->operations($original, $this->alex);
+        $this->discovery->operations($original, $other, refresh: true);
+        $this->discovery->operations($second, $this->alex, refresh: true);
+        $this->discovery->operations($original, $this->alex, refresh: true);
         $expected = $shared ? 2 : 3;
         for ($version = 1; $version <= 12; ++$version) {
             $new = $this->service($version, $minutes, $shared);
             self::assertSame([], $this->discovery->previous($new, $this->alex));
-            self::assertCount(2, $this->discovery->operations($new, $this->alex));
+            self::assertCount(2, $this->discovery->operations($new, $this->alex, refresh: true));
         }
         self::assertCount($expected, array_filter($this->cache->getValues()));
         self::assertSame([], $this->discovery->previous($original, $this->alex));
@@ -72,10 +72,10 @@ final class CatalogRetentionTest extends TestCase
     {
         $service = $this->service(0);
         $editor = new Principal('alex', 'alex', ['editors']);
-        $this->discovery->operations($service, $this->alex);
+        $this->discovery->operations($service, $this->alex, refresh: true);
         self::assertSame([], $this->discovery->previous($service, $editor));
         $this->fixtures->largeCatalog = true;
-        self::assertCount(1001, $this->discovery->operations($service, $editor));
+        self::assertCount(1001, $this->discovery->operations($service, $editor, refresh: true));
         self::assertSame([], $this->discovery->previous($service, $this->alex));
         $this->clock->sleep(90 * 86400);
         $requests = $this->fixtures->requests;
@@ -87,12 +87,12 @@ final class CatalogRetentionTest extends TestCase
     /** Neither a preview nor a failed replacement can erase or reuse another context's snapshot. */
     public function testRefusedReplacement(): void
     {
-        $this->discovery->operations($this->service(0), $this->alex);
+        $this->discovery->operations($this->service(0), $this->alex, refresh: true);
         $original = $this->cache->getValues();
         $this->discovery->candidates($this->service(1), $this->alex);
         self::assertSame($original, $this->cache->getValues());
         try {
-            $this->discovery(true)->operations($this->service(1), $this->alex);
+            $this->discovery(true)->operations($this->service(1), $this->alex, refresh: true);
             self::fail('The previous identity was used after refusal.');
         } catch (ToolFailure $error) {
             self::assertTrue($error->accessDenied);
@@ -105,7 +105,7 @@ final class CatalogRetentionTest extends TestCase
     public function testAmbiguousReplacement(): void
     {
         $service = $this->service(0);
-        $this->discovery->operations($service, $this->alex);
+        $this->discovery->operations($service, $this->alex, refresh: true);
         $this->fixtures->largeCatalog = true;
         $rules = new DiscoveryOptions(0, false, ['item_*' => new Policy(), 'item_1' => new Policy(held: true)]);
         $candidate = new Connection(
@@ -131,20 +131,20 @@ final class CatalogRetentionTest extends TestCase
     public function testWithdrawnListing(): void
     {
         $service = $this->service(0, 1);
-        $this->discovery->operations($service, $this->alex);
+        $this->discovery->operations($service, $this->alex, refresh: true);
         $this->clock->sleep(61);
         $this->fixtures->onRequest = function (): void {
             $this->cache->clear();
         };
         $this->fixtures->failSecondPage = true;
         $this->expectException(ToolFailure::class);
-        $this->discovery->operations($service, $this->alex);
+        $this->discovery->operations($service, $this->alex, refresh: true);
     }
 
     /** Concurrent publication of an older version cannot overwrite a successful rotation. */
     public function testConcurrentRefresh(): void
     {
-        $this->discovery->operations($this->service(0), $this->alex);
+        $this->discovery->operations($this->service(0), $this->alex, refresh: true);
         $this->fixtures->onRequest = function (): void {
             $this->fixtures->onRequest = null;
             try {
@@ -154,7 +154,7 @@ final class CatalogRetentionTest extends TestCase
                 self::assertSame('discovery_in_progress', $error->getMessage());
             }
         };
-        $this->discovery->operations($this->service(1), $this->alex);
+        $this->discovery->operations($this->service(1), $this->alex, refresh: true);
         self::assertSame([], $this->discovery->previous($this->service(0), $this->alex));
         self::assertCount(2, $this->discovery->previous($this->service(1), $this->alex));
     }

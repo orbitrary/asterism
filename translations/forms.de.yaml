@@ -10,6 +10,7 @@ consent:
     request: 'möchte auf dein Konto zugreifen.'
     permission: 'Mit der Berechtigung „%scope%“ kann diese Anwendung dein Profil lesen, deine persönlichen Verbindungen verwalten und deine Tools ausführen. Dazu gehören auch Tools, die Daten ändern.'
     destination: 'Prüfe, wohin Asterism den Autorisierungscode sendet. Fahre nur fort, wenn du dieser Anwendung vertraust.'
+    connect: 'Client verbinden'
     allow: 'Zulassen und anmelden'
     deny: 'Abbrechen'
     username: 'Benutzername im Verzeichnisdienst'

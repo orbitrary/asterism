@@ -10,6 +10,7 @@ use App\Configuration\GatewayConfig;
 use App\Configuration\InvalidConfiguration;
 use App\Discovery\OpenApi\Importer;
 use App\Gateway\ToolFailure;
+use App\Storage\StorageFailure;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -27,6 +28,10 @@ final readonly class ValidateCommand
     {
         try {
             $config = $this->validate($io);
+        } catch (StorageFailure | \PDOException) {
+            $io->error('Cannot read storage. Check the database driver, DSN, permissions and vault keys.');
+
+            return Command::FAILURE;
         } catch (InvalidConfiguration $error) {
             $io->error($error->getMessage());
 

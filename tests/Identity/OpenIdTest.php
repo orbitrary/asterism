@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
  * Real signed ID tokens with an ephemeral test key and a fully local provider.
  *
  * @phpstan-type MetadataOverrides array<string, string|list<string>>
- * @phpstan-type ClaimOverrides array<string, string|list<string>|int|null>
+ * @phpstan-type ClaimOverrides array<string, string|list<string>|bool|int|null>
  */
 final class OpenIdTest extends TestCase
 {
@@ -105,6 +105,22 @@ final class OpenIdTest extends TestCase
         self::assertSame([], $fresh->claims);
     }
 
+    /** @param array<string,mixed> $userInfo */
+    #[\PHPUnit\Framework\Attributes\TestWith([['email' => 'user@example.org'], true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([['email' => 'other@example.org'], false])]
+    #[\PHPUnit\Framework\Attributes\TestWith([['email' => 'user@example.org', 'email_verified' => false], false])]
+    public function testVerificationFromASignedTokenIsBoundToOneAddress(array $userInfo, bool $verified): void
+    {
+        $this->responses->append(self::json(self::METADATA));
+        $begin = $this->providers->begin(self::CONFIG, self::CALLBACK, 'state');
+        $this->exchange($begin['context']['nonce'], [
+            'email' => 'user@example.org', 'email_verified' => true,
+        ], userInfo: $userInfo);
+        $identity = $this->providers->finish(self::CONFIG, self::CALLBACK, 'code', $begin['context']);
+        self::assertSame($userInfo['email'], $identity->email);
+        self::assertSame($verified, $identity->verified);
+    }
+
     /**
      * No authorization redirect is possible with invalid or untrusted provider metadata.
      *
@@ -165,9 +181,14 @@ final class OpenIdTest extends TestCase
      * Queue the callback's discovery, code exchange, key lookup and identity read.
      *
      * @param ClaimOverrides $override
+     * @param array<string,mixed> $userInfo
      */
-    private function exchange(string $nonce, array $override = [], bool $differentSigner = false): void
-    {
+    private function exchange(
+        string $nonce,
+        array $override = [],
+        bool $differentSigner = false,
+        array $userInfo = [],
+    ): void {
         $claims = $override + [
             'sub' => 'same-user', 'iss' => self::ISSUER, 'aud' => ['gateway'], 'azp' => 'gateway',
             'iat' => time() - 1, 'exp' => time() + 300, 'nonce' => $nonce, 'groups' => ['old-group'],
@@ -183,7 +204,7 @@ final class OpenIdTest extends TestCase
                 'expires_in' => 300,
             ]),
             self::json(self::$keys),
-            self::json([
+            self::json($userInfo + [
                 'sub' => 'same-user',
                 'preferred_username' => 'test',
                 'groups' => ['editor'],

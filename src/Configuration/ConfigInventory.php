@@ -176,13 +176,14 @@ final class ConfigInventory
         return ['inputSchema' => $alias ? $binding->schema : $schema, 'expose' => $binding->expose];
     }
 
-    /** @return array{policy: string, permit: list<string>, deny: list<string>, state?: string} */
+    /** @return array{policy: string, permit: list<string>, deny: list<string>, state?: string, access?: string} */
     private static function rules(Policy $policy): array
     {
         return [
             'policy' => $policy->fallback->value ?? 'inherit',
             'permit' => $policy->permit,
             'deny' => $policy->deny,
-        ] + ($policy->state() ? ['state' => $policy->state()] : []);
+        ] + ($policy->state() ? ['state' => $policy->state()] : [])
+            + ($policy->access ? ['access' => $policy->access->value] : []);
     }
 }

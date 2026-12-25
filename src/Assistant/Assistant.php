@@ -35,7 +35,7 @@ final readonly class Assistant
         A partial catalog cannot establish that a tool does not exist.
         PROMPT;
 
-    public function __construct(private ModelClient $client)
+    public function __construct(private ModelClient $client, private ?\App\Logging\EventLog $events = null)
     {
     }
 
@@ -60,7 +60,10 @@ final readonly class Assistant
         $policy->check(json_encode([$data, $question], self::JSON));
         $content = $this->client->complete($settings, self::request($settings, $data, $question), $deadline);
 
-        return Recommendations::validate($content, $data['tools'], $data['partial'], $policy);
+        $advice = Recommendations::validate($content, $data['tools'], $data['partial'], $policy);
+        $this->events?->advice($settings->model, $question, $advice['answer']);
+
+        return $advice;
     }
 
     /**

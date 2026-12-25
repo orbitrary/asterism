@@ -2,6 +2,37 @@
 
 ## [Unreleased]
 
+### v0.2.0
+
+#### Before upgrading
+
+- Back up the installation. Put the original `ASTERISM_VAULT_KEYS` and `var/data/` in place **before the first web request or console command**. Asterism imports the encrypted records once and keeps the original files for rollback. See the [upgrade guide](docs/administration.md#upgrade-from-a-file-based-installation).
+- Enable PDO and the driver for your database in both PHP runtimes. SQLite is the default. Set `ASTERISM_DATABASE_DSN` before first boot to use PostgreSQL or MySQL.
+- Run discovery again for MCP and OpenAPI connections in Administration or with the [admin CLI](docs/administration.md#admin-api-and-command-line). The new catalog does not reuse the previous discovery cache.
+
+#### Added
+
+- English and German administration pages, an admin API and the `asterism:admin` command for managing accounts, settings, connections, tools and workflows.
+- Automatic generation of missing application and vault keys. The first administrator signs in with an email address and `APP_SECRET`, sets a password and can reuse the secret for recovery.
+- Inactive, user and admin roles and group assignments. Self-registration is off by default. New accounts require admin activation. When a mailer is configured, local registrations also require email confirmation.
+- Verified email matching for OIDC and LDAP. Asterism can confirm an address by email when the provider supplies no verification. Administrators can configure SMTP and customize the email templates.
+- Account pages to manage passwords, unlinked email addresses and API keys, revoke OAuth clients, restrict access to connections and tools, and withdraw remembered decisions.
+- OpenAPI imports from a URL or an uploaded YAML or JSON file. Administrators can filter tools by connection and edit permissions directly in the list.
+- Editors for custom HTTP tools and workflows with input fields, step mappings and advanced definitions.
+- Automatic YAML or JSON export and [manual or periodic import](docs/administration.md#exchange-files-and-semaphore) with validation, conflict detection and rollback on failure.
+- Model settings and a log viewer for account, administration, gateway and `ask` events. Optional debug logging stores encrypted questions and answers for up to 24 hours.
+
+#### Changed
+
+- Discovery runs only on an explicit request through administration, the admin API or the CLI. Browsing and calling tools use the saved catalog.
+- Asterism reads connections and workflows from the installed YAML profile until the first definition edit or import. The database then becomes the source for those definitions. The original files remain unchanged.
+- Environment overrides lock the corresponding settings in the browser, API and CLI.
+- Connecting an OAuth client and approving tool calls require a signed-in managed account. Existing static API users remain separate.
+
+#### Fixed
+
+- Release archives built with macOS tar no longer include AppleDouble files or extended file attributes from the build host.
+
 ### v0.1.2
 
 #### Added

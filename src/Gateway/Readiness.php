@@ -7,6 +7,7 @@ namespace App\Gateway;
 use App\Configuration\ConfigLoader;
 use App\Configuration\GatewayConfig;
 use App\Configuration\InvalidConfiguration;
+use App\Storage\StorageFailure;
 
 /** Share one local check between the public page and the readiness probe. */
 final readonly class Readiness
@@ -20,7 +21,7 @@ final readonly class Readiness
     {
         try {
             return $this->config->load();
-        } catch (InvalidConfiguration) {
+        } catch (InvalidConfiguration | StorageFailure) {
             return null;
         }
     }

@@ -4,7 +4,9 @@ Asterism is an MCP gateway published by Orbitrary.
 This document defines the target behavior. The [implementation plan](implementation-plan.md)
 tracks delivery. See the [configuration guide](configuration.md) for what works today.
 The initial deployment is one Symfony application on one web server.
-It needs writable local storage, with no database, worker, cron job or admin console.
+It uses SQLite by default, with PostgreSQL and MySQL available via PDO.
+The [administration guide](administration.md) describes the browser, CLI
+and API interfaces. A single host needs no mandatory worker or scheduler.
 
 ## Client contract
 
@@ -89,7 +91,6 @@ connections:
         - {type: personal}
     discovery:
       scope: personal
-      interval: 60
     tools:
       - file: asterism/git-tools.yaml
 
@@ -162,12 +163,26 @@ tool or connection for a chosen number of minutes. Recheck authorization
 and the current decision before execution. Consume one-time answers under
 the vault lock. A browser visit never executes an operation.
 
-Use a separate confirmation password issued on a trusted console. Store
-a verifier in the vault. The Symfony browser session holds the owner ID
-and proof of a successful check with a sliding idle deadline. Password
-rotation invalidates proof and stored answers. The agent receives the
-link, ID and instructions. Only the authenticated browser sees the call
-details stored in the pending request.
+Require the managed owner's password or single sign-on. The browser
+session holds the account ID and revision with a sliding idle deadline.
+Rotation invalidates proof and stored answers. The agent receives the link,
+ID and instructions. Only the authenticated owner sees the pending details.
+
+## Administration
+
+Generate a missing installation secret at boot. Reserve the first admin
+identity on its first secret login. Require an immediate password change
+after that login or a later secret recovery. Start all other accounts as
+inactive. Require proof of the current email before any automatic external
+link or update. Keep local email changes separate from external identity.
+
+Share one set of management actions between the admin pages, scoped bearer
+API and CLI. Environment overrides lock individual fields. Persist validated
+connections, tools and workflows together. Reject stale or invalid edits
+before replacing a complete revision. Share YAML or JSON with deployment
+tools through an optional scoped directory. Keep personal claims and secrets
+out of that exchange. Log operational outcomes separately from optional
+short-lived encrypted assistant transcripts.
 
 ## Operator drafts
 
@@ -216,8 +231,9 @@ the alias rule on every call. Keep the upstream name for execution. A
 standalone alias does not publish the source operation. Reject alias chains,
 collisions and attempts to bypass an existing argument binding.
 
-An interval in minutes controls refresh. Zero disables periodic refresh after
-initial discovery. Operators can always request a manual refresh.
+Only explicit CLI and administrator actions run discovery. A configured
+legacy interval has no effect. File monitoring can apply validated definitions
+but cannot contact an upstream for discovery.
 
 Operators can review unselected names through `asterism:discover --candidates`
 when the service and its discovery rules allow inspection. Keep this review
@@ -229,20 +245,16 @@ effective authorization context, including credential version. Allow `shared`
 only for a common service identity with a user-independent catalog. Always
 apply caller policy after retrieval.
 
-- On expiry, one request takes a lock for that catalog and refreshes it.
-  Other requests may read the last valid snapshot within a bounded grace period.
-- On a cold miss, the lock holder fetches synchronously. Without a usable
-  snapshot, concurrent requests receive HTTP 503 with `Retry-After` or a
-  retryable MCP error. Reserve 429 for rate limits.
+- Serialize manual publication for each catalog. Until success, readers can
+  use a matching snapshot. A cold read reports `discovery_required`.
 - Check selector conflicts before publishing a complete snapshot atomically.
   Never reuse stale authorization or replay a failed mutation.
-- Apply one network deadline to each cross-service search, full OpenAPI
-  document and assistant catalog. Keep healthy, cached and local entries
-  available. Report timed-out services alongside other discovery failures.
+- Keep healthy listings and local entries available. Report missing services
+  alongside other discovery failures.
 
 Read configuration changes on the next request. Fingerprint normalized
 sections and their transitive file dependencies. Keep a single discovery
-snapshot per service and owner, including manual refresh services. Verify
+snapshot per service and owner. Verify
 the target, credential and authorization fingerprints on every read. Only
 replace the stored version after a successful refresh. Keep a consistent
 configuration snapshot for one request. Reject invalid changes in the
@@ -252,8 +264,7 @@ be validated.
 | Change | Recompute |
 | --- | --- |
 | Service endpoint or discovery identity | That service's catalog and dependent views |
-| Local specification contents | The affected service's catalog, even with periodic refresh disabled |
-| Discovery interval | Retention and refresh time for the matching listing, measured from the last import |
+| Local specification contents | Require manual discovery of the new specification |
 | Tool file or workflow mapping | Referencing definitions and derived contracts |
 | Group rule or local account | Affected access decisions and personalized views |
 | Help file or assistant context | Corresponding text or prompt only |
@@ -276,7 +287,7 @@ Bind opaque access tokens to the client, principal, scopes and gateway resource.
 Use maintained protocol libraries. Follow the [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 and [security guidance](https://modelcontextprotocol.io/specification/latest/basic/security_best_practices).
 
-Delegate login to an external OIDC provider such as Authentik. An OAuth-only
+Offer local sign-in and optional external OIDC such as Authentik. An OAuth-only
 provider requires a configured identity endpoint and stable subject mapping.
 LDAP over TLS is an alternative login source. Configured API keys provide
 direct bearer access. Namespace identities by issuer and subject or by local
@@ -304,8 +315,7 @@ both this code and independent proof of identity. Keep secrets out of
 chat, URLs, logs, traces and tool responses. Support replacement and deletion.
 The public status page at `/` shows the same local readiness check as
 `/readyz` and the time of the check. It requires no sign-in and exposes no
-service, configuration or identity details. Other browser pages are reserved
-for authentication, consent, confirmation and credential entry. Every browser page
+service, configuration or identity details. Browser management routes require a live account and the relevant role. Every browser page
 shows the project name and version in its footer. MCP and OpenAPI use the
 same version from `composer.json`.
 
@@ -358,8 +368,8 @@ describes the configuration and response format.
 
 ## Operations and storage
 
-Keep encrypted personal credentials under `var/data/`, scoped by principal
-and service. Keep encryption keys outside that directory. Use authenticated
+Keep encrypted personal credentials in the SQL vault, scoped by principal
+and service. Keep encryption keys outside the database. Use authenticated
 encryption, restrictive file permissions, locks and atomic writes. Persist
 OAuth registrations, grants and token verifiers separately from disposable
 cache data. Retain only required identifiers and expiry metadata. Protect
@@ -373,11 +383,10 @@ in a bounded per-user cache. Expose minimal liveness at `/healthz` and local
 readiness at `/readyz`. An unavailable upstream only degrades that service.
 
 Use `asterism:doctor` to check configuration, cache writes, lock exclusion
-and optional vault storage under the application account. Only probe remote
+and database-backed vault storage under the application account. Only probe remote
 services, providers or catalogs on explicit request. Provide a stable JSON
 report for automation. See the [operations guide](operations.md) for
 deployment and recovery steps.
 
-A future database backend may replace local persistence. Multiple instances
-also require shared cache, locks, key material and consistent configuration.
+Multiple instances would also require shared cache, locks, key material and consistent configuration.
 Keep these dependencies optional for single-server installations.

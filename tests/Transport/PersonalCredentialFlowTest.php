@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Storage\Vault;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -106,8 +107,10 @@ final class PersonalCredentialFlowTest extends WebTestCase
     {
         $this->assertMissing('first');
         $this->save('first');
+        ManualDiscovery::publish(self::getContainer(), 'api');
         $this->assertAccess('first');
         $this->save('second');
+        ManualDiscovery::publish(self::getContainer(), 'api');
         $this->assertAccess('second');
         self::assertSame('unknown_tool', $this->call('first')['error']);
         self::assertSame('unknown_tool', $this->direct('first', 404)['error']);

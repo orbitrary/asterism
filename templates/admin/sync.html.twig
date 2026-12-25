@@ -1,0 +1,23 @@
+{% extends 'admin/settings.html.twig' %}
+{% import 'admin/macros.html.twig' as controls %}
+{% block exchange %}
+<h2>{{ 'admin.exchange'|trans }}</h2>
+<p>{{ 'admin.exchangeHint'|trans }}</p>
+<div class="actions">
+    {% for action, label in {'sync.import':'import','sync.export':'export','definitions.adopt':'adopt'} %}
+        <form method="post" class="inline" data-confirm="{{ ('admin.' ~ label ~ 'Confirm')|trans }}">
+            {{ controls.form(csrf, action, revision) }}<button>{{ ('admin.' ~ label)|trans }}</button>
+        </form>
+    {% endfor %}
+</div>
+<details>
+    <summary>{{ 'admin.definition'|trans }}</summary>
+    <form method="post" class="fields">
+        {{ controls.form(csrf, 'definitions.replace', revision) }}
+        <label class="wide">{{ 'admin.definitionHint'|trans }}
+            <textarea name="definition" rows="24" spellcheck="false" required>{{ definition|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) }}</textarea>
+        </label>
+        <button class="primary">{{ 'ui.save'|trans }}</button>
+    </form>
+</details>
+{% endblock %}

@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -61,6 +62,7 @@ final class ConfigToolTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
         self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
     }
 
     /** Discard synthetic user and reviewed files. */

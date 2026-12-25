@@ -6,6 +6,8 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Gateway\ToolFailure;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Storage\Vault;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -137,28 +139,33 @@ final class RejectedCredentialTest extends WebTestCase
     public function testDiscovery(string $service): void
     {
         $this->refuseDiscovery();
-        $failure = $this->post('/api/list', ['service' => $service], 403);
-        self::assertSame('credentials_rejected', $failure['error']);
-        self::assertSame($service, $failure['service']);
-        self::assertSame('credential_start', $failure['action']);
+        try {
+            ManualDiscovery::publish(self::getContainer(), $service);
+            self::fail('The upstream denied discovery.');
+        } catch (ToolFailure $error) {
+            self::assertSame('credentials_rejected', $error->getMessage());
+            self::assertSame('credential_start', $error->payload()['action']);
+        }
+        $failure = $this->post('/api/list', ['service' => $service], 503);
+        self::assertSame('discovery_required', $failure['error']);
         self::assertSame(1, $this->requests);
     }
 
-    /** Failed discovery leaves healthy results intact and offers setup only for affected services. */
+    /** Cold listings leave healthy results intact without probing any upstream. */
     public function testPartialResults(): void
     {
         $this->refuseDiscovery();
         $page = $this->post('/api/list', ['search' => 'fetch']);
         self::assertContains('api_fetch', array_column($page['items'], 'name'));
-        self::assertSame('credentials_rejected', $page['unavailable']['remote']);
-        self::assertSame('credential_start', $page['credential_actions']['spec']['action']);
+        self::assertSame('discovery_required', $page['unavailable']['remote']);
+        self::assertSame('discovery_required', $page['unavailable']['spec']);
         $this->client->request('GET', self::ORIGIN . '/openapi.json', server: [
             'HTTP_AUTHORIZATION' => 'Bearer ' . $this->key,
         ]);
         self::assertResponseIsSuccessful();
         $doc = json_decode($this->client->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame($page['credential_actions'], $doc['x-credential-actions']);
-        self::assertSame(4, $this->requests);
+        self::assertSame($page['unavailable'], $doc['x-unavailable']);
+        self::assertSame(0, $this->requests);
     }
 
     /** Consecutive numeric service IDs must stay object keys across all three discovery responses. */
@@ -166,8 +173,8 @@ final class RejectedCredentialTest extends WebTestCase
     {
         $path = $this->directory . '/gateway.yaml';
         file_put_contents($path, str_replace(
-            ['id: spec,', 'id: remote,'],
-            ['id: "0",', 'id: "1",'],
+            ['id: spec,', 'id: remote,', "credentials: '%env(TEST_RECOVERY_LOGIN)%', ", ', {type: service}'],
+            ['id: "0",', 'id: "1",', '', ''],
             file_get_contents($path),
         ));
         $this->refuseDiscovery();

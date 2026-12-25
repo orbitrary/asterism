@@ -1,0 +1,71 @@
+{% extends 'portal.html.twig' %}
+{% import 'admin/macros.html.twig' as controls %}
+{% set workflow = section == 'workflows' %}
+{% block panel %}
+{% if editing %}
+    {% include 'admin/tool.html.twig' %}
+{% else %}
+    <div class="heading">
+        <div><h1>{{ ('nav.' ~ section)|trans }}</h1><p>{{ (workflow ? 'admin.workflowHint' : 'admin.toolsHint')|trans }}</p></div>
+        <a class="button primary" href="/admin/{{ section }}?edit={% if connection %}&amp;connection={{ connection|url_encode }}{% endif %}">＋ {{ (workflow ? 'admin.newWorkflow' : 'admin.newTool')|trans }}</a>
+    </div>
+    <form method="get" class="filters">
+        <div class="search">
+            {% include 'account/icon.html.twig' with {icon:'search'} only %}
+            <input type="search" name="search" value="{{ search }}" placeholder="{{ 'admin.search'|trans }}" aria-label="{{ 'ui.search'|trans }}">
+        </div>
+        <select name="connection" aria-label="{{ 'nav.connections'|trans }}">
+            <option value="">{{ 'admin.allConnections'|trans }}</option>
+            {% for item in definition.connections %}{% if not workflow or item.type == 'virtual' %}
+                <option value="{{ item.id }}" {% if item.id == connection %}selected{% endif %}>{{ item.name }}</option>
+            {% endif %}{% endfor %}
+            {% for prefix in definition.tools|map(t => t.prefix)|reduce((all, p) => p in all ? all : all|merge([p]), []) %}
+                <option value="root-{{ prefix }}" {% if connection == 'root-' ~ prefix %}selected{% endif %}>{{ 'admin.published'|trans }} ({{ prefix }})</option>
+            {% endfor %}
+        </select>
+        {% if personal and not workflow %}
+            <select name="user" aria-label="{{ 'admin.viewFor'|trans }}">
+                <option value="">{{ 'admin.ownListing'|trans }}</option>
+                {% for member in personal %}
+                    {% if member.id != user.id and member.role != 'inactive' and not member.pending %}
+                        <option value="{{ member.id }}" {% if viewer == member.id %}selected{% endif %}>{{ member.email }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        {% endif %}
+        <button>{{ 'ui.filter'|trans }}</button>
+    </form>
+    <table class="inventory">
+        <thead><tr><th>{{ 'admin.tool'|trans }}</th><th>{{ 'admin.connection'|trans }}</th><th>{{ 'ui.access'|trans }}</th><th>{{ 'ui.action'|trans }}</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+            <tr>
+                <td>
+                    {% if row.discovered %}<code>{{ row.qualified }}</code>
+                    {% else %}<a href="/admin/{{ row.workflow ? 'workflows' : 'tools' }}?edit={{ row.qualified|url_encode }}"><code>{{ row.qualified }}</code></a>{% endif %}
+                    <small>{{ row.description|slice(0,160) }}{% if row.description|length > 160 %}…{% endif %}</small>
+                </td>
+                <td>{{ row.connection is null ? ('admin.published'|trans ~ ' (' ~ row.prefix ~ ')') : row.service }}</td>
+                {% set unselected = row.issue|default(null) == 'unselected' %}
+                {% if row.issue|default(null) and not unselected %}
+                    <td colspan="2"><code>{{ row.issue }}</code></td>
+                {% else %}
+                    <td>
+                        <form id="permission-{{ loop.index }}" method="post">
+                            {{ controls.form(csrf, 'permissions.set', revision) }}
+                            {% if row.connection is not null %}<input type="hidden" name="connection" value="{{ row.connection }}">
+                            {% else %}<input type="hidden" name="prefix" value="{{ row.prefix }}">{% endif %}
+                            <input type="hidden" name="name" value="{{ row.name }}">
+                            {% if unselected %}<input type="hidden" name="select" value="1">{% endif %}
+                            {{ controls.level(row.access, row.qualified) }}
+                        </form>
+                    </td>
+                    <td><button form="permission-{{ loop.index }}" aria-label="{{ (unselected ? 'admin.selectTool' : 'ui.save')|trans }} · {{ row.qualified }}">{{ (unselected ? 'admin.selectTool' : 'ui.save')|trans }}</button></td>
+                {% endif %}
+            </tr>
+        {% else %}<tr><td colspan="4" class="empty">{{ 'admin.noTools'|trans }}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+    {% include 'account/pager.html.twig' %}
+{% endif %}
+{% endblock %}

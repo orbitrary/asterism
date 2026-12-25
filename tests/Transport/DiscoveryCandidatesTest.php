@@ -8,6 +8,7 @@ use App\Assistant\ModelClient;
 use App\Command\DiscoverCommand;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Discovery\Discovery;
 use App\Tests\Fixtures\Upstreams;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -123,6 +124,8 @@ final class DiscoveryCandidatesTest extends WebTestCase
     {
         $upstream = new Upstreams(new MockClock());
         $this->review($upstream);
+        ManualDiscovery::publish(self::getContainer(), 'git');
+        ManualDiscovery::publish(self::getContainer(), 'git', 'reader');
         $this->assertReadOnly($this->reviewer, $upstream);
         $this->assertReadOnly($this->reader, $upstream);
         $warmed = $upstream->requests;

@@ -68,14 +68,15 @@ final readonly class OpenId
      * Check the signed identity and bind it to this login, client and access token.
      *
      * @param Provider $config
+     * @return array{subject:string, verifiedEmail:?string} Discard unrelated claims after verification.
      */
-    public function subject(
+    public function identity(
         #[\SensitiveParameter] array $config,
         string $jwks,
         #[\SensitiveParameter] string $idToken,
         #[\SensitiveParameter] string $nonce,
         #[\SensitiveParameter] string $accessToken,
-    ): string {
+    ): array {
         $headers = new \stdClass();
         $claims = JWT::decode($idToken, $this->keys($jwks), $headers);
         $client = $config['client_id'];
@@ -97,7 +98,11 @@ final readonly class OpenId
             }
         }
 
-        return $claims->sub;
+        return [
+            'subject' => $claims->sub,
+            'verifiedEmail' => true === ($claims->email_verified ?? null) && is_string($claims->email ?? null)
+                ? $claims->email : null,
+        ];
     }
 
     /**

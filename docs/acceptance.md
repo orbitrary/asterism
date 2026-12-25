@@ -21,8 +21,10 @@ before testing.
 ## Authentik and OAuth
 
 - [ ] Follow the [OIDC guide](identity.md#openid-connect). Register Asterism's
-  exact `/oauth/callback` URL with Authentik. Check the issuer and confirm
-  that UserInfo supplies the test groups.
+  exact `/login/callback` URL with Authentik. Check the issuer and confirm
+  that UserInfo supplies the test groups, email and verification status.
+  Activate the pending account, run discovery for the selected scope and
+  repeat sign-in before testing authorization.
 - [ ] Use [dynamic registration](oauth-engine.md#client-registration) at
   Asterism. Approve the callback in the browser, complete PKCE with S256 and
   call `status`. Refresh the grant and verify that the new access token

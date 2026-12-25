@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Discovery\Discovery;
 use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\OpenApiUpstream;
@@ -20,7 +21,7 @@ use Symfony\Component\Lock\Store\InMemoryStore;
 /** A large upstream catalog must stay behind the same small MCP interface. */
 final class McpProxyTest extends WebTestCase
 {
-    /** A cold workflow may read an MCP text result without exposing SDK objects or additional tools. */
+    /** A workflow may read an MCP text result without exposing SDK objects or additional tools. */
     public function testWorkflowWithMcp(): void
     {
         $root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
@@ -41,6 +42,7 @@ final class McpProxyTest extends WebTestCase
             $loader = new ConfigLoader(new YamlFiles($root, new ArrayAdapter()), 'gateway.yaml');
             self::getContainer()->set(ConfigLoader::class, $loader);
             self::getContainer()->set('asterism.upstream_client', (new Upstreams(new MockClock()))->client());
+            ManualDiscovery::publish(self::getContainer(), 'git');
             $client->request(
                 'POST',
                 '/api/tools/pub_issues',
@@ -56,7 +58,7 @@ final class McpProxyTest extends WebTestCase
         }
     }
 
-    /** A cold search fetches the catalog once. The result is reused by both transports. */
+    /** Both transports reuse a listing published after the first client request. */
     public function testLargeCatalog(): void
     {
         $client = self::createClient([], ['HTTP_AUTHORIZATION' => 'Bearer ' . str_repeat('a', 40)]);
@@ -83,6 +85,7 @@ final class McpProxyTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(5, json_decode($client->getResponse()->getContent(), true)['result']['tools']);
             self::assertSame(0, $fixtures->requests);
+            ManualDiscovery::publish(self::getContainer(), 'git');
             $client->jsonRequest('POST', '/api/list', ['service' => 'git', 'limit' => 3]);
             $page = json_decode($client->getResponse()->getContent(), true);
             self::assertSame(1001, $page['total']);

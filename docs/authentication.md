@@ -7,20 +7,20 @@ A client never needs to know a shared service token.
 
 ## Set up the gateway
 
-Keep the default installation for local keys and static upstream credentials.
-It needs no vault. For external login or personal credentials, use HTTPS and
-a persistent [local vault](storage.md) on a single Linux host.
+Follow [first sign-in](administration.md#first-sign-in) on a fresh
+installation. Issue personal bearer keys in the account area. Standalone
+static keys in an installed profile remain separate identities. Use HTTPS
+and a persistent [encrypted vault](storage.md) on a single application host.
 
 1. Set the [public HTTPS origin](configuration.md#public-origin) in
    `DEFAULT_URI` or use the YAML fallback `settings.public_url`.
    Serve only `public/` from the web server. Pass the Authorization header
    to PHP and restrict trusted proxy headers to your reverse proxy.
-2. Generate a [vault key](storage.md#configure) and set `ASTERISM_VAULT_KEYS`
-   outside Git. Protect `var/` against writes by other accounts.
-   Set an independent `APP_SECRET` and disable debug mode in production.
-3. For external sign-in, choose one [OIDC, OAuth or LDAP provider](identity.md).
-   For local keys with personal credentials, omit `settings.oauth`.
-   A local identity and an external identity with the same name are separate.
+2. Protect the [installation keys](storage.md#configure) and database from
+   access by other accounts. Disable debug mode in production.
+3. Choose local sign-in or one [OIDC, OAuth or LDAP provider](identity.md).
+   External sign-in requires proof of the email address. New accounts
+   require administrator activation. Add the right groups before testing.
 4. Configure each connection and run `php bin/console asterism:validate`.
    This checks local files and environment references. It makes no network
    requests. Run `php bin/console asterism:vault:rotate` with the initial key
@@ -30,7 +30,7 @@ a persistent [local vault](storage.md) on a single Linux host.
    Exclude OAuth query strings, cookies, headers and request bodies from
    server, proxy and monitoring logs.
 
-For a new installation, start with [oidc.yaml](examples/oidc.yaml). Copy the
+To install an OIDC profile with token exchange, start with [oidc.yaml](examples/oidc.yaml). Copy the
 two files into the ignored configuration paths and set
 `ASTERISM_CONFIG=asterism.local.yaml` in the environment.
 
@@ -42,7 +42,7 @@ cp -n docs/examples/weather.yaml config/asterism/weather.yaml
 
 Replace the example origins, issuer, client ID, scopes, group names and
 allowed callback hosts. Supply `ASTERISM_IDP_SECRET` privately. Register
-`/oauth/callback` on the gateway origin with the identity provider.
+`/login/callback` on the gateway origin with the identity provider.
 The example uses a dedicated `weather_key` field. Remove the exchange
 settings and provider entry if your identity provider lacks token exchange.
 The weather endpoint is a placeholder.

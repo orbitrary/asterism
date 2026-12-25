@@ -48,6 +48,9 @@ final class Catalog
         $this->assistant = $config->assistant ? new Disclosure($config, $caller) : null;
         $services = [];
         foreach ($config->connections as $service) {
+            if (in_array('connection:' . $service->id, $caller->blocked, true)) {
+                continue;
+            }
             $visible = $service->discovery?->visible($caller, $service->policy, $config->default)
                 ?? (bool) $this->load($service);
             if ($visible) {
@@ -66,7 +69,7 @@ final class Catalog
     public function published(): iterable
     {
         foreach ($this->config->connections as $service) {
-            if (!$service->published) {
+            if (!$service->published || !isset($this->services[$service->id])) {
                 continue;
             }
             foreach ($this->load($service) as $entry) {
@@ -115,6 +118,12 @@ final class Catalog
         }
 
         return $service;
+    }
+
+    /** Static profile keys have no browser owner in a managed installation. */
+    public function canConfirm(): bool
+    {
+        return !$this->config->security->accounts || 'account' === $this->caller->issuer;
     }
 
     /** Use the same configured host for MCP origin checks and browser forms. */
@@ -257,6 +266,9 @@ final class Catalog
             : $service->tools;
         $entries = [];
         foreach ($tools as $tool) {
+            if (in_array('tool:' . $tool->name, $this->caller->blocked, true)) {
+                continue;
+            }
             $access = $service->policy->decide($this->caller, $this->config->default, $tool->policy);
             if ($access->visible()) {
                 $entries[$tool->name] = new Entry($service, $tool, $access);

@@ -9,7 +9,7 @@ Asterism expects its routes at the root of the origin.
 
 ## Install on a new host
 
-1. Enable PHP 8.4.1 or later with LDAP, OpenSSL and Sodium in the CLI and
+1. Enable PHP 8.4.1 or later with LDAP, OpenSSL, Sodium, PDO and `pdo_sqlite` in the CLI and
    PHP-FPM. Use the same application account and settings for both.
    Give the web server access to the pool's Unix socket and static assets.
 2. Extract the production archive into an empty directory. Use the directory
@@ -20,28 +20,26 @@ Asterism expects its routes at the root of the origin.
    Keep the code, `vendor/`, configuration and environment files read-only
    for that account. Restrict access to `var/` and keep backups outside
    the web root.
-4. Set an independent random `APP_SECRET` in your secret manager. Set these
+4. Preserve `var/private/` and `var/storage/` across deployments. Set these
    values in the environment of both processes or a private `.env.local`.
 
    ```dotenv
    APP_ENV=prod
    APP_DEBUG=0
    DEFAULT_URI=https://gateway.example.org
-   ASTERISM_CONFIG=asterism.local.yaml
    ASTERISM_UPDATE_CHANNEL=stable
    ```
 
    A nonempty `DEFAULT_URI` overrides [`settings.public_url`](configuration.md#public-origin).
    Choose the [update channel](configuration.md#release-notifications) explicitly.
    The channel is independent of `APP_ENV`. The source `.env` selects `dev`.
-5. Create `config/asterism.local.yaml` for a [local account](configuration.md#create-a-local-profile)
-   or [external login](authentication.md#set-up-the-gateway). The documentation
-   examples are in the source repository. Enable the [vault](storage.md#configure)
-   for OAuth, confirmations or personal credentials. Supply the same key ring to both processes.
+5. Set the [database DSN](administration.md#keep-data-across-deployments)
+   if you need an external database. Use the same keys and DSN for both
+   processes. Fresh installations generate missing keys. For an upgrade,
+   [restore the original keys and data before boot](administration.md#upgrade-from-a-file-based-installation).
 6. Run `php bin/console asterism:validate` and `php bin/console asterism:doctor`
    as the application account. Check the [expected results](operations.md#verify-the-deployment).
-   During an upgrade, move the vault before running the first doctor check
-   in the new release.
+   After enabling HTTPS, [sign in as the first admin](administration.md#first-sign-in).
 
 ## Web server settings
 
@@ -171,13 +169,13 @@ The checks used a local test certificate and no external identity provider.
    separate. Run `asterism:validate` before switching. For YAML-only changes
    follow the [configuration rollout](operations.md#publish-configuration-through-semaphore).
 3. Drain requests and pause console writes. [Back up](operations.md#back-up-and-restore)
-   the vault and configuration. Store the key ring separately. Follow the
-   [release switch](operations.md#switch-code-releases) to move the real
-   `var/data/` directory on the same filesystem. Avoid symlinks.
+   the database and configuration. Store the key ring separately. Follow
+   the [release switch](operations.md#switch-code-releases) to preserve
+   the database, keys, settings and exchange files.
 4. Verify the records and run the local checks. Update the server paths,
    check the configuration, restart PHP-FPM and reload the web server.
    Repeat the site checks before opening traffic.
 5. For rollback, stop writes again and confirm that the previous release
-   can read the current data. Move the current vault back, restore the
+   can read the current data. Restore compatible data and the
    previous web root and repeat the checks. If recovery requires a backup,
    [review revocations](storage.md#recovery-and-limits) before restoring access.

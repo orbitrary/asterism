@@ -35,6 +35,23 @@ PHPStan (MIT) and PHP_CodeSniffer (BSD-3-Clause) are development dependencies.
 Neither adds a transitive package to the lock file. Production installations
 using `composer install --no-dev` omit both tools.
 
+## Managed installation checks
+
+Use `php bin/phpunit tests/Account tests/Admin tests/Storage` to check the
+[administration features](administration.md). The web tests use isolated
+SQLite databases, synthetic identities, local test fixtures and a
+capturing mail transport. The storage tests cover first boot, rollback
+and migration of encrypted file records. They do not require a live
+identity provider, model or SMTP account.
+
+For manual checks, use a disposable HTTPS installation. Complete first
+sign-in, configure the public URL and check both languages. Add an HTTP
+tool with one required field and map it from a workflow. Export the
+document, try an invalid permission and verify that the previous revision
+remains active. Correct the document and check the next import. Repeat
+with a personal key and confirm it cannot call the administration API.
+Use [the integration checklist](acceptance.md) for external services.
+
 ## Local verification
 
 On 2026-12-23, fresh Composer installations on PHP 8.4.29, 8.5.14 and

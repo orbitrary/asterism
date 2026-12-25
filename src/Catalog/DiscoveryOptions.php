@@ -21,6 +21,7 @@ final readonly class DiscoveryOptions
     private array $patterns;
 
     /**
+     * @param array<array-key,string> $levels Exact overrides preserve selection and group checks.
      * @param array<string, Policy> $selectors Exact names or simple glob patterns.
      * @param array<string, array{fixed: \stdClass, expose: list<string>}> $bindings Only exact names can bind inputs.
      * @param array<string, array{target: string, description: string}> $aliases
@@ -31,6 +32,7 @@ final readonly class DiscoveryOptions
         array $selectors,
         private array $bindings = [],
         private array $aliases = [],
+        public array $levels = [],
     ) {
         $this->patterns = array_filter(
             $selectors,
@@ -49,7 +51,7 @@ final readonly class DiscoveryOptions
                 throw new InvalidConfiguration('Ambiguous selector for alias target.');
             }
             if ($rule) {
-                $selectors[$name] = $selectors[$name]->withTarget($rule);
+                $selectors[$name] = $selectors[$name]->withTarget($this->apply($target, $rule));
             }
             $byTarget[$target][] = (string) $name;
         }
@@ -81,6 +83,7 @@ final readonly class DiscoveryOptions
             $selectors,
             $bindings,
             $aliases,
+            (array) ($node->discovery->access ?? []),
         );
     }
 
@@ -99,7 +102,16 @@ final readonly class DiscoveryOptions
     /** Skip the remote request if no selector can disclose any operation. */
     public function visible(Principal $caller, Policy $service, Decision $default): bool
     {
-        foreach ($this->selectors ?: [new Policy()] as $rule) {
+        foreach (array_keys($this->levels) as $name) {
+            $selected = $this->select((string) $name);
+            if ($selected && $service->decide($caller, $default, $selected)->visible()) {
+                return true;
+            }
+        }
+        foreach ($this->selectors ?: [new Policy()] as $name => $rule) {
+            if ($this->selectors && !isset($this->patterns[$name]) && isset($this->levels[$name])) {
+                continue;
+            }
             if ($service->decide($caller, $default, $rule)->visible()) {
                 return true;
             }
@@ -172,7 +184,7 @@ final readonly class DiscoveryOptions
         $direct = $this->select($upstream);
         $names = $direct ? [$upstream => $direct] : [];
         foreach ($this->byTarget[$upstream] ?? [] as $name) {
-            $names[$name] = $this->selectors[$name];
+            $names[$name] = $this->apply((string) $name, $this->selectors[$name]);
         }
 
         return $names;
@@ -188,12 +200,20 @@ final readonly class DiscoveryOptions
     public function select(string $name): ?Policy
     {
         if (!$this->selectors) {
-            return new Policy();
+            return $this->apply($name, new Policy());
         }
 
         $exact = isset($this->patterns[$name]) ? null : ($this->selectors[$name] ?? null);
 
-        return isset($this->aliases[$name]) ? $exact : $this->match($name, $exact);
+        $rule = isset($this->aliases[$name]) ? $exact : $this->match($name, $exact);
+
+        return $rule ? $this->apply($name, $rule) : null;
+    }
+
+    /** A level can refine a selection but can never publish an unselected operation. */
+    private function apply(string $name, Policy $rule): Policy
+    {
+        return isset($this->levels[$name]) ? $rule->withAccess(Decision::from($this->levels[$name])) : $rule;
     }
 
     /** Never resolve overlapping patterns by choosing the more permissive one. */

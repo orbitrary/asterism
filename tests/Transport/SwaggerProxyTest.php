@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use cebe\openapi\Reader;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -89,6 +90,7 @@ final class SwaggerProxyTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
         self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
+        ManualDiscovery::publish(self::getContainer(), 'notes');
     }
 
     /** Discard the temporary verifier and documents. */
@@ -159,6 +161,7 @@ final class SwaggerProxyTest extends WebTestCase
         file_put_contents($config, str_replace('notes.yml', '/schema', file_get_contents($config)));
         $response = new MockResponse(self::API, ['response_headers' => ['Content-Type: application/yaml']]);
         $this->http->setResponseFactory($response);
+        ManualDiscovery::publish(self::getContainer(), 'notes');
         self::assertSame('nt_create', $this->mcp('help', ['tool' => 'nt_create'])['name']);
         self::assertSame('https://notes.example.org/v1/schema', $response->getRequestUrl());
         self::assertSame(1, $this->http->getRequestsCount());

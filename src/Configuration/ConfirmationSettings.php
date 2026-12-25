@@ -35,8 +35,11 @@ final readonly class ConfirmationSettings
             return true;
         }
         foreach ([$root, ...$root->connections] as $node) {
-            foreach ([$node, ...$node->tools] as $rule) {
-                if ('confirm' === ($rule->state ?? null) || 'confirm' === ($rule->policy ?? null)) {
+            if (in_array('confirm', (array) ($node->discovery->access ?? []), true)) {
+                return true;
+            }
+            foreach ([$node, ...($node->tools ?? [])] as $rule) {
+                if (in_array('confirm', [$rule->state ?? null, $rule->policy ?? null, $rule->access ?? null], true)) {
                     return true;
                 }
             }

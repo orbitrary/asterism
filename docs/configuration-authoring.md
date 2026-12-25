@@ -1,5 +1,10 @@
 # Draft configuration with an agent
 
+For database edits and file synchronization use the
+[admin API or console](administration.md#admin-api-and-command-line).
+Run discovery explicitly before inspecting imported contracts. The
+`config` tool remains read-only.
+
 The optional `config` tool can inventory all services and prepare YAML
 for review. It has no write, upload, install or execute action. Only a
 human with deployment access can put the file into use. Keep the active
@@ -131,13 +136,16 @@ reads proposed files or resolves proposed secrets.
    `ASTERISM_CONFIG` to its path relative to `config/`. Check that it
    preserves a working login. All profiles that enable fragments use
    the same directory. Avoid duplicating installed entries in the profile.
-4. Publish reviewed changes together. The next request reads direct
-   `.yaml` and `.yml` files in filename order, ignoring hidden files and
+4. Publish reviewed changes together. If the profile already has managed
+   database definitions, use [profile adoption](administration.md#upgrade-from-a-file-based-installation)
+   to replace them after review. The file loader reads direct `.yaml` and
+   `.yml` files in filename order, ignoring hidden files and
    subdirectories. Service definitions load before extensions. Symlinks,
    unknown targets and duplicate declarations fail validation.
 
 **Selection changes matter.** Adding the first selector to a service
-switches automatic discovery to an allowlist. Removing the last selector
-restores automatic discovery subject to the service policy. Keep a
+limits the published catalog to an allowlist. Removing the last selector
+makes all supported operations in the last manual discovery eligible
+again, subject to the service policy. Keep a
 restrictive base policy or a permanent selection if that would disclose
 other operations.

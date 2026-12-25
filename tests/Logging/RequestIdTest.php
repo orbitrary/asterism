@@ -6,6 +6,7 @@ namespace App\Tests\Logging;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Logging\RequestId;
 use App\Logging\UpstreamClient;
 use App\Tests\Fixtures\Upstreams;
@@ -22,7 +23,7 @@ use Symfony\Component\HttpKernel\Log\Logger;
 /** Check the ID at the client, the application logger and the wire to the upstream. */
 final class RequestIdTest extends WebTestCase
 {
-    /** A rejected request and a paginated MCP call must have unrelated server-generated IDs. */
+    /** A rejected request and an MCP tool call must have unrelated server-generated IDs. */
     public function testMcpTrace(): void
     {
         $client = self::createClient([], ['HTTP_X_REQUEST_ID' => 'private-client-value']);
@@ -48,10 +49,12 @@ final class RequestIdTest extends WebTestCase
             $denied = $client->getResponse()->headers->get('X-Request-ID');
             self::assertMatchesRegularExpression('/^[a-f0-9]{24}$/', (string) $denied);
             self::assertSame([], $sent);
+            ManualDiscovery::publish(self::getContainer(), 'git');
+            $sent = [];
 
             $client->jsonRequest('POST', '/mcp', [
                 'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-                'params' => ['name' => 'list', 'arguments' => ['service' => 'git']],
+                'params' => ['name' => 'call', 'arguments' => ['tool' => 'gh_list_issues', 'arguments' => (object) []]],
             ], ['HTTP_AUTHORIZATION' => 'Bearer ' . $key]);
             self::assertResponseIsSuccessful();
             $id = $client->getResponse()->headers->get('X-Request-ID');
@@ -60,11 +63,11 @@ final class RequestIdTest extends WebTestCase
             $records = stream_get_contents($log);
             self::assertSame(1, substr_count($records, "request_id=$denied"));
             self::assertSame(2, substr_count($records, "request_id=$id"));
-            self::assertStringContainsString('operation=list outcome=success', $records);
+            self::assertStringContainsString('operation=call outcome=success', $records);
             self::assertStringNotContainsString($key, $records);
             self::assertStringNotContainsString('private-', $records);
-            self::assertGreaterThanOrEqual(4, $upstream->requests);
-            self::assertSame(array_fill(0, $upstream->requests, ["X-Request-ID: $id"]), $sent);
+            self::assertGreaterThanOrEqual(3, count($sent));
+            self::assertSame(array_fill(0, count($sent), ["X-Request-ID: $id"]), $sent);
         } finally {
             fclose($log);
             unset($_SERVER['TEST_ALEX_HASH']);

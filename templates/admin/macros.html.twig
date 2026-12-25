@@ -1,0 +1,40 @@
+{% macro form(csrf, action, revision = null) %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="{{ action }}">
+    {% if revision %}<input type="hidden" name="revision" value="{{ revision }}">{% endif %}
+{% endmacro %}
+
+{% macro level(current, label) %}
+    <select name="access" aria-label="{{ 'ui.access'|trans }} · {{ label }}" class="level">
+        {% for level in ['inherit','permit','confirm','hold','deny','hidden'] %}
+            <option value="{{ level }}" title="{{ level }}" {% if current == level %}selected{% endif %}>{{ ('permission.' ~ level)|trans }}</option>
+        {% endfor %}
+    </select>
+{% endmacro %}
+
+{% macro groups(names) -%}
+    {%- for group in names -%}
+        {%- if not loop.first -%}, {% endif -%}
+        {%- if ',' in group or '"' in group -%}&quot;{{ group|replace({'"':'""'}) }}&quot;{%- else -%}{{ group }}{%- endif -%}
+    {%- endfor -%}
+{%- endmacro %}
+
+{% macro rules(node, draft = {}) %}
+    <fieldset class="fields">
+        <legend>{{ 'ui.access'|trans }}</legend>
+        <label>{{ 'admin.level'|trans }}{{ _self.level(draft.access ?? node.access ?? node.state ?? node.policy ?? 'inherit', node.name ?? '') }}</label>
+        {% for group in ['permit','deny'] %}
+            <label>{{ ('admin.' ~ group)|trans }}<input name="{{ group }}" value="{{ draft[group] ?? _self.groups(node.(group)|default([])) }}"></label>
+        {% endfor %}
+        <small class="wide">{{ 'admin.rules'|trans }}</small>
+    </fieldset>
+{% endmacro %}
+
+{% macro delete(csrf, revision, connection, tool = null, prefix = null) %}
+    <form method="post" class="inline" data-confirm="{{ 'admin.delete'|trans }}">
+        {{ _self.form(csrf, tool ? 'tools.delete' : 'connections.delete', revision) }}
+        {% if connection is not null %}<input type="hidden" name="connection" value="{{ connection }}">{% else %}<input type="hidden" name="prefix" value="{{ prefix }}">{% endif %}
+        {% if tool %}<input type="hidden" name="name" value="{{ tool }}">{% endif %}
+        <button class="danger">{{ 'ui.remove'|trans }}</button>
+    </form>
+{% endmacro %}

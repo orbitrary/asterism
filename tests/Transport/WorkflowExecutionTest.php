@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Gateway\Activity;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\NullLogger;
@@ -49,6 +50,7 @@ final class WorkflowExecutionTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         $this->upstream = new MockHttpClient($this->respond(...));
         self::getContainer()->set('asterism.upstream_client', $this->upstream);
+        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
     }
 
     protected function tearDown(): void
@@ -193,10 +195,11 @@ final class WorkflowExecutionTest extends WebTestCase
         self::assertSame(1, $this->upstream->getRequestsCount());
     }
 
-    /** Grant the extra group to the fixture caller only. */
+    /** A group change requires a fresh manual listing for this private connection. */
     private function grantWrites(): void
     {
         $this->edit('groups: [developers]', 'groups: [developers, writers]');
+        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
     }
 
     /** Simulate a deployment during normal request handling. */

@@ -29,9 +29,12 @@ final readonly class AssistantSettings
         $this->maxPromptBytes = $maxPromptBytes ?? (null === $maxCandidates ? 1_048_576 : 65_536);
     }
 
-    /** Resolve secrets and context only after explicit activation, outside the YAML cache. */
-    public static function fromConfig(?\stdClass $node, YamlFiles $files): ?self
-    {
+    /** @param array<string,string> $values Resolve credentials outside the YAML cache. */
+    public static function fromConfig(
+        ?\stdClass $node,
+        YamlFiles $files,
+        #[\SensitiveParameter] array $values = [],
+    ): ?self {
         if (true !== ($node->enabled ?? false)) {
             return null;
         }
@@ -42,7 +45,7 @@ final readonly class AssistantSettings
         ) {
             throw new InvalidConfiguration('Invalid assistant endpoint. Use a fixed HTTPS URL.');
         }
-        $key = isset($node->api_key) ? Environment::secret($node->api_key) : null;
+        $key = isset($node->api_key) ? Environment::secret($node->api_key, $values) : null;
         if (null !== $key && !preg_match('#\A[A-Za-z0-9._~+/-]+=*\z#', $key)) {
             throw new InvalidConfiguration('Invalid assistant API key.');
         }
