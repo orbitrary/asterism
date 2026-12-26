@@ -87,7 +87,7 @@ final class DiscoveryCandidatesTest extends WebTestCase
             $result = $command->run(['service' => 'git', '--user' => 'alex', '--candidates' => true]);
             self::assertSame(0, $result->statusCode, $result->getOutput());
             self::assertSame(['candidates' => $expected, 'unsupported' => []], Yaml::parse($result->getOutput()));
-            self::assertSame([], $discovery->previous($config->connections['git'], $config->principal('alex')));
+            self::assertSame([], $discovery->previous($config->connections['git']));
         }
     }
 
@@ -125,7 +125,6 @@ final class DiscoveryCandidatesTest extends WebTestCase
         $upstream = new Upstreams(new MockClock());
         $this->review($upstream);
         ManualDiscovery::publish(self::getContainer(), 'git');
-        ManualDiscovery::publish(self::getContainer(), 'git', 'reader');
         $this->assertReadOnly($this->reviewer, $upstream);
         $this->assertReadOnly($this->reader, $upstream);
         $warmed = $upstream->requests;

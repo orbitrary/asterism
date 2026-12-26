@@ -18,7 +18,6 @@ use App\Gateway\ToolFailure;
  * Build a caller's view lazily. Listing services never contacts an upstream.
  *
  * @phpstan-import-type ToolDescription from Entry
- * @phpstan-import-type CredentialAction from ToolFailure
  * @phpstan-type ServiceDescription array{id: string, name: string, prefix: string}
  */
 final class Catalog
@@ -33,8 +32,6 @@ final class Catalog
     private array $loaded = [];
     /** @var array<string, string> Errors encountered during a cross-service search. */
     private array $unavailable = [];
-    /** @var array<string, CredentialAction> Setup actions for services that could not be searched. */
-    public private(set) array $credentialActions = [];
     /** @var array<string, Connection> Credentials resolved for this request only. */
     private array $targets = [];
 
@@ -132,7 +129,7 @@ final class Catalog
         return $this->config->security->origin;
     }
 
-    /** Use the same identity for remote discovery and execution. Static listings need no credentials. */
+    /** Resolve execution credentials only after checking the caller's access to the published tool. */
     public function target(Connection $service, ?Deadline $deadline = null): Connection
     {
         if (!$service->auth) {
@@ -198,9 +195,6 @@ final class Catalog
             try {
                 yield from $this->load($this->config->connections[$item['id']], $deadline);
             } catch (ToolFailure $error) {
-                if ($action = $error->credentialAction()) {
-                    $this->credentialActions[$item['id']] = $action;
-                }
                 $this->unavailable[$item['id']] = $deadline->expired() && !$error->accessDenied && $error->status >= 500
                     ? 'discovery_timeout' : $error->getMessage();
             }
@@ -219,7 +213,7 @@ final class Catalog
      * @param array{service?: string, search?: string, offset?: int|float, limit?: int|float, detail?: string} $options
      * @return array{
      *     total: int, items: list<ServiceDescription|ToolDescription>,
-     *     unavailable?: \stdClass, credential_actions?: \stdClass
+     *     unavailable?: \stdClass
      * }
      */
     public function page(array $options): array
@@ -247,8 +241,7 @@ final class Catalog
             }
         }
 
-        return ['total' => $total, 'items' => $items, 'unavailable' => (object) $this->unavailable]
-            + ($this->credentialActions ? ['credential_actions' => (object) $this->credentialActions] : []);
+        return ['total' => $total, 'items' => $items, 'unavailable' => (object) $this->unavailable];
     }
 
     /** @return array<string, Entry> Cache permission decisions only for this request. */
@@ -257,12 +250,8 @@ final class Catalog
         if (isset($this->loaded[$service->id])) {
             return $this->loaded[$service->id];
         }
-        if ($service->discovery && null === $service->openApi?->contents) {
-            $service = $this->target($service, $deadline);
-            $this->assistant?->protect(...$service->secrets());
-        }
         $tools = $service->discovery
-            ? $this->discovery->operations($service, $this->caller, deadline: $deadline)
+            ? $this->discovery->operations($service, deadline: $deadline)
             : $service->tools;
         $entries = [];
         foreach ($tools as $tool) {

@@ -55,8 +55,8 @@ final class DiscoveryBudgetTest extends TestCase
         });
         $discovery = $this->discovery($http, $clock);
         $config = $this->config('one', 'two', 'next', 'warm', 'file');
-        $discovery->operations($config->connections['warm'], $caller, refresh: true);
-        $discovery->operations($config->connections['file'], $caller, refresh: true);
+        $discovery->operations($config->connections['warm'], refresh: true);
+        $discovery->operations($config->connections['file'], refresh: true);
         $limits = [];
         $outer = new Deadline($clock, 'assistant_timeout');
         $catalog = new Catalog($caller, $config, $discovery);
@@ -67,7 +67,7 @@ final class DiscoveryBudgetTest extends TestCase
             array_fill_keys(['one', 'two', 'next'], 'discovery_required'),
             $catalog->failures()
         );
-        self::assertSame([], $discovery->previous($config->connections['two'], $caller));
+        self::assertSame([], $discovery->previous($config->connections['two']));
         $clock->sleep(29);
         self::assertSame(1.0, $outer->remaining());
     }
@@ -82,7 +82,6 @@ final class DiscoveryBudgetTest extends TestCase
         $discovery = $this->discovery(new MockHttpClient($response), $clock);
         $tools = $discovery->operations(
             $this->config('one')->connections['one'],
-            new Principal('alex', 'alex', []),
             refresh: true,
             deadline: $outer,
         );
@@ -100,7 +99,6 @@ final class DiscoveryBudgetTest extends TestCase
         try {
             $this->discovery($http, $clock)->operations(
                 $this->config('one')->connections['one'],
-                new Principal('alex', 'alex', []),
                 refresh: true,
                 deadline: new Deadline(error: 'discovery_timeout', parent: $outer),
             );
@@ -148,7 +146,7 @@ final class DiscoveryBudgetTest extends TestCase
             new Policy(),
             [],
             null,
-            new DiscoveryOptions(1, false, []),
+            new DiscoveryOptions(1, []),
         );
         $remote = new McpUpstream($upstream->client());
         $remote->discover($git, $deadline);
@@ -176,7 +174,7 @@ final class DiscoveryBudgetTest extends TestCase
                 new Policy(),
                 [],
                 null,
-                new DiscoveryOptions(1, false, []),
+                new DiscoveryOptions(1, []),
                 $source
             );
         }

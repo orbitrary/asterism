@@ -123,6 +123,10 @@
 .portal .inventory td:first-child a:hover { color: var(--link); text-decoration: underline; }
 .portal .inventory td:nth-child(3) { min-width: 13rem; width: 23%; }
 .portal .inventory td:last-child { width: 1%; }
+.portal .tool-groups { margin-top: .5rem; }
+.portal .tool-groups summary { font-size: .95rem; color: var(--link); }
+.portal .tool-groups label { display: block; margin-top: .65rem; }
+.portal .tool-groups input { margin-top: .2rem; width: 100%; }
 .portal td button { white-space: nowrap; }
 .portal .inventory td:last-child button { min-width: 6rem; }
 .portal .level {

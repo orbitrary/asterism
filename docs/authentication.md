@@ -50,8 +50,38 @@ The weather endpoint is a placeholder.
 ## Choose a credential per connection
 
 Omit `auth` for anonymous requests. A static service account can use
-`auth: {type: bearer, credentials: '%env(WEATHER_TOKEN)%'}`. To choose
-between providers, list them in priority order under the connection.
+`auth: {type: bearer, credentials: '%env(WEATHER_TOKEN)%'}`. Without a
+provider list, this account handles both discovery and tool calls.
+
+For MCP and OpenAPI, [manual discovery](configuration.md#refresh-and-export)
+uses only `auth.credentials`. Without it, remote discovery is anonymous.
+Local specifications stay offline. Choose an account that can list every
+operation you intend to offer. Asterism filters the resulting catalog by
+local access rules before showing tools to each user.
+
+For example, this connection uses a service token for discovery and
+requires each caller to supply a personal credential for execution.
+The discovery token can never serve as a fallback for a tool call.
+
+```yaml
+settings:
+  public_url: https://gateway.example.org
+connections:
+  - id: git
+    type: mcp
+    prefix: git
+    name: Git
+    server: https://git.example.org/mcp
+    permit: [developers]
+    auth:
+      type: bearer
+      credentials: '%env(GIT_SERVICE_TOKEN)%'
+      providers:
+        - {type: personal}
+```
+
+To choose between credentials for tool calls, list providers in priority
+order under the connection.
 
 ```yaml
 auth:
@@ -70,10 +100,8 @@ auth:
 | `service` | An operator-supplied `auth.credentials` environment reference. All authorized callers can use this account when selected. |
 
 Each provider can occur once. If you declare a list, add `service` explicitly
-to use a shared account. Choose only accounts with the required permissions.
-Use `discovery.scope: personal` for any caller-specific source. Remote discovery
-and calls reuse the selected credential within one request. The discovery
-command uses a local account, which has no provider claims or subject token.
+to allow calls with the shared account. The upstream service decides what
+the selected credential can do. A visible tool can still fail at execution.
 
 An absent value advances to the next provider. A malformed value stops the
 request. [Token exchange](https://www.rfc-editor.org/rfc/rfc8693.html)
@@ -126,8 +154,8 @@ The following examples represent the same fictional login.
 ## Manage a personal credential
 
 Call the MCP `user` tool or post the same JSON object to `/api/user`.
-A missing credential returns `credentials_required`. If a service with
-personal storage enabled returns HTTP 401 during discovery or execution,
+A missing credential during execution returns `credentials_required`. If a
+tool call returns HTTP 401 on a service with personal storage enabled,
 Asterism reports `credentials_rejected` and suggests `user` with
 `action: credential_start` and the affected service ID. Direct HTTP clients
 receive 403. The client's Asterism sign-in remains valid. An upstream 403
@@ -142,18 +170,17 @@ no saved value. For example, send the following arguments to `user`.
 ```
 
 Open the returned HTTPS URL in the browser used to sign in. Enter the
-service ID, the one-time code and the upstream credential. Local users also
-enter their own Asterism API key. Keep both secrets out of chat and URLs.
+service ID, the one-time code and the upstream credential. Alternatively,
+enter your Asterism API key in the form. An explicit key takes precedence
+over the browser session. Keep all secrets out of chat and URLs.
 The code alone cannot authorize a change. It expires in five minutes.
 Starting again invalidates the previous code. Saving replaces the old value.
 The response field `credential_format` specifies `user:pass` for Basic
 authentication or `value` for a raw token or custom header value.
 
-Cross-service searches retain healthy results and report setup actions
-by service under `credential_actions`. The full OpenAPI document uses
-`x-credential-actions`. A failed workflow can include `credential_action`
-on the affected step's error. Check completed steps before any further
-action. Never repeat a workflow automatically.
+Listing tools requires no personal credential. A failed workflow can
+include `credential_action` on the affected step's error. Check completed
+steps before any further action. Never repeat a workflow automatically.
 
 | Action | Result |
 | --- | --- |

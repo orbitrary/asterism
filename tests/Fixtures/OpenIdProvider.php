@@ -30,8 +30,12 @@ final class OpenIdProvider
     }
 
     /** Return a signed ID token, a verified subject and one dedicated upstream claim. */
-    public function authorize(string $nonce, bool $dedicated = true, ?string $email = null): void
-    {
+    public function authorize(
+        string $nonce,
+        bool $dedicated = true,
+        ?string $email = null,
+        string $groupClaim = 'groups',
+    ): void {
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
         $public = openssl_pkey_get_details($key)['rsa'];
         $id = JWT::encode([
@@ -50,7 +54,7 @@ final class OpenIdProvider
                 'kty' => 'RSA', 'use' => 'sig', 'kid' => 'one',
                 'n' => JWT::urlsafeB64Encode($public['n']), 'e' => JWT::urlsafeB64Encode($public['e']),
             ]]]),
-            self::json(['sub' => 'alex-1', 'preferred_username' => 'alex', 'groups' => ['developers']]
+            self::json(['sub' => 'alex-1', 'preferred_username' => 'alex', $groupClaim => ['developers']]
                 + ($dedicated ? ['weather_key' => 'weather-secret'] : [])
                 + ($email ? ['email' => $email, 'email_verified' => true] : [])),
         );

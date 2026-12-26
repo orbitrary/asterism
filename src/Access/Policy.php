@@ -13,6 +13,7 @@ final readonly class Policy
     /**
      * @param list<string> $permit
      * @param list<string> $deny
+     * @param list<string> $required An inherited wildcard permit list, independent of the exact grant.
      */
     public function __construct(
         public ?Decision $fallback = null,
@@ -22,6 +23,7 @@ final readonly class Policy
         private ?self $target = null,
         public bool $confirm = false,
         public ?Decision $access = null,
+        public array $required = [],
     ) {
     }
 
@@ -48,14 +50,46 @@ final readonly class Policy
             $this->held,
             $target,
             $this->confirm,
-            $this->access
+            $this->access,
+            $this->required,
         );
     }
 
-    /** Apply an exact administrative level without removing group checks or an alias target. */
-    public function withAccess(Decision $access): self
+    /** Apply an exact level without lifting wildcard vetoes, group checks or an alias target. */
+    public function withAccess(Decision $access, bool $wildcard = false): self
     {
-        return new self(null, $this->permit, $this->deny, false, $this->target, false, $access);
+        if ($wildcard) {
+            $limits = [$this->access, $access];
+            $access = match (true) {
+                Decision::Hidden === $this->fallback || in_array(Decision::Hidden, $limits, true) => Decision::Hidden,
+                in_array(Decision::Deny, $limits, true) => Decision::Deny,
+                $this->held || in_array(Decision::Hold, $limits, true) => Decision::Hold,
+                $this->confirm || in_array(Decision::Confirm, $limits, true) => Decision::Confirm,
+                default => $access,
+            };
+        }
+
+        return new self(null, $this->permit, $this->deny, false, $this->target, false, $access, $this->required);
+    }
+
+    /**
+     * A caller must match both nonempty permit lists. A denial on either level is final.
+     *
+     * @param list<string> $permit
+     * @param list<string> $deny
+     */
+    public function withGroups(array $permit, array $deny): self
+    {
+        return new self(
+            $this->fallback,
+            $permit ?: $this->permit,
+            array_values(array_unique([...$this->deny, ...$deny])),
+            $this->held,
+            $this->target,
+            $this->confirm,
+            $this->access,
+            $permit && $permit !== $this->permit ? $this->permit : [],
+        );
     }
 
     /** Preserve the forced state independently of the fallback policy when exporting a selector. */
@@ -66,6 +100,12 @@ final readonly class Policy
             $this->confirm => Decision::Confirm->value,
             default => null,
         };
+    }
+
+    /** Display the configured level independently of the current user's group membership. */
+    public function level(): string
+    {
+        return $this->access->value ?? $this->state() ?? $this->fallback->value ?? 'inherit';
     }
 
     /** A hidden ancestor vetoes disclosure. Explicit group checks precede fallbacks. */
@@ -86,7 +126,10 @@ final readonly class Policy
 
         $result = $tool->access ?? $tool->fallback ?? $target ?? $this->access ?? $this->fallback ?? $default;
         foreach ([$this, $tool] as $level) {
-            if (array_intersect($level->deny, $caller->groups)) {
+            if (
+                array_intersect($level->deny, $caller->groups)
+                || ($level->required && !array_intersect($level->required, $caller->groups))
+            ) {
                 return Decision::Deny;
             }
             if ($level->permit) {

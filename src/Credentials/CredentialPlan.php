@@ -22,14 +22,17 @@ final readonly class CredentialPlan
         $auth = $node->auth;
         $sources = $auth->providers ?? [(object) ['type' => 'service']];
         $types = array_column($sources, 'type');
+        // Remote discovery can use a service credential excluded from the execution provider list.
+        $service = in_array('service', $types, true);
+        $remote = in_array($node->type, ['mcp', 'openapi'], true);
         if (
             count($types) !== count(array_unique($types))
-            || in_array('service', $types, true) !== isset($auth->credentials)
+            || ($service && !isset($auth->credentials))
+            || (!$service && !$remote && isset($auth->credentials))
             || (in_array('personal', $types, true) && (!$security->origin || !$vault))
             || (in_array('exchange', $types, true) && (!$security->exchange || 'ldap' === $security->provider['type']))
-            || (['service'] !== $types && 'shared' === ($node->discovery->scope ?? null))
         ) {
-            throw new InvalidConfiguration("Invalid credential providers, vault or discovery scope for $node->id.");
+            throw new InvalidConfiguration("Invalid credential providers or vault for $node->id.");
         }
         foreach ($sources as $source) {
             if (

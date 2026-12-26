@@ -133,7 +133,7 @@ final class RejectedCredentialTest extends WebTestCase
         self::assertSame(4, $this->http->getRequestsCount());
     }
 
-    /** A service-level error is actionable even when no listing could be loaded. */
+    /** A failed discovery never asks the caller to replace a personal credential. */
     #[TestWith(['spec'])]
     #[TestWith(['remote'])]
     public function testDiscovery(string $service): void
@@ -143,8 +143,9 @@ final class RejectedCredentialTest extends WebTestCase
             ManualDiscovery::publish(self::getContainer(), $service);
             self::fail('The upstream denied discovery.');
         } catch (ToolFailure $error) {
-            self::assertSame('credentials_rejected', $error->getMessage());
-            self::assertSame('credential_start', $error->payload()['action']);
+            self::assertSame('discovery_access_denied', $error->getMessage());
+            self::assertTrue($error->accessDenied);
+            self::assertNull($error->credentialAction());
         }
         $failure = $this->post('/api/list', ['service' => $service], 503);
         self::assertSame('discovery_required', $failure['error']);
@@ -181,9 +182,10 @@ final class RejectedCredentialTest extends WebTestCase
         $search = ['search' => 'fetch'];
         $this->post('/api/list', $search);
         $page = json_decode($this->client->getResponse()->getContent(), flags: JSON_THROW_ON_ERROR);
-        self::assertInstanceOf(\stdClass::class, $page->credential_actions);
-        self::assertSame('0', $page->credential_actions->{'0'}->service);
-        self::assertSame('1', $page->credential_actions->{'1'}->service);
+        self::assertObjectNotHasProperty('credential_actions', $page);
+        self::assertInstanceOf(\stdClass::class, $page->unavailable);
+        self::assertSame('discovery_required', $page->unavailable->{'0'});
+        self::assertSame('discovery_required', $page->unavailable->{'1'});
 
         $this->post('/mcp', [
             'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
@@ -198,7 +200,8 @@ final class RejectedCredentialTest extends WebTestCase
         ]);
         self::assertResponseIsSuccessful();
         $doc = json_decode($this->client->getResponse()->getContent(), flags: JSON_THROW_ON_ERROR);
-        self::assertEquals($page->credential_actions, $doc->{'x-credential-actions'});
+        self::assertObjectNotHasProperty('x-credential-actions', $doc);
+        self::assertSame(0, $this->requests);
         self::assertEquals($page->unavailable, $doc->{'x-unavailable'});
     }
 

@@ -296,11 +296,22 @@
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
-                        "scope": {"enum": ["shared", "personal"]},
+                        "scope": {"enum": ["shared", "personal"], "deprecated": true},
                         "access": {
                             "type": "object", "maxProperties": 10000,
                             "propertyNames": {"$ref": "#/$defs/id"},
                             "additionalProperties": {"$ref": "#/$defs/access"}
+                        },
+                        "groups": {
+                            "type": "object", "maxProperties": 10000,
+                            "propertyNames": {"$ref": "#/$defs/id"},
+                            "additionalProperties": {
+                                "type": "object", "additionalProperties": false,
+                                "properties": {
+                                    "permit": {"$ref": "#/$defs/groups"},
+                                    "deny": {"$ref": "#/$defs/groups"}
+                                }
+                            }
                         },
                         "interval": {"type": "integer", "minimum": 0, "maximum": 43200, "deprecated": true}
                     }

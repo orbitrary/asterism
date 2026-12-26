@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Access\Principal;
 use App\Account\Account;
 use App\Account\Accounts;
 use App\Account\BrowserSession;
@@ -13,7 +14,6 @@ use App\Account\PersonalCatalog;
 use App\Catalog\Catalog;
 use App\Configuration\GatewayConfig;
 use App\Confirmation\Approvals;
-use App\Credentials\Resolver;
 use App\Discovery\Discovery;
 use App\Gateway\ToolFailure;
 use App\Logging\EventLog;
@@ -36,7 +36,6 @@ final readonly class AccountController
         private Clients $clients,
         private Approvals $approvals,
         private Discovery $discovery,
-        private Resolver $resolver,
         private EventLog $events,
         #[Target('confirmation_login')] private RateLimiterFactoryInterface $limiter,
     ) {
@@ -48,9 +47,11 @@ final readonly class AccountController
     #[Route('/account/access', name: 'portal_access', methods: ['GET', 'POST'])]
     public function __invoke(#[\SensitiveParameter] Request $request): Response
     {
-        return $this->portal->handle($request, fn ($config, $user) => match ($request->attributes->get('_route')) {
+        $route = $request->attributes->get('_route');
+
+        return $this->portal->handle($request, fn ($config, $user, $caller) => match ($route) {
             'portal_password' => $this->password($request, $user),
-            'portal_access' => $this->access($request, $config, $user),
+            'portal_access' => $this->access($request, $config, $user, $caller),
             default => $this->account($request, $user),
         }, 'account');
     }
@@ -120,12 +121,10 @@ final readonly class AccountController
     }
 
     /** Show the gateway's actual policy decisions and let the owner withdraw remembered answers. */
-    private function access(Request $request, GatewayConfig $config, Account $user): Response
+    private function access(Request $request, GatewayConfig $config, Account $user, Principal $caller): Response
     {
-        $profile = $this->browser->profile($request->getSession(), $config, $user);
-        $caller = $user->principal($profile);
         $query = $request->query;
-        $catalog = new PersonalCatalog(new Catalog($caller, $config, $this->discovery, $this->resolver));
+        $catalog = new PersonalCatalog(new Catalog($caller, $config, $this->discovery));
         if ($request->isMethod('POST')) {
             $item = $request->request->getString('item');
             match ($request->request->getString('action')) {

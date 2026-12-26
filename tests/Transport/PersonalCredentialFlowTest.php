@@ -18,7 +18,7 @@ use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\JsonMockResponse;
 
 /**
- * Follow a personal credential through the browser, remote discovery and both call transports.
+ * Follow a personal credential through the browser and both call transports against a shared catalog.
  *
  * @phpstan-type CallResult array{result: array{operation: string}}|array{error: string, ...}
  */
@@ -102,25 +102,25 @@ final class PersonalCredentialFlowTest extends WebTestCase
         self::assertSame([], $this->requests);
     }
 
-    /** Replacing a token changes the visible operation immediately, even with manual refresh. */
+    /** A single admin publication survives personal credential changes and upstream refusals. */
     public function testPersonalCredentialLifecycle(): void
     {
+        self::assertSame('discovery_required', $this->document()['x-unavailable']['api']);
+        self::assertSame([], $this->requests);
+        ManualDiscovery::publish(self::getContainer(), 'api');
         $this->assertMissing('first');
         $this->save('first');
-        ManualDiscovery::publish(self::getContainer(), 'api');
         $this->assertAccess('first');
         $this->save('second');
-        ManualDiscovery::publish(self::getContainer(), 'api');
         $this->assertAccess('second');
-        self::assertSame('unknown_tool', $this->call('first')['error']);
-        self::assertSame('unknown_tool', $this->direct('first', 404)['error']);
+        self::assertSame(['error' => 'upstream_rejected'], $this->call('first'));
+        self::assertSame(['error' => 'upstream_rejected'], $this->direct('first', 502));
 
         $deleted = $this->mcp('user', ['action' => 'credential_delete', 'service' => 'api']);
         self::assertTrue($deleted['deleted']);
         $this->assertMissing('second');
         self::assertSame([
-            'first:discover', 'first:call', 'first:call',
-            'second:discover', 'second:call', 'second:call',
+            'discover', 'first:first', 'first:first', 'second:second', 'second:second', 'second:first', 'second:first',
         ], $this->requests);
     }
 
@@ -131,9 +131,18 @@ final class PersonalCredentialFlowTest extends WebTestCase
         self::assertSame($expected, $this->call($name));
         self::assertSame($expected, $this->direct($name, 403));
         self::assertFalse($this->mcp('user', ['action' => 'credentials'])['services'][0]['stored']);
+        $this->assertCatalog();
+    }
+
+    /** Both operations remain visible independently of which one the upstream will authorize. */
+    private function assertCatalog(): void
+    {
         $spec = $this->document();
-        self::assertSame('credentials_required', $spec['x-unavailable']['api']);
-        self::assertArrayNotHasKey('/api/tools/api_' . $name, $spec['paths']);
+        self::assertSame([], $spec['x-unavailable']);
+        $paths = preg_grep('~^/api/tools/~', array_keys($spec['paths']));
+        self::assertSame(['/api/tools/api_first', '/api/tools/api_second'], array_values($paths));
+        $list = $this->mcp('list', ['service' => 'api']);
+        self::assertSame(['api_first', 'api_second'], array_column($list['items'], 'name'));
     }
 
     /** Open the link returned by MCP and submit the real form with its browser challenge. */
@@ -153,18 +162,17 @@ final class PersonalCredentialFlowTest extends WebTestCase
         self::assertTrue($this->mcp('user', ['action' => 'credentials'])['services'][0]['stored']);
     }
 
-    /** A replacement must publish only its own contract and use the matching token for calls. */
+    /** Calls on both transports use the current personal token immediately. */
     private function assertAccess(string $name): void
     {
-        $paths = array_keys($this->document()['paths']);
-        self::assertSame(['/api/tools/api_' . $name], array_values(preg_grep('~^/api/tools/~', $paths)));
+        $this->assertCatalog();
         $result = ['result' => ['operation' => $name]];
         self::assertSame($result, $this->call($name));
         self::assertSame($result, $this->direct($name, 200));
     }
 
     /**
-     * Model a service whose catalogs and available actions depend on the presented token.
+     * The specification is public. Each synthetic service token is valid for just one operation.
      *
      * @param array{normalized_headers: array<string, list<string>>, ...} $options
      */
@@ -172,24 +180,33 @@ final class PersonalCredentialFlowTest extends WebTestCase
     {
         self::assertSame('GET', $method);
         $auth = $options['normalized_headers']['authorization'] ?? [];
+        if (self::UPSTREAM . '/openapi.json' === $url) {
+            self::assertSame([], $auth);
+            $this->requests[] = 'discover';
+            $paths = [];
+            foreach (array_keys($this->tokens) as $operation) {
+                $paths['/' . $operation]['get'] = [
+                    'operationId' => $operation, 'responses' => ['200' => ['description' => 'OK']],
+                ];
+            }
+
+            return new JsonMockResponse([
+                'openapi' => '3.0.3', 'info' => ['title' => 'Test', 'version' => '1'], 'paths' => $paths,
+            ]);
+        }
         $name = array_find_key(
             $this->tokens,
             static fn (string $token) => ['Authorization: Bearer ' . $token] === $auth,
         );
         self::assertNotNull($name, 'Expected one personal credential on the upstream request.');
-        if (self::UPSTREAM . '/openapi.json' === $url) {
-            $this->requests[] = $name . ':discover';
-            $operation = ['operationId' => $name, 'responses' => ['200' => ['description' => 'OK']]];
-
-            return new JsonMockResponse([
-                'openapi' => '3.0.3', 'info' => ['title' => 'Test', 'version' => '1'],
-                'paths' => ['/' . $name => ['get' => $operation]],
-            ]);
+        $operation = basename($url);
+        self::assertSame(self::UPSTREAM . '/' . $operation, $url);
+        $this->requests[] = $name . ':' . $operation;
+        if ($operation !== $name) {
+            return new JsonMockResponse([], ['http_code' => 403]);
         }
-        self::assertSame(self::UPSTREAM . '/' . $name, $url);
-        $this->requests[] = $name . ':call';
 
-        return new JsonMockResponse(['operation' => $name]);
+        return new JsonMockResponse(['operation' => $operation]);
     }
 
     /**

@@ -50,7 +50,7 @@ final class WorkflowExecutionTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         $this->upstream = new MockHttpClient($this->respond(...));
         self::getContainer()->set('asterism.upstream_client', $this->upstream);
-        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
     }
 
     protected function tearDown(): void
@@ -199,7 +199,7 @@ final class WorkflowExecutionTest extends WebTestCase
     private function grantWrites(): void
     {
         $this->edit('groups: [developers]', 'groups: [developers, writers]');
-        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
     }
 
     /** Simulate a deployment during normal request handling. */

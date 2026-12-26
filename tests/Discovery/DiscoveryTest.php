@@ -53,7 +53,7 @@ final class DiscoveryTest extends TestCase
             $this->clock,
         );
         $this->alex = new Principal('alex', 'alex', []);
-        $this->git = $this->service(new DiscoveryOptions(1, false, []));
+        $this->git = $this->service(new DiscoveryOptions(1, []));
     }
 
     /** Fetch both pages, then forward the original tool name using a separate session. */
@@ -76,7 +76,7 @@ final class DiscoveryTest extends TestCase
             self::assertSame('discovery_required', $error->getMessage());
         }
         self::assertSame(0, $this->fixtures->requests);
-        $this->discovery->operations($config->connections['git'], $this->alex, refresh: true);
+        $this->discovery->operations($config->connections['git'], refresh: true);
         $catalog = new Catalog($this->alex, $config, $this->discovery);
         self::assertSame(2, $catalog->page(['service' => 'git'])['total']);
         self::assertSame('Asterism', $this->fixtures->clientName);
@@ -103,7 +103,7 @@ final class DiscoveryTest extends TestCase
             $this->git->discovery,
             auth: new CredentialPlan('bearer', [(object) ['type' => 'personal']])
         );
-        $tool = $this->discovery->operations($service, $this->alex, refresh: true)['gh_create_issue'];
+        $tool = $this->discovery->operations($service, refresh: true)['gh_create_issue'];
         $this->fixtures->callRejection = $status;
         $before = $this->fixtures->requests;
         try {
@@ -117,34 +117,34 @@ final class DiscoveryTest extends TestCase
         self::assertSame(3, $this->fixtures->requests - $before);
     }
 
-    /** Private listings stay partitioned and survive legacy refresh intervals. */
-    public function testManualPublicationAndPartitioning(): void
+    /** Only explicit refreshes replace listings, even after legacy refresh intervals. */
+    public function testManualPublicationAndRefresh(): void
     {
-        $this->discovery->operations($this->git, $this->alex, refresh: true);
+        $this->discovery->operations($this->git, refresh: true);
         $count = $this->fixtures->requests;
         self::assertGreaterThan(0, $count);
-        $this->discovery->operations($this->git, $this->alex);
+        $this->discovery->operations($this->git);
         self::assertSame($count, $this->fixtures->requests);
-        $this->discovery->operations($this->git, new Principal('sam', 'sam', []), refresh: true);
+        $this->discovery->operations($this->git, refresh: true);
         self::assertSame(2 * $count, $this->fixtures->requests);
         $this->clock->sleep(61);
-        $this->discovery->operations($this->git, $this->alex);
+        $this->discovery->operations($this->git);
         self::assertSame(2 * $count, $this->fixtures->requests);
     }
 
     /** An allowlist change must apply even when automatic refresh is disabled. */
     public function testManualRefreshAndPolicyChanges(): void
     {
-        $shared = $this->service(new DiscoveryOptions(0, true, []));
-        $this->discovery->operations($shared, $this->alex, refresh: true);
+        $shared = $this->service(new DiscoveryOptions(0, []));
+        $this->discovery->operations($shared, refresh: true);
         $count = $this->fixtures->requests;
         $this->clock->sleep(10000);
-        $restricted = $this->service(new DiscoveryOptions(0, true, ['list_*' => new Policy(held: true)]));
-        $tools = $this->discovery->operations($restricted, new Principal('sam', 'sam', []));
+        $restricted = $this->service(new DiscoveryOptions(0, ['list_*' => new Policy(held: true)]));
+        $tools = $this->discovery->operations($restricted);
         self::assertSame(['gh_list_issues'], array_keys($tools));
         self::assertTrue($tools['gh_list_issues']->policy->held);
         self::assertSame($count, $this->fixtures->requests);
-        $this->discovery->operations($restricted, $this->alex, refresh: true);
+        $this->discovery->operations($restricted, refresh: true);
         self::assertSame(2 * $count, $this->fixtures->requests);
     }
 
@@ -154,33 +154,33 @@ final class DiscoveryTest extends TestCase
         $this->fixtures->onRequest = function () {
             $this->fixtures->onRequest = null;
             try {
-                $this->discovery->operations($this->git, $this->alex, refresh: true);
+                $this->discovery->operations($this->git, refresh: true);
                 self::fail('Concurrent discovery succeeded.');
             } catch (ToolFailure $error) {
                 self::assertSame('discovery_in_progress', $error->getMessage());
             }
         };
-        $this->discovery->operations($this->git, $this->alex, refresh: true);
+        $this->discovery->operations($this->git, refresh: true);
         $this->clock->sleep(61);
         $this->fixtures->onRequest = function () {
             $this->fixtures->onRequest = null;
-            self::assertCount(2, $this->discovery->operations($this->git, $this->alex));
+            self::assertCount(2, $this->discovery->operations($this->git));
         };
-        $this->discovery->operations($this->git, $this->alex, refresh: true);
+        $this->discovery->operations($this->git, refresh: true);
     }
 
     /** A failed refresh never replaces the last complete listing. */
     public function testPartialFailure(): void
     {
-        $this->discovery->operations($this->git, $this->alex, refresh: true);
+        $this->discovery->operations($this->git, refresh: true);
         $this->fixtures->failSecondPage = true;
         try {
-            $this->discovery->operations($this->git, $this->alex, refresh: true);
+            $this->discovery->operations($this->git, refresh: true);
             self::fail('A partial listing was published.');
         } catch (ToolFailure) {
             $count = $this->fixtures->requests;
             $this->clock->sleep(3600);
-            self::assertCount(2, $this->discovery->operations($this->git, $this->alex));
+            self::assertCount(2, $this->discovery->operations($this->git));
             self::assertSame($count, $this->fixtures->requests);
         }
     }
@@ -196,21 +196,21 @@ final class DiscoveryTest extends TestCase
             new LockFactory(new InMemoryStore()),
             $this->clock
         );
-        self::assertCount(2, $discovery->operations($this->git, $this->alex, refresh: true));
+        self::assertCount(2, $discovery->operations($this->git, refresh: true));
         $this->clock->sleep(61);
         $http->setResponseFactory(new MockResponse('', ['http_code' => 403]));
         try {
-            $discovery->operations($this->git, $this->alex, refresh: true);
+            $discovery->operations($this->git, refresh: true);
             self::fail('MCP used a stale catalog after a refusal.');
         } catch (ToolFailure) {
-            self::assertSame([], $discovery->previous($this->git, $this->alex));
+            self::assertSame([], $discovery->previous($this->git));
         }
     }
 
     /** Replacing a credential must never reuse the previous service's stale snapshot. */
     public function testRotation(): void
     {
-        $this->discovery->operations($this->git, $this->alex, refresh: true);
+        $this->discovery->operations($this->git, refresh: true);
         $new = new Connection(
             'git',
             'Git',
@@ -223,13 +223,13 @@ final class DiscoveryTest extends TestCase
         );
         $this->fixtures->failSecondPage = true;
         $this->expectException(ToolFailure::class);
-        $this->discovery->operations($new, $this->alex);
+        $this->discovery->operations($new);
     }
 
     /** Unmatched and forbidden names must not start discovery for a cold service. */
     public function testDeniedDirectLookupIsLocal(): void
     {
-        $service = $this->service(new DiscoveryOptions(1, false, [
+        $service = $this->service(new DiscoveryOptions(1, [
             'list_issues' => new Policy(),
             'create_issue' => new Policy(deny: ['blocked']),
         ]));
@@ -247,7 +247,7 @@ final class DiscoveryTest extends TestCase
         self::assertSame(0, $this->fixtures->requests);
     }
 
-    /** Use a static service identity with the requested partition policy. */
+    /** Use a static service identity with the requested selection rules. */
     private function service(DiscoveryOptions $options): Connection
     {
         return new Connection('git', 'Git', 'gh', 'https://git.example.org/mcp', new Policy(), [], null, $options);

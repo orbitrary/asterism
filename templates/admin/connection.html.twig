@@ -28,11 +28,7 @@
         <small>{{ (locked|default(false) ? 'admin.locked' : 'admin.credentialHint')|trans }}</small>
         {% if node.auth.credentials is defined %}<small><code>{{ node.auth.credentials }}</code></small>{% endif %}
     </label>
-    <label data-types="openapi mcp">{{ 'admin.scope'|trans }}
-        <select name="scope">{% for scope in ['shared','personal'] %}
-            <option value="{{ scope }}" {% if (draft.scope ?? node.discovery.scope ?? (node.id is defined ? 'personal' : 'shared')) == scope %}selected{% endif %}>{{ ('admin.' ~ scope)|trans }}</option>
-        {% endfor %}</select>
-    </label>
+    <small class="wide" data-types="openapi mcp">{{ 'admin.discoveryHint'|trans }}</small>
     <label data-types="openapi">{{ 'admin.specs'|trans }}<input name="specs" value="{{ draft.specs ?? node.specs ?? '' }}" placeholder="/openapi.json"></label>
     <label data-types="openapi">{{ 'admin.upload'|trans }}<input type="file" name="specification" accept=".json,.yaml,.yml"></label>
     {% if node.id is defined and definition.specifications.(node.id) is defined %}

@@ -192,13 +192,13 @@ final class ShortlistTest extends TestCase
             $service,
             [],
             null,
-            new DiscoveryOptions(0, false, $selectors)
+            new DiscoveryOptions(0, $selectors)
         );
         $config = new GatewayConfig([], ['git' => $git], Decision::Permit, [], assistant: $settings);
 
         $caller = new Principal('test', 'Test', []);
         if ($publish) {
-            $this->discovery->operations($git, $caller, refresh: true);
+            $this->discovery->operations($git, refresh: true);
         }
 
         return new Catalog($caller, $config, $this->discovery);

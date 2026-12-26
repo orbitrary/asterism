@@ -14,7 +14,7 @@ final class EditorDraft
     {
         $fields = $request->request->all();
         $draft = self::strings($fields, [
-            'id', 'type', 'name', 'server', 'specs', 'scope', 'authentication', 'header', 'discovery',
+            'id', 'type', 'name', 'server', 'specs', 'authentication', 'header', 'discovery',
             'tools', 'permit', 'deny', 'access', 'prefix', 'connection', 'path', 'method', 'description',
             'schema', 'output',
         ]);

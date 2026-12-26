@@ -68,7 +68,8 @@ final readonly class OpenId
      * Check the signed identity and bind it to this login, client and access token.
      *
      * @param Provider $config
-     * @return array{subject:string, verifiedEmail:?string} Discard unrelated claims after verification.
+     * @return array{subject:string, verifiedEmail:?string, groupClaim:array<string,mixed>}
+     *     Only the configured group field may supplement UserInfo for the same subject.
      */
     public function identity(
         #[\SensitiveParameter] array $config,
@@ -98,10 +99,13 @@ final readonly class OpenId
             }
         }
 
+        $group = $config['groups'] ?? 'groups';
+
         return [
             'subject' => $claims->sub,
             'verifiedEmail' => true === ($claims->email_verified ?? null) && is_string($claims->email ?? null)
                 ? $claims->email : null,
+            'groupClaim' => property_exists($claims, $group) ? [$group => $claims->$group] : [],
         ];
     }
 

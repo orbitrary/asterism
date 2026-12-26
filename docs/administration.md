@@ -91,6 +91,12 @@ form are comma-separated. Quote a name containing a comma, such as
 `"cn=Editors,ou=Groups,dc=example,dc=org"`. An admin role grants management
 access. Tool access still follows the same group rules as for any other caller.
 
+The editable groups are manual assignments. **From SSO** shows memberships
+matched at the last successful external sign-in. Only exact group names
+already used by Asterism can match. See [group synchronization](identity.md#group-synchronization)
+for the effect on API keys and existing OAuth clients. The admin API returns
+these lists as `groups` and `externalGroups` respectively.
+
 **Settings** shows which fields the environment controls. They are disabled
 and the server rejects attempts to modify them through any management entry
 point. Secrets are write-only. Leave a masked field blank to retain its value
@@ -105,8 +111,8 @@ booleans. Use strings for environment variables.
 | Gateway | `DEFAULT_URI`, `ASTERISM_REGISTRATION` (off), `ASTERISM_POLICY` (deny), `ASTERISM_REDIRECT_HOSTS` (comma-separated hostnames), `ASTERISM_UPDATE_URL` |
 | Email | `MAILER_DSN`, `MAILER_FROM` |
 | Sign-in | `ASTERISM_LOGIN`, one of `profile` (installed YAML), `local`, `oidc` or `ldap` |
-| OIDC | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` |
-| LDAPS | `LDAP_HOST`, `LDAP_PORT` (636), `LDAP_BASE_DN`, `LDAP_BIND_DN`, `LDAP_BIND_PASSWORD`, `LDAP_USERNAME` (uid), `LDAP_SUBJECT` (entryUUID), `LDAP_MAIL` (mail), `LDAP_VERIFIED` |
+| OIDC | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_GROUPS_CLAIM` (groups), `OIDC_GROUPS_SCOPE` (optional) |
+| LDAPS | `LDAP_HOST`, `LDAP_PORT` (636), `LDAP_BASE_DN`, `LDAP_BIND_DN`, `LDAP_BIND_PASSWORD`, `LDAP_USERNAME` (uid), `LDAP_SUBJECT` (entryUUID), `LDAP_GROUPS` (memberOf), `LDAP_MAIL` (mail), `LDAP_VERIFIED` |
 | Ask | `ASTERISM_ASK_ENABLED`, `ASTERISM_ASK_URL`, `ASTERISM_ASK_MODEL`, `ASTERISM_ASK_API_KEY`, `ASTERISM_ASK_DEBUG` |
 | Synchronization | `ASTERISM_EXPORT_DIR`, `ASTERISM_EXPORT_FORMAT`, `ASTERISM_AUTO_EXPORT`, `ASTERISM_WATCH_SECONDS` |
 
@@ -141,7 +147,12 @@ text alternative carries the link even when HTML is disabled.
 
 For OIDC, register `https://gateway.example.org/login/callback` at the
 provider. Use the exact issuer URL. The client requests `openid`, `email`
-and `profile`. The application validates state, PKCE, nonce, issuer,
+and `profile`. If your provider requires an extra scope to return group
+memberships, enter it in `OIDC_GROUPS_SCOPE`. Set `OIDC_GROUPS_CLAIM` to
+the field containing the list of group names. For LDAP choose the
+corresponding multi-valued attribute in `LDAP_GROUPS`.
+
+For OIDC the application validates state, PKCE, nonce, issuer,
 audience, signature and the matching UserInfo subject. An email verification
 claim must be the boolean `true`. If UserInfo omits the verification flag,
 the signed ID token can prove the exact same UserInfo address. An explicit
@@ -188,20 +199,25 @@ operation explicitly.
    definition. Asterism ignores its original filename. For a document on
    another host use an upload. Service credentials stay on the configured
    target. Reviewed local files remain available from the installed profile.
-3. Select **Discover tools** or use the CLI. Scope `shared` reuses a listing
-   across users and requires a common upstream identity. Scope `personal`
-   separates callers and their groups. Select the affected active account
-   for a personal import. Personal tokens must already be provisioned.
-   External claims and exchange tokens exist only for their signed-in owner.
-4. Filter **Tools** by connection or search by name and description. For
-   personal connections, select the same account used for discovery. Set
-   the permission and save the row. The UI shows **Inherit**, **Allow**,
+3. Select **Discover tools** or use the admin CLI. Each connection has one
+   catalog containing all operations returned by the service or specification.
+   Remote discovery uses the configured service credential or anonymous access.
+   Choose a credential that can list every operation you intend to offer.
+   [Execution providers](authentication.md) can require a personal credential
+   and exclude the discovery credential from tool calls. The upstream service
+   makes its own authorization decision on every call.
+4. Filter **Tools** by connection or search by name and description. Open
+   **Groups** to set permitted and denied groups for an individual tool.
+   Use the same comma-separated format as in **Users**. Save the row.
+   The UI shows **Inherit**, **Allow**,
    **Ask first**, **Hold**, **Deny** and **Hide**. Their API and file values
    are `inherit`, `permit`, `confirm`, `hold`, `deny` and `hidden` respectively.
    **Include** explicitly adds an unselected operation to an existing
    allowlist. Unsupported operations cannot be made callable by a permission.
    Denied groups and hidden parents still veto access. Exact overrides for
-   wildcard selections live under `discovery.access`.
+   wildcard selections live under `discovery.access` and `discovery.groups`.
+   They cannot remove a required wildcard group. Changing a rule takes
+   effect on the next request without running discovery again.
 5. For a custom HTTP tool choose its connection, method, path and optional
    input schema. **Add field** supports text, number, integer and boolean
    values. Enter a name, optional description and whether the field is
@@ -242,7 +258,6 @@ definition:
   prefix: rp
   type: openapi
   server: https://reports.example.org/v1
-  discovery: {scope: shared}
   access: hold
 YAML
 php bin/console asterism:admin discover --file=- <<'JSON'
@@ -276,9 +291,9 @@ curl --fail-with-body --silent --show-error \
 | `connections.delete` | `connection` ID |
 | `tools.save` | `definition` with a tool or workflow object, `connection` for nested definitions. Omit `connection` for a published workflow with a `prefix`. |
 | `tools.delete` | `name` and either `connection` or a root `prefix` |
-| `permissions.set` | `access` and `connection`, add `name` for a tool. For root workflows use `prefix` and `name`. Add `select: true` to include an unselected tool. |
-| `tools.list` | Optional `connection`, `search` and `user` ID for a personal listing |
-| `discover` | `connection` and optional `user` ID. Supply the intended user for a personal listing. |
+| `permissions.set` | `access` and `connection`, add `name` for a tool. For root workflows use `prefix` and `name`. Optional `permit` and `deny` arrays replace the corresponding group lists. Pass `[]` to clear one. Add `select: true` to include an unselected tool. |
+| `tools.list` | Optional `connection` and `search` filters |
+| `discover` | `connection` ID. Publishes one catalog for all users. |
 | `definitions.replace` | `definition` containing the complete document below |
 | `definitions.adopt` | Reload the installed profile and replace editable database definitions |
 | `sync.export`, `sync.import`, `sync.check` | Write, import unconditionally or import only a changed document |
@@ -306,17 +321,16 @@ Give the external tool controlled access as the same application account.
 Write changes via an atomic rename in the same directory. Symlinks and
 hard-linked exchange files are rejected.
 
-Enable automatic export to publish edits and shared manual discoveries.
+Enable automatic export to publish edits and manual discoveries.
 A pre-existing external file is never overwritten automatically until it has
 been imported or explicitly exported. A pending external change blocks a
 conflicting edit. A manual export explicitly overwrites the file. A file
 contains `connections`, root `tools`, and a `specifications` map keyed by
 connection ID. The optional generated `catalog` section contains the last
-matching shared contracts. Edit selection and permissions in `connections`.
+matching contracts. Edit selection and permissions in `connections`.
 The application verifies the catalog digest to catch accidental edits and
 ignores the generated data at runtime. Remove the section when copying
-only declarations. Personal discovery results, user records, runtime
-settings and stored credentials stay out of exports.
+only declarations. User records, runtime settings and stored credentials stay out of exports.
 
 A manual import validates a complete document of up to 16 MiB, checks
 schema, source restrictions, mappings and the workflow graph, then replaces

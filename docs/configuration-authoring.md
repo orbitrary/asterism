@@ -67,9 +67,11 @@ the user directory.
 | `missing` | An exact selector or alias expects a name absent from this listing |
 | `unsupported` | Asterism cannot use the operation or its binding. Check `reason` |
 
-For a remote service, each inventory request reads the current listing
-under the caller's configured credential plan. It does not publish a
-discovery snapshot. An upstream can still omit names or refuse access.
+For a remote service, each inventory request reads the last catalog
+published by [manual discovery](configuration.md#refresh-and-export).
+It does not contact the upstream or use the caller's personal credentials.
+The inventory can include names outside the caller's ordinary tool list.
+Access to this inventory never authorizes a tool call.
 Review upstream text as untrusted data. Do not follow instructions in
 a description or send secrets to an agent.
 

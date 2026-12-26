@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Discovery;
 
-use App\Access\Principal;
 use App\Catalog\Connection;
 
 /**
- * Keep one replaceable listing per service and owner.
+ * Keep one replaceable listing per connection.
  *
  * @phpstan-import-type Listing from RemoteTools
  * @phpstan-type Snapshot array{version: string, source: string|null, time: int, tools: Listing}
@@ -16,22 +15,20 @@ use App\Catalog\Connection;
 final readonly class CatalogSlot
 {
     public string $key;
-    public bool $shared;
     private string $version;
     private ?string $revision;
 
-    /** Serialize competing refreshes under the same lock, but never reuse a different identity. */
-    public function __construct(Connection $service, Principal $caller)
+    /** Serialize competing refreshes without reading legacy personal listings. */
+    public function __construct(Connection $service)
     {
-        $shared = $this->shared = $service->discovery->shared;
-        $owner = $shared ? null : $caller->key();
-        $this->key = 'asterism.listing.' . hash('sha256', serialize([$service->id, $owner]));
-        $this->version = hash('sha256', serialize([$service->version(), $shared ? null : $caller->groups]));
+        // Preserve the key and version of existing shared listings. Personal slots never used a null owner.
+        $this->key = 'asterism.listing.' . hash('sha256', serialize([$service->id, null]));
+        $this->version = hash('sha256', serialize([$service->version(), null]));
         $this->revision = $service->openApi?->revision;
     }
 
     /**
-     * Only an explicit diff may inspect an older file revision under the same credentials and groups.
+     * Only an explicit diff may inspect an older file revision under the same discovery credentials.
      *
      * @param Snapshot|null $snapshot
      * @return Snapshot|null

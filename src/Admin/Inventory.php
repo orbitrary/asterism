@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace App\Admin;
 
-use App\Access\Principal;
 use App\Catalog\Connection;
 use App\Configuration\ConfigLoader;
-use App\Configuration\GatewayConfig;
-use App\Credentials\Resolver;
 use App\Discovery\Discovery;
 use App\Gateway\Deadline;
 use App\Gateway\ToolFailure;
@@ -18,30 +15,28 @@ final readonly class Inventory
 {
     public function __construct(
         private ConfigLoader $loader,
-        private Resolver $resolver,
         private Discovery $discovery,
     ) {
     }
 
     /** @return array<string,mixed> Discovery is explicit, never a side effect of viewing a list. */
-    public function discover(string $id, Principal $principal): array
+    public function discover(string $id): array
     {
         $config = $this->loader->load();
         $target = $config->connections[$id] ?? throw new \DomainException('invalid_definition');
         if (!$target->discovery) {
             throw new \DomainException('invalid_definition');
         }
-        $target = $this->target($target, $principal, $config);
-        $tools = $this->discovery->operations($target, $principal, true, deadline: new Deadline(
+        $count = $this->discovery->refresh($target, new Deadline(
             error: 'discovery_timeout',
             seconds: $config->discoveryTimeout,
         ));
 
-        return ['connection' => $id, 'count' => count($tools)];
+        return ['connection' => $id, 'count' => $count];
     }
 
     /** @return list<array<string,mixed>> Prefix and local name stay separate for editing. */
-    public function tools(Principal $principal, string $filter = '', string $search = ''): array
+    public function tools(string $filter = '', string $search = ''): array
     {
         $config = $this->loader->load();
         $rows = [];
@@ -49,7 +44,7 @@ final readonly class Inventory
             if ('' !== $filter && $service->id !== $filter) {
                 continue;
             }
-            foreach ($this->names($service, $principal, $config) as $name => $item) {
+            foreach ($this->names($service) as $name => $item) {
                 $qualified = $service->prefix . '_' . $name;
                 if ('' !== $search && false === mb_stripos($qualified . ' ' . $item['description'], $search)) {
                     continue;
@@ -66,15 +61,15 @@ final readonly class Inventory
         return array_values($rows);
     }
 
-    /** @return iterable<array-key,array<string,mixed>> Read only the operator's own or a shared listing. */
-    private function names(Connection $service, Principal $caller, GatewayConfig $config): iterable
+    /** @return iterable<array-key,array<string,mixed>> Combine declared tools with the last published listing. */
+    private function names(Connection $service): iterable
     {
         foreach ($service->tools as $operation) {
             $rule = $operation->policy;
             yield $operation->upstreamName => [
+                'permit' => $rule->permit, 'deny' => $rule->deny,
                 'parameters' => self::parameters($operation->schema),
-                'description' => $operation->description, 'access' => $rule->access->value ?? $rule->state()
-                    ?? $rule->fallback->value ?? 'inherit',
+                'description' => $operation->description, 'access' => $rule->level(),
             ];
         }
         if (!$options = $service->discovery) {
@@ -82,11 +77,7 @@ final readonly class Inventory
         }
         $known = $options->declaredTargets();
         try {
-            $listing = $this->discovery->inventory(
-                $this->target($service, $caller, $config),
-                $caller,
-                new Deadline(error: 'discovery_timeout')
-            );
+            $listing = $this->discovery->inventory($service);
         } catch (ToolFailure) {
             $listing = [];
         }
@@ -96,16 +87,17 @@ final readonly class Inventory
                 unset($known[$name]);
                 $schema = $source['inputSchema'] ?? [];
                 $binding = $rule && !isset($source['error']) ? $options->binding((string) $name, $schema) : null;
-                yield $name => [
+                yield $name => $options->groups((string) $name) + [
                     'parameters' => self::parameters($binding->schema ?? $schema),
                     'description' => $options->description((string) $name, $source['description'] ?? ''),
-                    'access' => $rule->access->value ?? $rule?->state() ?? $rule->fallback->value ?? 'inherit',
+                    'access' => $rule?->level() ?? 'inherit',
                     'issue' => $source['error'] ?? ($rule ? null : 'unselected'),
                 ];
             }
         }
         foreach ($known as $name => $target) {
-            yield $name => ['description' => $target, 'access' => $options->levels[$name] ?? 'inherit',
+            yield $name => $options->groups((string) $name) + [
+                'description' => $target, 'access' => $options->declared((string) $name)?->level() ?? 'inherit',
                 'issue' => 'missing'];
         }
     }
@@ -117,12 +109,5 @@ final readonly class Inventory
     private static function parameters(array $schema): array
     {
         return array_map('strval', array_keys((array) ($schema['properties'] ?? [])));
-    }
-
-    /** Local specifications do not require a credential, even on authenticated execution targets. */
-    private function target(Connection $service, Principal $caller, GatewayConfig $config): Connection
-    {
-        return $service->auth && null === $service->openApi?->contents
-            ? $this->resolver->resolve($service, $caller, $config->security) : $service;
     }
 }

@@ -89,19 +89,32 @@ final class RuntimeSettings
         return $hosts;
     }
 
+    /** @return list<string> Only request an additional group scope for providers that require one. */
+    private static function scopes(string $groups): array
+    {
+        $scopes = ['openid', 'email', 'profile'];
+        if ('' !== $groups && !in_array($groups, $scopes, true)) {
+            $scopes[] = $groups;
+        }
+
+        return $scopes;
+    }
+
     /** @param array<string,string> $values */
     private static function provider(#[\SensitiveParameter] array $values): \stdClass
     {
         return match ($values['ASTERISM_LOGIN']) {
             'oidc' => (object) [
                 'type' => 'oidc', 'issuer' => $values['OIDC_ISSUER'], 'client_id' => $values['OIDC_CLIENT_ID'],
-                'client_secret' => '%env(OIDC_CLIENT_SECRET)%', 'scopes' => ['openid', 'email', 'profile'],
+                'client_secret' => '%env(OIDC_CLIENT_SECRET)%', 'groups' => $values['OIDC_GROUPS_CLAIM'],
+                'scopes' => self::scopes($values['OIDC_GROUPS_SCOPE']),
             ],
             'ldap' => (object) [
                 'type' => 'ldap', 'issuer' => $values['LDAP_HOST'], 'host' => $values['LDAP_HOST'],
                 'base_dn' => $values['LDAP_BASE_DN'], 'bind_dn' => $values['LDAP_BIND_DN'],
                 'port' => (int) $values['LDAP_PORT'], 'bind_password' => '%env(LDAP_BIND_PASSWORD)%',
                 'username' => $values['LDAP_USERNAME'], 'subject' => $values['LDAP_SUBJECT'],
+                'groups' => $values['LDAP_GROUPS'],
             ],
             default => throw new InvalidConfiguration('Invalid login provider.'),
         };

@@ -94,6 +94,8 @@ flowchart LR
   can remember either answer for one tool or an entire connection.
 - **Connect accounts.** [Register OAuth clients](docs/oauth-engine.md)
   and delegate sign-in to [OIDC, OAuth or LDAP](docs/identity.md).
+  External sign-in [matches existing groups](docs/identity.md#group-synchronization)
+  for browser, API and MCP access.
   Store personal tokens in the [encrypted vault](docs/storage.md).
 - **Get tool suggestions.** [Enable the assistant](docs/assistant.md) to
   share the caller's full eligible catalog, mapped group labels and optional
@@ -101,7 +103,7 @@ flowchart LR
   The assistant can explain missing permissions without executing a tool.
 - **Run on one server.** Use the built-in SQLite setup or a
   [PostgreSQL or MySQL DSN](docs/administration.md#keep-data-across-deployments).
-  Refresh catalogs explicitly in Administration or from the CLI. The
+  Publish one catalog per connection in Administration or from the CLI. The
   default setup requires no worker or cron job.
 
 ## Try it locally

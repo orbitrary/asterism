@@ -142,9 +142,11 @@ operations under existing group rules. Run `asterism:discover` with
 release. Use explicit selectors where each new operation needs approval.
 
 Keep the disposable cache separate for each release. Catalogs live in the
-database. After migration, publish each reviewed catalog through the admin
-area or `asterism:discover`. A read never starts discovery. Profile changes
-alone need no cache clear.
+database. After migration, [publish each reviewed catalog](configuration.md#refresh-and-export)
+once per connection. Previous personal listings cannot supply the shared
+catalog. Check that the discovery account can see every required operation
+and that local group rules restrict access appropriately. A read never
+starts discovery. Profile changes alone need no cache clear.
 
 If you enabled `ask`, review the [assistant limits](assistant.md#limits-and-model-contract).
 It sends the full eligible catalog by default. Set `max_candidates: 32`
@@ -243,8 +245,8 @@ php bin/console asterism:doctor --provider
   for authentication can pass. No redirects are followed. A service that
   rejects `HEAD` with 405 also passes. Each probe allows five seconds.
 - `--catalog` requires at least one operation visible to the local user.
-  For remote discovery it resolves the user's configured upstream
-  credentials and fetches a complete listing within
+  For remote discovery it uses the connection's service credential or
+  anonymous access and fetches a complete listing within
   `settings.discovery_timeout`. Local specifications and declared tools
   stay offline. Held operations count as visible. The check never runs
   a tool or replaces a cached catalog.

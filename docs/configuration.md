@@ -141,11 +141,10 @@ connections:
       type: bearer
       credentials: '%env(GIT_SERVICE_TOKEN)%'
     permit: [developers]
-    discovery:
-      scope: personal
     tools:
       - match: "list_*"
       - name: create_issue
+        permit: [editors]
         state: hold
 ```
 
@@ -165,6 +164,32 @@ an otherwise permitted operation visible but blocked even after a group grant.
 Use [`state: confirm`](confirmation.md) when the user can decide in the
 browser. This restriction also survives matching group grants. The
 `policy: confirm` fallback applies only in the absence of an explicit grant.
+
+In the example, developers can see `list_*` operations. Only developers
+who are also editors see `create_issue`, and the hold prevents execution.
+Use `permit` and `deny` directly on an exact selector. To narrow access to
+one name selected by a wildcard or an open connection, add a group rule
+to the connection without introducing a second selector.
+
+```yaml
+connections:
+  - id: git
+    type: mcp
+    prefix: git
+    name: Git
+    server: https://git.example.org/mcp
+    tools:
+      - match: list_*
+        permit: [developers]
+    discovery:
+      groups:
+        list_private_issues:
+          permit: [reviewers]
+          deny: [guests]
+```
+
+The connection and wildcard rules still apply. Group names can also match
+[synchronized provider groups](identity.md#group-synchronization).
 
 ## Import an OpenAPI service
 
@@ -355,22 +380,38 @@ a source that already has an alias.
 ## Refresh and export
 
 MCP and OpenAPI discovery runs **only** on an explicit admin or CLI request.
-Use **Discover tools** on a connection or run `asterism:discover`. A search,
-service lookup, workflow, full OpenAPI document or `ask` request reads
-published listings. It never fetches a missing or expired specification.
-A missing match returns `discovery_required` for a direct lookup. Aggregate
-results can report unavailable services. Declared HTTP tools are available
-immediately. The old `discovery.interval` field is accepted and ignored.
+Use **Discover tools** on a connection, send `{"connection":"git"}` to
+[`POST /api/admin/discover`](administration.md#admin-api-and-command-line)
+or run the equivalent command.
 
-Listings persist in the database across cache clears. Repeat discovery after
-a target, specification or credential change. A personal listing also depends
-on the user and groups. Use `shared` only if every caller sees the same
-upstream definition. Policy checks always run locally. A rejected discovery
-with HTTP 401 or 403 removes the matching listing. Other unsuccessful
-attempts leave the previous successful listing intact. A dry run never
+```sh
+printf '%s\n' '{"connection":"git"}' | php bin/console asterism:admin discover --file=-
+```
+
+Discovery publishes one catalog per connection. It collects the complete
+listing available with [the service credential](authentication.md#choose-a-credential-per-connection)
+or anonymous access, without filtering by a user's groups. Local OpenAPI
+specifications stay offline. Asterism checks the current user's access on
+every request. Group and permission changes need no new discovery. Hidden
+tools cannot be called by name. For permitted calls, the upstream service
+can still refuse the credential used for execution.
+
+Search, service lookup, workflows, full OpenAPI documents and `ask` read
+published catalogs. A missing catalog returns `discovery_required` for a
+direct lookup. Aggregate results can report unavailable services. Declared
+HTTP tools are available immediately.
+
+Catalogs persist in the database across cache clears. Repeat discovery after
+a target, specification or discovery credential change. Older profiles may
+still contain `discovery.scope` (`personal` or `shared`) and `discovery.interval`.
+Asterism ignores both settings. After upgrading, run discovery once for
+each connection that previously used a personal listing.
+
+A discovery response of HTTP 401 or 403 removes the matching listing.
+Other failures leave the previous successful listing intact. A dry run never
 publishes or invalidates a listing. A failed publication reports
 `discovery_cache_failure`. A rejected tool call leaves the listing intact.
-A 401 can offer the [personal credential form](authentication.md#manage-a-personal-credential).
+A 401 during execution can offer the [personal credential form](authentication.md#manage-a-personal-credential).
 
 ### Limit discovery across services
 
@@ -396,10 +437,13 @@ php bin/console asterism:discover git --user=local-alex --format=yaml
 php bin/console asterism:discover --user=local-alex --format=json
 ```
 
-The command requires a local user ID. The default export for one service
-produces a reusable `tools` list of visible, selected operations. Without
-a service, output is a map keyed by service ID, including for numeric IDs
-and empty results. Choose at most one report mode.
+The command requires a local user ID. `--user` filters the services and
+output by that user's access rules. Discovery still uses the connection's
+service credential or anonymous access. Publishing updates the same catalog
+for all users. The default export for one service produces a reusable
+`tools` list of visible, selected operations. Without a service, output
+is a map keyed by service ID, including for numeric IDs and empty results.
+Choose at most one report mode.
 
 - `--report` shows qualified tools, access decisions and input schemas. The
   `unsupported` list pairs visible upstream names with a reason code.
@@ -435,7 +479,10 @@ file under `config/asterism/` and reference it with
 `asterism:validate` before deployment. Validation checks local specifications
 offline and warns about unsupported selected operations. An empty export
 fails because an explicit `tools: []` on the service would enable every
-discovered name allowed by policy.
+discovered name allowed by policy. If a wildcard and an exact group rule
+require different `permit` lists, the command refuses to combine them into
+one selector. Use the [full definition export](administration.md#exchange-files-and-semaphore)
+to preserve both requirements.
 
 One manual publisher at a time can replace a listing. Readers use the
 previous complete listing while a replacement for the same context runs.

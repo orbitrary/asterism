@@ -37,18 +37,23 @@ final readonly class Discovery
     /** @return array<string, Operation> Reapply the current selector rules on every read. */
     public function operations(
         Connection $service,
-        Principal $caller,
         bool $refresh = false,
         bool $dryRun = false,
         ?Deadline $deadline = null,
     ): array {
-        return $this->select($service, $this->snapshot($service, $caller, $refresh, $dryRun, $deadline));
+        return $this->select($service, $this->snapshot($service, $refresh, $dryRun, $deadline));
     }
 
-    /** @return Listing Fetch unfiltered definitions for authorized operators without changing the catalog. */
-    public function inventory(Connection $service, Principal $caller, Deadline $deadline): array
+    /** Publish the full inventory before applying selectors or account permissions. */
+    public function refresh(Connection $service, Deadline $deadline): int
     {
-        return $this->snapshot($service, $caller, refresh: false, dryRun: true, deadline: $deadline);
+        return count($this->snapshot($service, refresh: true, dryRun: false, deadline: $deadline));
+    }
+
+    /** @return Listing Read unfiltered definitions for authorized operators without changing the catalog. */
+    public function inventory(Connection $service): array
+    {
+        return $this->snapshot($service, refresh: false, dryRun: true);
     }
 
     /**
@@ -58,7 +63,7 @@ final readonly class Discovery
      */
     public function inspect(Connection $service, Principal $caller, Decision $default, bool $dryRun): array
     {
-        $tools = $this->snapshot($service, $caller, true, $dryRun);
+        $tools = $this->snapshot($service, true, $dryRun);
         $unsupported = [];
         foreach ($tools as $tool) {
             if (!isset($tool['error'])) {
@@ -80,10 +85,10 @@ final readonly class Discovery
      *
      * @return array{candidates: list<array{name: string}>, unsupported: list<array{name: string, reason: string}>}
      */
-    public function candidates(Connection $service, Principal $caller): array
+    public function candidates(Connection $service): array
     {
         $report = ['candidates' => [], 'unsupported' => []];
-        foreach ($this->snapshot($service, $caller, refresh: true, dryRun: true) as $tool) {
+        foreach ($this->snapshot($service, refresh: true, dryRun: true) as $tool) {
             $name = $tool['name'];
             if ($service->discovery->selectedNames($name)) {
                 continue;
@@ -99,9 +104,9 @@ final readonly class Discovery
     }
 
     /** @return array<string, Operation> Read the previous listing without initiating a refresh. */
-    public function previous(Connection $service, Principal $caller): array
+    public function previous(Connection $service): array
     {
-        $slot = new CatalogSlot($service, $caller);
+        $slot = new CatalogSlot($service);
         $snapshot = $slot->read($this->read($slot), forDiff: true);
 
         return $this->select($service, $snapshot['tools'] ?? []);
@@ -150,12 +155,11 @@ final readonly class Discovery
     /** @return Listing Clients can only read the last successful, matching manual discovery. */
     private function snapshot(
         Connection $service,
-        Principal $caller,
         bool $refresh,
         bool $dryRun,
         ?Deadline $deadline = null,
     ): array {
-        $slot = new CatalogSlot($service, $caller);
+        $slot = new CatalogSlot($service);
         if (!$refresh) {
             $saved = $slot->read($this->read($slot));
             if (!$saved) {
@@ -187,6 +191,10 @@ final readonly class Discovery
                 } else {
                     $this->cache->deleteItem($slot->key);
                 }
+            }
+            // Only a tool call can ask the caller for personal credentials.
+            if ($error->credentialAction()) {
+                throw new ToolFailure('discovery_access_denied', 503, accessDenied: true);
             }
             throw $error;
         } finally {

@@ -25,11 +25,11 @@ final readonly class DefinitionSync
     ) {
     }
 
-    /** An explicit shared discovery and its optional export succeed or roll back together. */
+    /** Manual discovery and its optional export succeed or roll back together. */
     #[AsEventListener]
     public function published(CatalogSlot $slot): void
     {
-        if ($slot->shared && '1' === $this->settings->values()['ASTERISM_AUTO_EXPORT']) {
+        if ('1' === $this->settings->values()['ASTERISM_AUTO_EXPORT']) {
             $this->export(false);
         }
     }

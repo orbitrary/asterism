@@ -184,6 +184,7 @@ final readonly class LoginController
         if (!$user || !$user->active()) {
             return $this->portal->message($user ? 'pending' : 'check_mail', 403);
         }
+        $user = $this->accounts->synchronize($user, $profile, $config->knownGroups);
         $id = $this->sessions->open($profile, $config);
         $this->events->record('account', 'sso', ['principal' => $user->principal()->key()]);
 

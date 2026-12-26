@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Transport;
 
+use App\Access\Principal;
 use App\Account\BrowserSession;
 use App\Configuration\ConfigLoader;
 use App\Configuration\GatewayConfig;
@@ -22,7 +23,7 @@ final readonly class Portal
     {
     }
 
-    /** @param callable(GatewayConfig,?\App\Account\Account):Response $show */
+    /** @param callable(GatewayConfig,?\App\Account\Account,?Principal):Response $show */
     public function handle(Request $request, callable $show, string $level = 'public'): Response
     {
         try {
@@ -56,7 +57,8 @@ final readonly class Portal
             return $this->message('invalid_csrf', 403);
         }
         $password = 'portal_password' === $request->attributes->get('_route');
-        $user = $this->browser->current($request, $config, $password);
+        $identity = $this->browser->identity($request, $config, $password);
+        $user = $identity['account'] ?? null;
         if (
             !$password && $this->browser->resetting($request->getSession())
             && 'portal_logout' !== $request->attributes->get('_route')
@@ -70,7 +72,7 @@ final readonly class Portal
             return $this->message('access_denied', 403);
         }
 
-        return $show($config, $user);
+        return $show($config, $user, $user?->principal($identity['profile']));
     }
 
     /** @param array<string,mixed> $context */

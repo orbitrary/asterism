@@ -6,12 +6,10 @@ namespace App\Controller;
 
 use App\Access\Principal;
 use App\Account\Account;
-use App\Account\BrowserSession;
 use App\Admin\AdminForms;
 use App\Admin\Administration;
 use App\Admin\DefinitionEditor;
 use App\Admin\EditorDraft;
-use App\Configuration\GatewayConfig;
 use App\Credentials\ServiceSecrets;
 use App\Transport\Portal;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -26,7 +24,6 @@ final readonly class AdminController
         private Portal $portal,
         private Administration $admin,
         private AdminForms $forms,
-        private BrowserSession $browser,
     ) {
     }
 
@@ -39,17 +36,11 @@ final readonly class AdminController
     )]
     public function __invoke(Request $request, string $section = 'connections'): Response
     {
-        return $this->portal->handle($request, function (
-            GatewayConfig $config,
-            ?Account $user
-        ) use (
+        return $this->portal->handle(
             $request,
-            $section,
-        ) {
-            $actor = $user->principal($this->browser->profile($request->getSession(), $config, $user));
-
-            return $this->dispatch($request, $section, $user, $actor);
-        }, 'admin');
+            fn ($config, $user, $actor) => $this->dispatch($request, $section, $user, $actor),
+            'admin',
+        );
     }
 
     /** Redirect successful writes so a refresh cannot repeat discovery or undo a subsequent edit. */
@@ -67,7 +58,7 @@ final readonly class AdminController
                 if ('discover' === $action) {
                     $session->set('notice_count', $result['count']);
                 }
-                $filters = array_intersect_key($query->all(), array_flip(['connection', 'search', 'page', 'user']));
+                $filters = array_intersect_key($query->all(), array_flip(['connection', 'search', 'page']));
                 $url = '/admin/' . $section . ($filters ? '?' . http_build_query($filters) : '');
 
                 return new RedirectResponse($url, 303);
@@ -78,7 +69,7 @@ final readonly class AdminController
         $context = compact('section', 'user', 'error');
         $context['draft'] = $error && 'conflict' !== $error && $query->has('edit')
             ? EditorDraft::read($request) : [];
-        if ('users' === $section || 'connections' === $section) {
+        if ('users' === $section) {
             $context += $this->admin->run('users.list', new \stdClass(), $actor);
         } elseif ('logs' === $section) {
             $category = $query->getString('category');
@@ -116,20 +107,6 @@ final readonly class AdminController
         $connection = $query->getString('connection');
         $search = trim($query->getString('search'));
         $filter = $context['editing'] ? new \stdClass() : (object) compact('connection', 'search');
-        $context['viewer'] = $query->getString('user');
-        $context['personal'] = [];
-        foreach ($doc->connections as $service) {
-            if (
-                in_array($service->type, ['mcp', 'openapi'], true)
-                && 'personal' === ($service->discovery->scope ?? 'personal')
-            ) {
-                $context['personal'] = $this->admin->run('users.list', new \stdClass(), $actor)['users'];
-                if ('' !== $context['viewer'] && $actor->id !== $context['viewer']) {
-                    $filter->user = $context['viewer'];
-                }
-                break;
-            }
-        }
         $rows = $this->admin->run('tools.list', $filter, $actor)['tools'];
         if ('workflows' === $section && !$context['editing']) {
             $rows = array_values(array_filter($rows, static fn ($row) => $row['workflow']));

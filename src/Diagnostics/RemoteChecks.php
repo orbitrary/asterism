@@ -7,7 +7,6 @@ namespace App\Diagnostics;
 use App\Catalog\Catalog;
 use App\Catalog\Operation;
 use App\Configuration\GatewayConfig;
-use App\Credentials\Resolver;
 use App\Discovery\Discovery;
 use App\Gateway\Deadline;
 use App\Identity\LdapLogin;
@@ -21,7 +20,6 @@ final readonly class RemoteChecks
     public function __construct(
         #[Autowire(service: 'asterism.upstream_client')] private HttpClientInterface $http,
         private Discovery $discovery,
-        private Resolver $resolver,
         private OpenId $oidc,
         private LdapLogin $ldap,
     ) {
@@ -62,7 +60,7 @@ final readonly class RemoteChecks
     public function catalog(GatewayConfig $config, string $id, string $user): bool
     {
         $caller = $config->principal($user);
-        $catalog = new Catalog($caller, $config, $this->discovery, $this->resolver);
+        $catalog = new Catalog($caller, $config, $this->discovery);
         $service = $catalog->service($id);
         if (!$service->discovery) {
             // Catalog exposes a static service only when at least one operation is visible.
@@ -70,10 +68,7 @@ final readonly class RemoteChecks
         }
 
         $deadline = new Deadline(error: 'discovery_timeout', seconds: $config->discoveryTimeout);
-        if (null === $service->openApi?->contents) {
-            $service = $catalog->target($service, $deadline);
-        }
-        $tools = $this->discovery->operations($service, $caller, refresh: true, dryRun: true, deadline: $deadline);
+        $tools = $this->discovery->operations($service, refresh: true, dryRun: true, deadline: $deadline);
 
         return array_any($tools, static fn (Operation $tool) =>
             $service->policy->decide($caller, $config->default, $tool->policy)->visible());

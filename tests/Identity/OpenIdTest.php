@@ -15,6 +15,7 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -106,9 +107,9 @@ final class OpenIdTest extends TestCase
     }
 
     /** @param array<string,mixed> $userInfo */
-    #[\PHPUnit\Framework\Attributes\TestWith([['email' => 'user@example.org'], true])]
-    #[\PHPUnit\Framework\Attributes\TestWith([['email' => 'other@example.org'], false])]
-    #[\PHPUnit\Framework\Attributes\TestWith([['email' => 'user@example.org', 'email_verified' => false], false])]
+    #[TestWith([['email' => 'user@example.org'], true])]
+    #[TestWith([['email' => 'other@example.org'], false])]
+    #[TestWith([['email' => 'user@example.org', 'email_verified' => false], false])]
     public function testVerificationFromASignedTokenIsBoundToOneAddress(array $userInfo, bool $verified): void
     {
         $this->responses->append(self::json(self::METADATA));
@@ -119,6 +120,50 @@ final class OpenIdTest extends TestCase
         $identity = $this->providers->finish(self::CONFIG, self::CALLBACK, 'code', $begin['context']);
         self::assertSame($userInfo['email'], $identity->email);
         self::assertSame($verified, $identity->verified);
+    }
+
+    /**
+     * Only the selected claim from this login may fill a missing UserInfo field.
+     *
+     * @param array<string,list<string>> $userInfo
+     * @param list<string> $expected
+     */
+    #[TestWith(['groups', [], ['old-group']])]
+    #[TestWith(['roles', ['groups' => ['unrelated']], ['signed']])]
+    #[TestWith(['groups', ['groups' => []], []])]
+    #[TestWith(['roles', ['roles' => ['reader']], ['reader']])]
+    #[TestWith(['missing', [], []])]
+    public function testGroupsAtSignInAndRenewal(string $claim, array $userInfo, array $expected): void
+    {
+        $config = self::CONFIG + ['groups' => $claim];
+        $this->responses->append(self::json(self::METADATA));
+        $begin = $this->providers->begin($config, self::CALLBACK, 'state');
+        $this->exchange($begin['context']['nonce'], ['roles' => ['signed']], userInfo: $userInfo);
+        $identity = $this->providers->finish($config, self::CALLBACK, 'code', $begin['context']);
+        self::assertSame($expected, $identity->groups);
+
+        $this->responses->append(self::json(self::METADATA), self::json(['sub' => 'same-user']));
+        self::assertSame([], $this->providers->renew($config, $identity)->groups);
+    }
+
+    /**
+     * Invalid or null group values must not silently become an empty list or trigger a fallback.
+     *
+     * @param ClaimOverrides $token
+     * @param array<string,mixed> $userInfo
+     */
+    #[TestWith([['groups' => 'staff'], []])]
+    #[TestWith([['groups' => null], []])]
+    #[TestWith([['groups' => ['staff', '']], []])]
+    #[TestWith([[], ['groups' => null]])]
+    #[TestWith([[], ['groups' => [false]]])]
+    public function testMalformedGroupClaimIsRejected(array $token, array $userInfo): void
+    {
+        $this->responses->append(self::json(self::METADATA));
+        $begin = $this->providers->begin(self::CONFIG, self::CALLBACK, 'state');
+        $this->exchange($begin['context']['nonce'], $token, userInfo: $userInfo);
+        $this->expectException(IdentityFailure::class);
+        $this->providers->finish(self::CONFIG, self::CALLBACK, 'code', $begin['context']);
     }
 
     /**
@@ -187,7 +232,7 @@ final class OpenIdTest extends TestCase
         string $nonce,
         array $override = [],
         bool $differentSigner = false,
-        array $userInfo = [],
+        array $userInfo = ['groups' => ['editor']],
     ): void {
         $claims = $override + [
             'sub' => 'same-user', 'iss' => self::ISSUER, 'aud' => ['gateway'], 'azp' => 'gateway',
@@ -207,7 +252,6 @@ final class OpenIdTest extends TestCase
             self::json($userInfo + [
                 'sub' => 'same-user',
                 'preferred_username' => 'test',
-                'groups' => ['editor'],
                 'weather_key' => 'one',
             ]),
         );

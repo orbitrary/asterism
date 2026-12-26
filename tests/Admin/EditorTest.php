@@ -81,9 +81,9 @@ final class EditorTest extends PortalCase
     {
         $member = new Principal('member', 'Member', []);
         $names = ['read' => new Policy(Decision::Permit)];
-        $options = new DiscoveryOptions(0, true, $names, levels: ['read' => 'hidden']);
+        $options = new DiscoveryOptions(0, $names, levels: ['read' => 'hidden']);
         self::assertFalse($options->visible($member, new Policy(), Decision::Deny));
-        $options = new DiscoveryOptions(0, true, ['*' => new Policy(Decision::Permit)], levels: ['read' => 'hidden']);
+        $options = new DiscoveryOptions(0, ['*' => new Policy(Decision::Permit)], levels: ['read' => 'hidden']);
         self::assertTrue($options->visible($member, new Policy(), Decision::Deny));
     }
 

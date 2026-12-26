@@ -89,8 +89,6 @@ connections:
         - {type: claim, claim: git_token}
         - {type: exchange, audience: git}
         - {type: personal}
-    discovery:
-      scope: personal
     tools:
       - file: asterism/git-tools.yaml
 
@@ -200,10 +198,9 @@ enabled fragment directory. Treat every active file as operator-controlled.
 
 ## Discovery and refresh
 
-When tools are omitted or empty, discover all supported operations on first
-use. A nonempty list selects explicit names, file entries or glob matches
-such as `get_*`. Reject a nonempty selection that expands to zero entries.
-Fetch missing schemas as needed. Apply all matching group
+Collect all upstream definitions during manual discovery. When tools are
+omitted or empty, select all supported operations. A nonempty list selects
+explicit names, file entries or glob matches such as `get_*`. Apply all matching group
 restrictions and reject ambiguous overrides. Discovery never changes YAML.
 Detect Swagger 2.0 and OpenAPI 3.0 or 3.1 from the document. Read each
 format directly into the same argument schema and HTTP mapping. Use the
@@ -240,10 +237,11 @@ when the service and its discovery rules allow inspection. Keep this review
 separate from the published catalog. Never expose candidates to MCP, OpenAPI
 or `ask` until a selector matches and the caller's policy allows visibility.
 
-Use `personal` scope by default. Partition discovery by service, principal and
-effective authorization context, including credential version. Allow `shared`
-only for a common service identity with a user-independent catalog. Always
-apply caller policy after retrieval.
+Publish one catalog per connection. Remote discovery uses only the configured
+service credential or anonymous access. Local specifications need no login.
+Reapply selectors, group rules and personal restrictions to the catalog on
+every request. Resolve execution credentials only for an authorized call.
+The upstream decides whether that credential can perform the operation.
 
 - Serialize manual publication for each catalog. Until success, readers can
   use a matching snapshot. A cold read reports `discovery_required`.
@@ -254,8 +252,8 @@ apply caller policy after retrieval.
 
 Read configuration changes on the next request. Fingerprint normalized
 sections and their transitive file dependencies. Keep a single discovery
-snapshot per service and owner. Verify
-the target, credential and authorization fingerprints on every read. Only
+snapshot per service. Verify the target, discovery credential and
+specification revision on every read. Only
 replace the stored version after a successful refresh. Keep a consistent
 configuration snapshot for one request. Reject invalid changes in the
 affected scope and fail closed if policy or identity configuration cannot
@@ -293,9 +291,11 @@ LDAP over TLS is an alternative login source. Configured API keys provide
 direct bearer access. Namespace identities by issuer and subject or by local
 provider and immutable ID. Never key ownership by display name.
 
-Keep usernames, groups and claims from external sources in a short-lived cache.
-Refresh them from the identity source on expiry. Require login again if fresh
-claims cannot be obtained. A cached catalog never grants access.
+At each verified external browser sign-in, replace synchronized memberships
+with exact matches for [known groups](identity.md#group-synchronization).
+Keep manual groups and roles separate. Browser, API and MCP requests use the
+same stored memberships. Refresh short-lived provider proofs and credentials
+independently. A cached catalog never grants access.
 
 Resolve credentials in configured order per service. The
 [example configuration](examples/oidc.yaml) uses

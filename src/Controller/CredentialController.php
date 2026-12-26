@@ -141,7 +141,7 @@ final readonly class CredentialController
         $caller = '' !== ($form['key'] ?? '')
             ? $config->authenticate('Bearer ' . $form['key'])
             : ($config->security->accounts
-                ? $this->browser->current($request, $config)?->principal()
+                ? $this->browser->principal($request, $config)
                 : $this->sessions->browser($request, $config));
         if (!$caller) {
             throw new ToolFailure('unauthorized', 401);

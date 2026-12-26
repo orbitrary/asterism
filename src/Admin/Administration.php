@@ -27,8 +27,8 @@ final readonly class Administration
         'users.resend' => ['id'],
         'settings.show' => [],
         'settings.update' => [],
-        'tools.list' => ['connection', 'search', 'user'],
-        'discover' => ['connection', 'user'],
+        'tools.list' => ['connection', 'search'],
+        'discover' => ['connection'],
         'definitions.show' => [],
         'sync.import' => ['revision'],
         'sync.export' => ['revision'],
@@ -57,7 +57,7 @@ final readonly class Administration
     {
         self::validate($action, $input);
         try {
-            $result = $this->dispatch($action, $input, $actor ?? new Principal('console', 'console', [], 'system'));
+            $result = $this->dispatch($action, $input);
         } catch (ToolFailure) {
             throw new \DomainException('discover' === $action ? 'discovery_failed' : 'invalid_definition');
         } catch (InvalidConfiguration | \JsonException | \TypeError | \ValueError) {
@@ -83,7 +83,7 @@ final readonly class Administration
         foreach ((array) $input as $key => $value) {
             $valid = match ($key) {
                 'definition' => $value instanceof \stdClass,
-                'groups' => is_array($value),
+                'groups', 'permit', 'deny' => is_array($value) && array_is_list($value),
                 'select' => is_bool($value),
                 'specification' => null === $value || is_string($value),
                 default => is_string($value),
@@ -95,7 +95,7 @@ final readonly class Administration
     }
 
     /** @return array<string,mixed> */
-    private function dispatch(string $action, #[\SensitiveParameter] \stdClass $data, Principal $actor): array
+    private function dispatch(string $action, #[\SensitiveParameter] \stdClass $data): array
     {
         if (isset(DefinitionEditor::ACTIONS[$action])) {
             return ['revision' => $this->editor->edit($action, $data)];
@@ -126,15 +126,9 @@ final readonly class Administration
                 return ['user' => $this->accounts->require($user->id)->summary()];
             });
         }
-        if ('discover' === $action || 'tools.list' === $action) {
-            $caller = isset($data->user) ? $this->config->load()->principal($data->user) : $actor;
-
-            return 'discover' === $action
-                ? $this->inventory->discover($data->connection ?? '', $caller)
-                : ['tools' => $this->inventory->tools($caller, $data->connection ?? '', $data->search ?? '')];
-        }
-
         return match ($action) {
+            'discover' => $this->inventory->discover($data->connection ?? ''),
+            'tools.list' => ['tools' => $this->inventory->tools($data->connection ?? '', $data->search ?? '')],
             'users.create' => $this->create($data),
             'users.list' => ['users' => $this->accounts->users()],
             'settings.show' => ['fields' => $this->settings->fields()],

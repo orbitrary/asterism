@@ -20,9 +20,10 @@ final readonly class Settings
         'mail' => ['MAILER_DSN' => '', 'MAILER_FROM' => ''],
         'identity' => [
             'ASTERISM_LOGIN' => 'profile', 'OIDC_ISSUER' => '', 'OIDC_CLIENT_ID' => '', 'OIDC_CLIENT_SECRET' => '',
+            'OIDC_GROUPS_CLAIM' => 'groups', 'OIDC_GROUPS_SCOPE' => '',
             'LDAP_HOST' => '', 'LDAP_PORT' => '636', 'LDAP_BASE_DN' => '', 'LDAP_BIND_DN' => '',
             'LDAP_BIND_PASSWORD' => '', 'LDAP_USERNAME' => 'uid', 'LDAP_SUBJECT' => 'entryUUID',
-            'LDAP_MAIL' => 'mail', 'LDAP_VERIFIED' => '',
+            'LDAP_MAIL' => 'mail', 'LDAP_VERIFIED' => '', 'LDAP_GROUPS' => 'memberOf',
         ],
         'ask' => [
             'ASTERISM_ASK_ENABLED' => '0', 'ASTERISM_ASK_URL' => '', 'ASTERISM_ASK_MODEL' => '',
@@ -145,8 +146,12 @@ final readonly class Settings
                 throw new \DomainException('invalid_setting');
             }
         }
+        // A group scope is one OAuth scope-token (RFC 6749 section 3.3).
         if (
             ($values['MAILER_FROM'] && !filter_var($values['MAILER_FROM'], FILTER_VALIDATE_EMAIL))
+            || !preg_match('/\A[a-zA-Z0-9_.:\/-]{1,128}\z/', $values['OIDC_GROUPS_CLAIM'])
+            || !preg_match('/\A[\x21\x23-\x5b\x5d-\x7e]{0,512}\z/', $values['OIDC_GROUPS_SCOPE'])
+            || '' === $values['LDAP_GROUPS']
             || !ctype_digit($values['LDAP_PORT'])
             || (int) $values['LDAP_PORT'] < 1 || (int) $values['LDAP_PORT'] > 65535
             || !ctype_digit($values['ASTERISM_WATCH_SECONDS']) || (int) $values['ASTERISM_WATCH_SECONDS'] > 86400
@@ -154,7 +159,7 @@ final readonly class Settings
         ) {
             throw new \DomainException('invalid_setting');
         }
-        foreach (['LDAP_USERNAME', 'LDAP_SUBJECT', 'LDAP_MAIL', 'LDAP_VERIFIED'] as $name) {
+        foreach (['LDAP_USERNAME', 'LDAP_SUBJECT', 'LDAP_MAIL', 'LDAP_VERIFIED', 'LDAP_GROUPS'] as $name) {
             if ('' !== $values[$name] && !preg_match('/\A[a-zA-Z][a-zA-Z0-9-]*\z/', $values[$name])) {
                 throw new \DomainException('invalid_setting');
             }

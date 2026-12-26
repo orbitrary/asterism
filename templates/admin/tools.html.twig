@@ -23,16 +23,6 @@
                 <option value="root-{{ prefix }}" {% if connection == 'root-' ~ prefix %}selected{% endif %}>{{ 'admin.published'|trans }} ({{ prefix }})</option>
             {% endfor %}
         </select>
-        {% if personal and not workflow %}
-            <select name="user" aria-label="{{ 'admin.viewFor'|trans }}">
-                <option value="">{{ 'admin.ownListing'|trans }}</option>
-                {% for member in personal %}
-                    {% if member.id != user.id and member.role != 'inactive' and not member.pending %}
-                        <option value="{{ member.id }}" {% if viewer == member.id %}selected{% endif %}>{{ member.email }}</option>
-                    {% endif %}
-                {% endfor %}
-            </select>
-        {% endif %}
         <button>{{ 'ui.filter'|trans }}</button>
     </form>
     <table class="inventory">
@@ -58,6 +48,14 @@
                             <input type="hidden" name="name" value="{{ row.name }}">
                             {% if unselected %}<input type="hidden" name="select" value="1">{% endif %}
                             {{ controls.level(row.access, row.qualified) }}
+                            <details class="tool-groups">
+                                <summary>{{ 'ui.groups'|trans }}{% if row.permit or row.deny %} ({{ row.permit|length + row.deny|length }}){% endif %}</summary>
+                                {% for group in ['permit','deny'] %}
+                                    <label>{{ ('admin.' ~ group)|trans }}
+                                        <input name="{{ group }}" value="{{ controls.groups(row[group]) }}" aria-label="{{ ('admin.' ~ group)|trans }} · {{ row.qualified }}">
+                                    </label>
+                                {% endfor %}
+                            </details>
                         </form>
                     </td>
                     <td><button form="permission-{{ loop.index }}" aria-label="{{ (unselected ? 'admin.selectTool' : 'ui.save')|trans }} · {{ row.qualified }}">{{ (unselected ? 'admin.selectTool' : 'ui.save')|trans }}</button></td>

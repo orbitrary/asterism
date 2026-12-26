@@ -9,7 +9,7 @@ use App\Storage\Database;
 use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Durable manual discovery. Never unserialize classes or mix a private listing with a shared one.
+ * Durable manual discovery. Restore only validated upstream contracts.
  *
  * @phpstan-import-type Snapshot from CatalogSlot
  */
@@ -25,9 +25,7 @@ final readonly class ListingStore
         $json = json_encode($snapshot, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
         $this->db->transaction(function () use ($slot, $json) {
             $this->db->put($slot->key, $json);
-            if ($slot->shared) {
-                $this->events?->dispatch($slot);
-            }
+            $this->events?->dispatch($slot);
         });
     }
 

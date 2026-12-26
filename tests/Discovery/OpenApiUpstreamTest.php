@@ -120,13 +120,13 @@ final class OpenApiUpstreamTest extends TestCase
         );
         $caller = new Principal('alex', 'alex', []);
         $service = $this->service('good');
-        self::assertCount(1, $discovery->operations($service, $caller, refresh: true));
+        self::assertCount(1, $discovery->operations($service, refresh: true));
         $clock->sleep(3601);
         try {
-            $discovery->operations($service, $caller, refresh: true);
+            $discovery->operations($service, refresh: true);
             self::fail('OpenAPI used a stale catalog after a refusal.');
         } catch (ToolFailure) {
-            self::assertSame([], $discovery->previous($service, $caller));
+            self::assertSame([], $discovery->previous($service));
         }
         self::assertSame(2, $http->getRequestsCount());
     }
@@ -158,17 +158,17 @@ final class OpenApiUpstreamTest extends TestCase
         $config = new GatewayConfig([], $connections, Decision::Permit, []);
         $caller = new Principal('alex', 'alex', []);
         try {
-            $discovery->operations($connections['bad'], $caller, refresh: true);
+            $discovery->operations($connections['bad'], refresh: true);
             self::fail('The unavailable specification was published.');
         } catch (ToolFailure $error) {
             self::assertSame('specification_unavailable', $error->getMessage());
         }
-        $discovery->operations($connections['good'], $caller, refresh: true);
+        $discovery->operations($connections['good'], refresh: true);
         $search = $gateway->run(new Catalog($caller, $config, $discovery), 'list', ['search' => 'forecast']);
 
         self::assertSame(['good_forecast'], array_column($search['items'], 'name'));
         self::assertSame(['bad' => 'discovery_required'], (array) $search['unavailable']);
-        self::assertSame([], $discovery->previous($connections['bad'], $caller));
+        self::assertSame([], $discovery->previous($connections['bad']));
         $result = $gateway->run(new Catalog($caller, $config, $discovery), 'call', [
             'tool' => 'good_forecast', 'arguments' => new \stdClass(),
         ]);
@@ -201,7 +201,7 @@ final class OpenApiUpstreamTest extends TestCase
             new Policy(),
             [],
             'synthetic-token',
-            new DiscoveryOptions(60, false, []),
+            new DiscoveryOptions(60, []),
             new OpenApiSource('/openapi.yaml'),
         );
     }

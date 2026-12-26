@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Admin;
 
 use App\Access\Decision;
-use App\Catalog\DiscoveryOptions;
 use App\Configuration\ConfigLoader;
 use App\Credentials\ServiceSecrets;
 
@@ -19,7 +18,7 @@ final readonly class DefinitionEditor
         'connections.delete' => ['connection', 'revision'],
         'tools.save' => ['definition', 'connection', 'edit', 'revision'],
         'tools.delete' => ['name', 'connection', 'prefix', 'revision'],
-        'permissions.set' => ['access', 'name', 'connection', 'prefix', 'select', 'revision'],
+        'permissions.set' => ['access', 'name', 'connection', 'prefix', 'select', 'permit', 'deny', 'revision'],
     ];
 
     public function __construct(
@@ -88,11 +87,6 @@ final readonly class DefinitionEditor
         }
         if (false === $index) {
             $node->tools ??= [];
-            if (in_array($node->type ?? '', ['mcp', 'openapi'], true)) {
-                $node->discovery ??= new \stdClass();
-                $providers = array_column($node->auth->providers ?? [], 'type');
-                $node->discovery->scope ??= array_diff($providers, ['service']) ? 'personal' : 'shared';
-            }
             $doc->connections[] = $node;
         } else {
             $node->tools ??= $doc->connections[$index]->tools;
@@ -167,7 +161,7 @@ final readonly class DefinitionEditor
         }
     }
 
-    /** Preserve permit/deny groups, wildcard selections and fixed argument bindings. */
+    /** Change only the selected declaration. Missing group fields preserve their current values. */
     private static function permission(\stdClass $doc, \stdClass $input): \stdClass
     {
         $parent = isset($input->connection) ? self::service($doc, $input->connection) : $doc;
@@ -178,46 +172,21 @@ final readonly class DefinitionEditor
         ) {
             throw new \DomainException('invalid_definition');
         }
-        if (!isset($input->name) && $parent !== $doc) {
-            self::level($parent, $level);
+        if (!isset($input->name)) {
+            SelectorEditor::rules($parent, $input);
+        } elseif (in_array($parent->type ?? '', ['mcp', 'openapi'], true)) {
+            SelectorEditor::discovered($parent, $input);
+        } else {
+            foreach ($parent->tools as $tool) {
+                if ($tool->name === $input->name && ($tool->prefix ?? null) === ($input->prefix ?? null)) {
+                    SelectorEditor::rules($tool, $input);
 
-            return $doc;
-        }
-        if (in_array($parent->type ?? '', ['mcp', 'openapi'], true)) {
-            $name = $input->name;
-            if (null === DiscoveryOptions::fromConfig($parent)->select($name)) {
-                if (true !== ($input->select ?? false)) {
-                    throw new \DomainException('unselected');
+                    return $doc;
                 }
-                $parent->tools[] = (object) ['name' => $name];
             }
-            $parent->discovery ??= new \stdClass();
-            $parent->discovery->access ??= new \stdClass();
-            if ('inherit' === $level) {
-                unset($parent->discovery->access->$name);
-            } else {
-                $parent->discovery->access->$name = $level;
-            }
-
-            return $doc;
-        }
-        foreach ($parent->tools as $tool) {
-            if ($tool->name === ($input->name ?? '') && ($tool->prefix ?? null) === ($input->prefix ?? null)) {
-                self::level($tool, $level);
-
-                return $doc;
-            }
+            throw new \DomainException('invalid_definition');
         }
 
-        throw new \DomainException('invalid_definition');
-    }
-
-    /** Direct edits replace a previous state or fallback without changing group membership requirements. */
-    private static function level(\stdClass $node, string $level): void
-    {
-        unset($node->policy, $node->state, $node->access);
-        if ('inherit' !== $level) {
-            $node->access = $level;
-        }
+        return $doc;
     }
 }

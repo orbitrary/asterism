@@ -80,7 +80,7 @@ final readonly class Sessions
         return $id;
     }
 
-    /** A cache miss requires current groups from the same directory or identity endpoint. */
+    /** Refresh external proof and service credentials without replacing stored account memberships. */
     public function resolve(#[\SensitiveParameter] string $sessionId, GatewayConfig $config): ?Principal
     {
         $record = $this->vault->get('login', $sessionId);

@@ -94,7 +94,32 @@ final readonly class ConfigLoader
                 : null,
             ConfirmationSettings::fromConfig($root, $security->origin, $this->vault),
             $this->users,
+            self::knownGroups($root),
         );
+    }
+
+    /** @return list<string> Only local declarations count. Never inspect remote schemas or tool arguments. */
+    private static function knownGroups(\stdClass $root): array
+    {
+        $names = [];
+        foreach ($root->users as $user) {
+            foreach ($user->groups ?? [] as $group) {
+                $names[$group] = $group;
+            }
+        }
+        foreach ([$root, ...$root->connections] as $node) {
+            $policy = $node === $root ? ($node->settings->config ?? null) : $node;
+            $overrides = array_values((array) ($node->discovery->groups ?? []));
+            foreach ([$policy, ...($node->tools ?? []), ...$overrides] as $rule) {
+                foreach (['permit', 'deny'] as $key) {
+                    foreach ($rule->$key ?? [] as $group) {
+                        $names[$group] = $group;
+                    }
+                }
+            }
+        }
+
+        return array_values($names);
     }
 
     /** Ignore Symfony CLI's automatic HTTP routing address only when its project URL matches exactly. */

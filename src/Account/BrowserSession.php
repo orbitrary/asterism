@@ -57,8 +57,26 @@ final readonly class BrowserSession
         return $session->get('account')[2] ?? false;
     }
 
-    /** An expired external profile must also end the browser session. */
+    /** Return the active account, including a reset session only on its password page. */
     public function current(Request $request, GatewayConfig $config, bool $passwordPage = false): ?Account
+    {
+        return $this->identity($request, $config, $passwordPage)['account'] ?? null;
+    }
+
+    /** Keep the account's stable ownership and the provider proof validated for this request. */
+    public function principal(Request $request, GatewayConfig $config): ?Principal
+    {
+        $identity = $this->identity($request, $config);
+
+        return $identity ? $identity['account']->principal($identity['profile']) : null;
+    }
+
+    /**
+     * An expired external proof ends the session. Only local sign-ins may have a null profile.
+     *
+     * @return array{account: Account, profile: ?Principal}|null
+     */
+    public function identity(Request $request, GatewayConfig $config, bool $passwordPage = false): ?array
     {
         $session = $request->getSession();
         if (!$state = $session->get('account')) {
@@ -66,10 +84,11 @@ final readonly class BrowserSession
         }
         [$id, $revision, $reset, $external] = $state;
         $account = $this->accounts->find('id', $id);
+        $profile = null;
         if (
             !$account?->active() || $revision !== $account->revision
             || $session->get('last', 0) + $config->confirmation->sessionTtl <= time()
-            || ($external && !$this->profile($session, $config, $account))
+            || (null !== $external && !($profile = $this->profile($external, $config, $account)))
         ) {
             $session->invalidate();
 
@@ -80,16 +99,12 @@ final readonly class BrowserSession
         }
         $session->set('last', time());
 
-        return $account;
+        return ['account' => $account, 'profile' => $profile];
     }
 
     /** Restore the external subject only from the encrypted, short-lived provider session. */
-    public function profile(SessionInterface $session, GatewayConfig $config, Account $user): ?Principal
+    private function profile(#[\SensitiveParameter] string $id, GatewayConfig $config, Account $user): ?Principal
     {
-        $id = $session->get('account')[3] ?? null;
-        if (!$id) {
-            return null;
-        }
         $principal = $this->sessions->resolve($id, $config);
 
         return $principal && $principal->key() === $user->external

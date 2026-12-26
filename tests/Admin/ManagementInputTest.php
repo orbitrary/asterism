@@ -23,6 +23,8 @@ final class ManagementInputTest extends PortalCase
             ['connections.save', ['definition' => ['type' => 'mcp', 'id' => 'new', 'discovery' => []]]],
             ['users.assign', ['id' => $owner->id, 'role' => 'admin', 'group' => ['readers']]],
             ['connections.delete', ['connection' => 'api', 'revision' => null]],
+            ['discover', ['connection' => 'api', 'user' => $owner->id]],
+            ['tools.list', ['user' => $owner->id]],
         ];
         foreach ($cases as [$action, $input]) {
             $this->client->jsonRequest('POST', self::ORIGIN . '/api/admin/' . $action, $input, [

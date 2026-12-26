@@ -98,16 +98,16 @@ final readonly class AuthorizationController
             if ('callback' === $request->attributes->get('_route')) {
                 return new Response('', 404);
             }
-            $account = $this->browser->current($request, $config);
-            if (!$account) {
+            $identity = $this->browser->identity($request, $config);
+            if (!$identity) {
                 return $this->browser->login($request);
             }
-            $request->attributes->set('account', $account);
+            $request->attributes->set('account', $identity['account']);
         }
 
         return match ($request->attributes->get('_route')) {
             'authorize' => $this->authorize($request, $params, $config),
-            'consent' => $this->consent($request, $params, $config),
+            'consent' => $this->consent($request, $params, $config, $identity['profile'] ?? null),
             'callback' => $this->callback($request, $params, $config),
             default => new Response('', 404),
         };
@@ -145,8 +145,12 @@ final readonly class AuthorizationController
      *
      * @param array<string, string> $form
      */
-    private function consent(Request $request, #[\SensitiveParameter] array $form, GatewayConfig $config): Response
-    {
+    private function consent(
+        Request $request,
+        #[\SensitiveParameter] array $form,
+        GatewayConfig $config,
+        #[\SensitiveParameter] ?Principal $profile,
+    ): Response {
         $settings = $config->security;
         if ($request->headers->get('Origin') !== $settings->origin) {
             throw new OAuthFailure('invalid_request');
@@ -168,7 +172,6 @@ final readonly class AuthorizationController
         $this->server->validate($query, $settings->resource());
         if ($settings->accounts) {
             $account = $request->attributes->get('account');
-            $profile = $this->browser->profile($request->getSession(), $config, $account);
             $id = $this->sessions->open($profile ?? $account->principal(), $config, $account);
             $uri = $this->server->complete($query, $settings->resource(), $id, true, $settings->origin);
             $this->clients->authorize($account, $query['client_id'], $id);

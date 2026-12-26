@@ -30,7 +30,9 @@
                     </select>
                 </form>
             </td>
-            <td><input form="member-{{ loop.index }}" name="groups" aria-label="{{ 'ui.groups'|trans }} · {{ member.email }}" value="{{ controls.groups(member.groups) }}"></td>
+            <td><input form="member-{{ loop.index }}" name="groups" aria-label="{{ 'ui.groups'|trans }} · {{ member.email }}" value="{{ controls.groups(member.groups) }}">
+                {% if member.externalGroups %}<small>{{ 'admin.externalGroups'|trans }} · {{ controls.groups(member.externalGroups) }}</small>{% endif %}
+            </td>
             <td><button form="member-{{ loop.index }}">{{ 'ui.save'|trans }}</button>
                 {% if member.pending %}
                     <form method="post">

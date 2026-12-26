@@ -22,8 +22,22 @@ signal, configure the [email flow](administration.md#verify-email-addresses).
 The first verified match links the provider and immutable subject. A linked
 address can only change through that identity. New accounts need an admin
 to activate them. Provider group membership alone cannot activate a user.
-Local sign-in and API keys use the admin-assigned groups. A fresh external
-profile can add groups for that login.
+
+## Group synchronization
+
+Each successful external browser sign-in to an active account replaces
+its previous provider groups. Asterism keeps only exact, case-sensitive
+matches for group names already used in a `permit` or `deny` rule, assigned
+by an administrator or listed on a static user in the installed profile.
+An empty or missing list clears previous provider groups. Local assignments and the
+account role stay unchanged.
+
+Browser sessions, OAuth clients and personal API keys use the same combined
+memberships. Group changes at the provider take effect at the next external
+sign-in. Until then, API keys retain the previous access. A change to the stored
+provider groups invalidates earlier browser sessions and OAuth grants.
+Authorize clients again. Existing API keys continue to work with the new
+groups. For immediate suspension, deactivate the account in Asterism.
 
 ## OpenID Connect
 
@@ -60,13 +74,20 @@ issuer and audience. The client must be the sole audience. A supplied `azp`
 must equal the client ID. Asterism verifies `at_hash` when present. It uses
 `client_secret_basic` by default and supports advertised `client_secret_post`.
 
-The default scopes are `openid`, `email` and `profile`. Asterism requests `openid` and `email`.
+The default scopes are `openid`, `email` and `profile`. The administration
+form accepts one additional group scope and a custom group claim name.
+The YAML profile supports a complete scope list. Asterism always requests
+`openid` and `email` for managed accounts.
 Configure the provider to return your selected fields from its JSON UserInfo
 endpoint. Choose scopes the provider supports. The [UserInfo subject](https://openid.net/specs/openid-connect-core-1_0.html#UserInfoResponse)
-must match the ID token's `sub`. Mutable fields, including the email address,
-come from UserInfo so Asterism can reread them during the session. If
+must match the ID token's `sub`. The email address comes from UserInfo. If
 UserInfo omits `email_verified`, a verified ID token can supply that proof
 for the exact same address. An explicit `false` in UserInfo wins.
+
+At sign-in, Asterism uses the configured group field from UserInfo,
+including an explicit empty list. Only if the field is absent does it
+read the same field from the verified ID token. A malformed group list
+fails sign-in. Profile renewal never reuses a previous ID token.
 
 ## OAuth without OpenID Connect
 
@@ -141,8 +162,8 @@ The issuer is a unique directory identifier, prefixed with `ldap:` internally.
 ## Claim mapping and expiry
 
 For HTTP providers, `username` defaults to `preferred_username` and falls
-back to the subject if absent. Groups default to an empty list when the
-configured field is absent. Supply a list of strings and match your access
+back to the subject if absent. Groups default to an empty list when all
+sources omit the field. Supply a list of strings and match your access
 rules to the exact names returned by the provider. Field names refer to
 top-level properties.
 
@@ -158,10 +179,12 @@ auth:
 ```
 
 Set `claims_ttl` to 10 through 300 seconds. The default is 60. Asterism
-refreshes the profile on demand. If the cached profile is unreadable, Asterism
-asks the provider for fresh data. A changed subject, expired login or failed
-lookup requires a new login. The provider's access token stays separate from
-the gateway bearer token. Asterism keeps the provider token in the encrypted
+refreshes the profile on demand. Renewal can refresh upstream credentials
+but does not [synchronize groups](#group-synchronization). Local sign-in and
+personal API keys have no provider credentials. If the cached profile is
+unreadable, Asterism asks the provider for fresh data. A changed subject,
+expired login or failed lookup requires a new login. The provider's access
+token stays separate from the gateway bearer token. Asterism keeps it in the encrypted
 login record to renew UserInfo or perform token exchange. The login ends at
 provider access token expiry when known, or after eight hours at the latest.
 

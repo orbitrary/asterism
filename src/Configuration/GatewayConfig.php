@@ -18,6 +18,7 @@ final readonly class GatewayConfig
      * @param array<string, Principal> $accounts Keyed by the SHA-256 digest of a random API key.
      * @param array<string, Connection> $connections
      * @param list<string> $help
+     * @param list<string> $knownGroups Names explicitly configured in this profile.
      */
     public function __construct(
         private array $accounts,
@@ -31,6 +32,7 @@ final readonly class GatewayConfig
         public ?ConfigTool $authoring = null,
         public ConfirmationSettings $confirmation = new ConfirmationSettings(),
         private ?Accounts $users = null,
+        public array $knownGroups = [],
     ) {
     }
 

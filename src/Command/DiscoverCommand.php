@@ -11,7 +11,6 @@ use App\Catalog\Entry;
 use App\Catalog\Operation;
 use App\Configuration\ConfigLoader;
 use App\Configuration\InvalidConfiguration;
-use App\Credentials\Resolver;
 use App\Discovery\Discovery;
 use App\Gateway\ToolFailure;
 use App\Storage\StorageFailure;
@@ -45,7 +44,6 @@ final readonly class DiscoverCommand
     public function __construct(
         private ConfigLoader $config,
         private Discovery $discovery,
-        private ?Resolver $resolver = null,
     ) {
     }
 
@@ -113,10 +111,6 @@ final readonly class DiscoverCommand
                 continue;
             }
 
-            if ($target->auth && null === $target->openApi?->contents) {
-                $target = $this->resolver?->resolve($target, $caller, $config->security)
-                    ?? throw new InvalidConfiguration('No credential resolver.');
-            }
             $data[$target->id] = $this->listing($target, $caller, $config->default, $mode, $dryRun);
         }
 
@@ -138,10 +132,10 @@ final readonly class DiscoverCommand
         bool $dryRun,
     ): array {
         if ('candidates' === $mode) {
-            return $this->discovery->candidates($target, $caller);
+            return $this->discovery->candidates($target);
         }
 
-        $previous = 'diff' === $mode ? $this->discovery->previous($target, $caller) : [];
+        $previous = 'diff' === $mode ? $this->discovery->previous($target) : [];
         $snapshot = $this->discovery->inspect($target, $caller, $default, $dryRun);
         $entries = $this->visible($target, $caller, $default, $snapshot['tools']);
 
@@ -223,6 +217,9 @@ final readonly class DiscoverCommand
         $rows = [];
         foreach ($entries as $name => $entry) {
             $rule = $entry->operation->policy;
+            if ($rule->required) {
+                throw new InvalidConfiguration('Use the full definition export to preserve overlapping group rules.');
+            }
             $alias = (string) $name !== $entry->operation->upstreamName;
             $rows[] = array_filter([
                 'name' => (string) $name,

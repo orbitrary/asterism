@@ -38,7 +38,7 @@ final class OpenApiProxyTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         $this->http = new MockHttpClient();
         self::getContainer()->set('asterism.upstream_client', $this->http);
-        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
     }
 
     protected function tearDown(): void
@@ -117,7 +117,7 @@ final class OpenApiProxyTest extends WebTestCase
     {
         $path = $this->root . '/asterism/issues.yaml';
         file_put_contents($path, str_replace('enum: [open, closed]', 'format: date', file_get_contents($path)));
-        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
         $this->client->jsonRequest('POST', '/api/tools/tr_list_issues', ['project' => 'a', 'state' => 'tomorrow']);
         self::assertResponseStatusCodeSame(400);
         self::assertSame(0, $this->http->getRequestsCount());
@@ -131,7 +131,7 @@ final class OpenApiProxyTest extends WebTestCase
         $file = $this->root . '/asterism/issues.yaml';
         file_put_contents($file, str_replace('list_issues', 'list_projects', file_get_contents($file)));
         self::assertSame('discovery_required', $this->mcp('help', ['tool' => 'tr_list_issues'])['error']);
-        ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
         self::assertSame('unknown_tool', $this->mcp('help', ['tool' => 'tr_list_issues'])['error']);
         self::assertSame('tr_list_projects', $this->mcp('help', ['tool' => 'tr_list_projects'])['name']);
         file_put_contents($file, 'invalid: document');
@@ -154,7 +154,7 @@ final class OpenApiProxyTest extends WebTestCase
             $this->http->setResponseFactory($this->response(...));
             self::assertSame('tracker', $this->mcp('list', [])['items'][0]['id']);
             self::assertSame(0, $this->http->getRequestsCount());
-            ManualDiscovery::publish(self::getContainer(), 'tracker', 'local-alex');
+            ManualDiscovery::publish(self::getContainer(), 'tracker');
             $schema = $this->mcp('help', ['tool' => 'tr_list_issues'])['inputSchema'];
             self::assertSame(['open', 'closed'], $schema['properties']['state']['enum']);
             $this->client->jsonRequest('POST', '/api/tools/tr_list_issues', ['project' => 'abc', 'state' => 'other']);

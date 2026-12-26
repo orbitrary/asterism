@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Account;
 
+use App\Access\Principal;
 use App\Storage\Database;
 
 /** The sole writer for account identity, activation and credential changes. */
@@ -20,8 +21,14 @@ final readonly class Accounts
     public function users(): array
     {
         $rows = $this->db->run('SELECT * FROM asterism_accounts ORDER BY created DESC, email');
+        $groups = $this->db->run("SELECT slot, payload FROM asterism_state WHERE slot LIKE 'sso-groups.%'")
+            ->fetchAll(\PDO::FETCH_KEY_PAIR);
 
-        return array_map(static fn ($row) => Account::fromRow($row)->summary(), $rows->fetchAll());
+        return array_map(static function ($row) use ($groups) {
+            $row['external_groups'] = $groups['sso-groups.' . $row['id']] ?? null;
+
+            return Account::fromRow($row)->summary();
+        }, $rows->fetchAll());
     }
 
     /** Validate and canonicalize once before any identity match. */
@@ -47,6 +54,9 @@ final readonly class Accounts
             return null;
         }
         $row['blocked'] = $this->db->get('blocked.' . $row['id']);
+        if (null !== $row['external_id']) {
+            $row['external_groups'] = $this->db->get('sso-groups.' . $row['id']);
+        }
 
         return Account::fromRow($row);
     }
@@ -94,7 +104,7 @@ final readonly class Accounts
             throw new \DomainException('address_taken');
         }
         $id = bin2hex(random_bytes(16));
-        $owner = (new \App\Access\Principal($id, $email, [], 'account'))->key();
+        $owner = (new Principal($id, $email, [], 'account'))->key();
         $this->db->run(
             'INSERT INTO asterism_accounts (id,email,owner_key,user_role,password_hash,verified,must_verify,'
             . 'revision,membership,external_id,created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
@@ -128,6 +138,62 @@ final readonly class Accounts
         $this->db->run("UPDATE asterism_accounts SET user_role=?, membership=?, revision=?$revoke WHERE id=?", [
             $role, json_encode($groups, JSON_THROW_ON_ERROR), bin2hex(random_bytes(16)), $id,
         ]);
+    }
+
+    /**
+     * Replace only provider memberships. Never let a synchronized name define a group for the next login.
+     *
+     * @param list<string> $known Group names declared by the installed profile and active access rules.
+     */
+    public function synchronize(Account $user, #[\SensitiveParameter] Principal $identity, array $known): Account
+    {
+        return $this->db->transaction(function () use ($user, $identity, $known) {
+            $current = $this->require($user->id, $user->revision);
+            if (
+                !$current->active() || !$current->verified || $current->external !== $identity->key()
+                || $current->email !== self::email($identity->email ?? '')
+            ) {
+                throw new \DomainException('account_changed');
+            }
+            $groups = $this->matchGroups($identity->groups, $known);
+            if ($groups === $current->externalGroups) {
+                return $current;
+            }
+            $payload = $groups ? json_encode($groups, JSON_THROW_ON_ERROR) : null;
+            $this->db->put('sso-groups.' . $current->id, $payload);
+            $result = $this->db->run('UPDATE asterism_accounts SET revision=? WHERE id=? AND revision=?', [
+                bin2hex(random_bytes(16)), $current->id, $current->revision,
+            ]);
+            if (1 !== $result->rowCount()) {
+                throw new \DomainException('account_changed');
+            }
+
+            return $this->require($current->id);
+        });
+    }
+
+    /**
+     * Match exact names from access rules and manual assignments. Ignore the order of provider claims.
+     *
+     * @param list<string> $claims
+     * @param list<string> $known
+     * @return list<string>
+     */
+    private function matchGroups(#[\SensitiveParameter] array $claims, array $known): array
+    {
+        $allowed = array_fill_keys($known, true);
+        if (array_diff($claims, $known)) {
+            $rows = $this->db->run('SELECT membership FROM asterism_accounts WHERE membership <> ?', ['[]']);
+            foreach ($rows as $row) {
+                foreach (json_decode($row['membership'], true, flags: JSON_THROW_ON_ERROR) as $group) {
+                    $allowed[$group] = true;
+                }
+            }
+        }
+        $groups = array_values(array_intersect_key(array_combine($claims, $claims), $allowed));
+        sort($groups, SORT_STRING);
+
+        return $groups;
     }
 
     /** An account change invalidates all existing sessions, API keys and approval decisions. */

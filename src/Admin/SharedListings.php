@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Admin;
 
-use App\Access\Principal;
 use App\Catalog\Connection;
 use App\Configuration\DefinitionStore;
 use App\Configuration\GatewayConfig;
@@ -18,7 +17,7 @@ final readonly class SharedListings
     {
     }
 
-    /** Only matching, shared listings are portable. Never consult another account's credentials or catalog. */
+    /** Export matching contracts without resolving any personal credentials. */
     public function attach(\stdClass $definition, GatewayConfig $config): \stdClass
     {
         $tools = new \stdClass();
@@ -43,10 +42,10 @@ final readonly class SharedListings
     /** @return array<array-key,array{name:string,...}>|null Only a matching shared snapshot can inform validation. */
     public function read(Connection $service): ?array
     {
-        if (!$service->discovery?->shared) {
+        if (!$service->discovery) {
             return null;
         }
-        $slot = new CatalogSlot($service, new Principal('export', 'export', [], 'system'));
+        $slot = new CatalogSlot($service);
 
         return $slot->read($this->store->read($slot))['tools'] ?? null;
     }

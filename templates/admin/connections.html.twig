@@ -30,16 +30,6 @@
                     <form method="post" class="inline">
                         {{ controls.form(csrf, 'discover') }}
                         <input type="hidden" name="connection" value="{{ item.id }}">
-                        {% if item.discovery.scope|default('personal') == 'personal' %}
-                            <select name="user" aria-label="{{ 'admin.discoverFor'|trans }} · {{ item.name }}">
-                                <option value="">{{ 'admin.ownListing'|trans }}</option>
-                                {% for member in users %}
-                                    {% if member.id != user.id and member.role != 'inactive' and not member.pending %}
-                                        <option value="{{ member.id }}">{{ member.email }}</option>
-                                    {% endif %}
-                                {% endfor %}
-                            </select>
-                        {% endif %}
                         <button class="primary">{{ 'admin.discover'|trans }}</button>
                     </form>
                 {% endif %}

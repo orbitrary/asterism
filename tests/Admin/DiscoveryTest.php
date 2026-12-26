@@ -47,7 +47,7 @@ final class DiscoveryTest extends PortalCase
         $file = $this->root . '/spec.yaml';
         file_put_contents($file, self::API);
         $this->client->request('POST', self::ORIGIN . '/admin/connections?edit=', self::SERVICE + [
-            'action' => 'connections.save', 'scope' => 'shared',
+            'action' => 'connections.save',
             'revision' => $this->action('definitions.show')['revision'],
             'csrf' => $form->filterXPath('//input[@name="csrf"]')->first()->attr('value'),
         ], ['specification' => new UploadedFile($file, 'uploaded.yaml', test: true)]);
@@ -84,7 +84,7 @@ final class DiscoveryTest extends PortalCase
 
     #[TestWith(['personal'])]
     #[TestWith(['shared'])]
-    public function testCliPublicationAndPrivateScope(string $scope): void
+    public function testCliPublicationIgnoresLegacyScope(string $scope): void
     {
         $owner = $this->signIn();
         $this->action('settings.update', ['ASTERISM_AUTO_EXPORT' => '1', 'ASTERISM_EXPORT_DIR' => '.']);
@@ -100,12 +100,12 @@ final class DiscoveryTest extends PortalCase
         $result = $command->run(['service' => 'api', '--user' => $owner->id, '--report' => true]);
         self::assertSame(0, $result->statusCode, $result->getOutput());
         self::assertSame('https://reports.example.org/v1/docs/spec', $response->getRequestUrl());
-        $items = $this->action('tools.list', ['user' => $owner->id, 'connection' => 'api'])['tools'];
+        $items = $this->action('tools.list', ['connection' => 'api'])['tools'];
         self::assertSame('rp_read', $items[0]['qualified']);
-        self::assertCount('shared' === $scope ? 1 : 0, $this->action('tools.list')['tools']);
+        self::assertCount(1, $this->action('tools.list')['tools']);
         self::assertSame(1, $this->upstream->getRequestsCount());
         $file = ExchangeFiles::decode(file_get_contents($this->root . '/asterism.yaml'));
-        self::assertSame('shared' === $scope, isset($file->catalog->tools->api));
+        self::assertSame('read', $file->catalog->tools->api[0]->name);
     }
 
     /** Reuse the matching remote snapshot for validation, without rediscovering a changed definition. */
@@ -128,21 +128,20 @@ final class DiscoveryTest extends PortalCase
         self::assertSame(1, $this->upstream->getRequestsCount());
     }
 
-    public function testPersonalInventoryCanBeSelectedExplicitly(): void
+    public function testSingleInventoryWithoutAccountSelection(): void
     {
         $this->signIn();
-        $new = $this->action('users.create', ['email' => 'reviewer@example.org'])['user'];
-        $this->action('users.assign', ['id' => $new['id'], 'role' => 'user']);
         $this->action('connections.save', ['definition' => (object) (self::SERVICE + [
             'discovery' => (object) ['scope' => 'personal'],
         ]), 'specification' => self::API]);
-        $this->post('/admin/connections', ['action' => 'discover', 'connection' => 'api', 'user' => $new['id']]);
+        self::assertCount(0, $this->get('/admin/connections')->filterXPath('//select[@name="user"]'));
+        self::assertCount(0, $this->get('/admin/connections?edit=api')->filterXPath('//select[@name="scope"]'));
+        $this->post('/admin/connections', ['action' => 'discover', 'connection' => 'api']);
         self::assertResponseRedirects('/admin/connections', 303);
-        self::assertStringNotContainsString('rp_read', $this->get('/admin/tools')->text());
-        $page = $this->get('/admin/tools?connection=api&user=' . $new['id']);
+        $page = $this->get('/admin/tools?connection=api');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('rp_read', $page->text());
-        self::assertSame($new['id'], $page->filterXPath('//select[@name="user"]/option[@selected]')->attr('value'));
+        self::assertCount(0, $page->filterXPath('//select[@name="user"]'));
         self::assertSame(0, $this->upstream->getRequestsCount());
     }
 

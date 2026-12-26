@@ -27,11 +27,15 @@ final readonly class AdminForms
         if ('definitions.replace' === $action) {
             $fields['definition'] = ExchangeFiles::decode($request->request->getString('definition'));
         }
-        if ('discover' === $action && '' === ($fields['user'] ?? null)) {
-            unset($fields['user']);
-        }
-        if ('permissions.set' === $action && isset($fields['select'])) {
-            $fields['select'] = $request->request->getBoolean('select');
+        if ('permissions.set' === $action) {
+            if (isset($fields['select'])) {
+                $fields['select'] = $request->request->getBoolean('select');
+            }
+            foreach (['permit', 'deny'] as $name) {
+                if (isset($fields[$name])) {
+                    $fields[$name] = self::groups($request->request->getString($name));
+                }
+            }
         }
         if ('users.assign' === $action) {
             $fields['groups'] = self::groups($request->request->getString('groups'));
@@ -94,7 +98,7 @@ final readonly class AdminForms
         }
         if (in_array($node->type, ['mcp', 'openapi'], true)) {
             $node->discovery = ExchangeFiles::decode($form->getString('discovery', '{}'));
-            $node->discovery->scope = $form->getString('scope', 'shared');
+            unset($node->discovery->scope);
         }
         if ('openapi' === $node->type && ($specs = trim($form->getString('specs')))) {
             $node->specs = $specs;
