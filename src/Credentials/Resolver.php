@@ -10,7 +10,7 @@ use App\Configuration\SecuritySettings;
 use App\Gateway\Deadline;
 use App\Gateway\ToolFailure;
 
-/** Resolve once before discovery or execution. No upstream failure can trigger another attempt. */
+/** Resolve execution credentials once per request. No upstream failure can trigger another attempt. */
 final readonly class Resolver
 {
     public function __construct(private PersonalTokens $personal, private TokenExchange $exchange)

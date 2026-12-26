@@ -126,45 +126,48 @@ final class CredentialConfigTest extends TestCase
     }
 
     /**
-     * A provider chain cannot imply a service fallback or share a personalized catalog.
+     * A provider chain must explicitly configure its execution providers.
      *
      * @param Auth $auth
      */
     #[DataProvider('invalidAuthentication')]
-    public function testInvalidAuthentication(array $auth, string $reason, bool $shared = false): void
+    public function testInvalidAuthentication(array $auth, string $reason): void
     {
         $this->expectException(InvalidConfiguration::class);
         $this->expectExceptionMessage($reason);
-        $this->load(self::SETTINGS, $auth + ['type' => 'bearer'], $shared);
+        $this->load(self::SETTINGS, $auth + ['type' => 'bearer']);
     }
 
-    /** @return iterable<string, array{Auth, string, 2?: bool}> */
+    /** @return iterable<string, array{Auth, string}> */
     public static function invalidAuthentication(): iterable
     {
         $invalid = 'Invalid credential providers';
         yield 'claim outside allowlist' => [
             ['providers' => [['type' => 'claim', 'claim' => 'unapproved']]], 'Credential claim is not allowlisted',
         ];
-        yield 'unrequested service account' => [
-            ['providers' => [self::CLAIM], 'credentials' => self::SECRET],
-            $invalid
-        ];
         yield 'service without credentials' => [['providers' => [['type' => 'service']]], $invalid];
         yield 'no credential source' => [[], 'gateway.yaml'];
         yield 'empty provider list' => [['providers' => []], 'gateway.yaml'];
         yield 'duplicate provider' => [['providers' => [self::PERSONAL, self::PERSONAL]], $invalid];
         yield 'missing exchange audience' => [['providers' => [['type' => 'exchange']]], 'gateway.yaml'];
-        foreach ([self::CLAIM, self::EXCHANGE, self::PERSONAL] as $source) {
-            yield 'shared ' . $source['type'] => [['providers' => [$source]], $invalid, true];
-        }
-        yield 'shared personal then service' => [
-            ['providers' => [self::PERSONAL, ['type' => 'service']], 'credentials' => self::SECRET], $invalid, true,
-        ];
         foreach (['Host', 'Authorization', 'x-FoRwArDeD-host', 'X-Real-IP', 'X-HTTP-Method-Override'] as $header) {
             yield $header => [
                 ['type' => 'custom', 'header' => $header, 'providers' => [self::CLAIM]],
                 'Invalid custom credential header',
             ];
+        }
+    }
+
+    /** Adding a discovery credential does not add an execution provider. */
+    public function testIndependentDiscoveryCredential(): void
+    {
+        foreach ([self::CLAIM, self::EXCHANGE, self::PERSONAL] as $source) {
+            $config = $this->load(self::SETTINGS, [
+                'type' => 'bearer', 'providers' => [$source], 'credentials' => self::SECRET,
+            ], shared: true);
+            $service = $config->connections['weather'];
+            self::assertSame(['Authorization' => 'Bearer synthetic-only'], $service->headers());
+            self::assertSame([$source['type']], array_column($service->auth->providers, 'type'));
         }
     }
 

@@ -5,10 +5,7 @@
 /.env.local
 /.env.local.php
 /.env.*.local
-/config/asterism/
 /config/secrets/*/*.decrypt.private.php
-!/config/secrets/dev/dev.decrypt.private.php
-!/config/secrets/test/test.decrypt.private.php
 /public/bundles/
 /var/
 /vendor/
@@ -18,8 +15,26 @@
 /.symfony.local.yaml
 ###< symfony/framework-bundle ###
 
-# Only use the dev and test exceptions above for intentionally shared keys.
-# Keep Symfony CLI entry points in bin/ and public encryption keys in config/.
+###> Asterism ###
+# The default database, installation keys, vault and exports live under var/.
+/config/asterism/
+/mail-template.html
+/mail-template.*.html
+
+# A custom SQLite DSN can place the database and its sidecars outside var/.
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+###< Asterism ###
 
 ###> phpunit/phpunit ###
 /phpunit.xml
@@ -64,7 +79,7 @@ phpstan.neon
 !*.local.template
 !*.local.*.example
 !*.local.*.dist
-###! Symfony applications can opt in to reviewed, non-secret defaults. ###
+# Keep reviewed Symfony defaults in the project root.
 !/.env
 !/.env.dev
 !/.env.test
@@ -103,7 +118,7 @@ node_modules/
 /.cache/
 /tmp/
 /temp/
-###> Build output ###
+###< Build output ###
 
 ###> Python environments, bytecode and packaging ###
 .venv/

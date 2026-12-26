@@ -1,0 +1,43 @@
+{% extends 'portal.html.twig' %}
+{% import 'admin/macros.html.twig' as controls %}
+{% block panel %}
+<h1>{{ ('nav.' ~ section)|trans }}</h1>
+<p>{{ (section == 'sync' ? 'admin.syncHint' : 'admin.settingsHint')|trans }}</p>
+{% for group in (section == 'sync' ? ['sync'] : ['general','mail','identity','ask']) %}
+    <form method="post" class="fields">
+        {{ controls.form(csrf, 'settings.update') }}
+        <div class="wide">
+            <h2>{{ ('settings.' ~ group)|trans }}</h2>
+            <p>{{ ('settings.' ~ group ~ 'Hint')|trans }}</p>
+        </div>
+        {% for name, field in fields %}
+            {% if field.group == group %}
+                <div{% if group == 'identity' and name != 'ASTERISM_LOGIN' %} data-provider="{{ name|slice(0,4)|lower }}"{% endif %}>
+                    <label for="{{ name }}">{{ ('setting.' ~ name)|trans }}</label>
+                    {% if field.flag or field.choices %}
+                        <select id="{{ name }}" name="{{ name }}" {% if field.locked %}disabled{% endif %}>
+                            {% for choice in field.flag ? ['0','1'] : field.choices %}
+                                <option value="{{ choice }}" {% if field.value == choice %}selected{% endif %}>
+                                    {% if field.flag %}{{ (choice == '1' ? 'admin.enabled' : 'admin.disabled')|trans }}
+                                    {% elseif name == 'ASTERISM_LOGIN' %}{{ ('provider.' ~ choice)|trans }}
+                                    {% elseif name == 'ASTERISM_POLICY' %}{{ ('permission.' ~ choice)|trans }}
+                                    {% else %}{{ choice|upper }}{% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    {% else %}
+                        <input id="{{ name }}" name="{{ name }}" value="{{ field.value }}" {% if field.locked %}disabled{% endif %}
+                            {% if field.private %}type="password" autocomplete="new-password" {% if field.set %}placeholder="{{ 'admin.configured'|trans }}"{% endif %}{% endif %}>
+                    {% endif %}
+                    <small><code>{{ name }}</code>{% if field.locked %} · {{ 'admin.locked'|trans }}{% endif %}</small>
+                    {% if field.private and field.set and not field.locked %}
+                        <label class="choice"><input type="checkbox" name="clear_{{ name }}" value="1">{{ 'admin.clear'|trans }}</label>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+        <div class="wide"><button class="primary">{{ 'ui.save'|trans }}</button></div>
+    </form>
+{% endfor %}
+{% block exchange %}{% endblock %}
+{% endblock %}

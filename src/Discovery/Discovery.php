@@ -12,7 +12,6 @@ use App\Discovery\OpenApi\OpenApiUpstream;
 use App\Gateway\Deadline;
 use App\Gateway\ToolFailure;
 use Psr\Cache\CacheException;
-use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Lock\LockFactory;
@@ -25,32 +24,36 @@ use Symfony\Component\Lock\LockFactory;
  */
 final readonly class Discovery
 {
-    private const GRACE_SECONDS = 300;
-
     public function __construct(
         private McpUpstream $remote,
         private OpenApiUpstream $openApi,
         private CacheItemPoolInterface $cache,
         private LockFactory $locks,
         private ClockInterface $clock,
+        private ?ListingStore $store = null,
     ) {
     }
 
     /** @return array<string, Operation> Reapply the current selector rules on every read. */
     public function operations(
         Connection $service,
-        Principal $caller,
         bool $refresh = false,
         bool $dryRun = false,
         ?Deadline $deadline = null,
     ): array {
-        return $this->select($service, $this->snapshot($service, $caller, $refresh, $dryRun, $deadline));
+        return $this->select($service, $this->snapshot($service, $refresh, $dryRun, $deadline));
     }
 
-    /** @return Listing Fetch unfiltered definitions for authorized operators without changing the catalog. */
-    public function inventory(Connection $service, Principal $caller, Deadline $deadline): array
+    /** Publish the full inventory before applying selectors or account permissions. */
+    public function refresh(Connection $service, Deadline $deadline): int
     {
-        return $this->snapshot($service, $caller, refresh: true, dryRun: true, deadline: $deadline);
+        return count($this->snapshot($service, refresh: true, dryRun: false, deadline: $deadline));
+    }
+
+    /** @return Listing Read unfiltered definitions for authorized operators without changing the catalog. */
+    public function inventory(Connection $service): array
+    {
+        return $this->snapshot($service, refresh: false, dryRun: true);
     }
 
     /**
@@ -60,7 +63,7 @@ final readonly class Discovery
      */
     public function inspect(Connection $service, Principal $caller, Decision $default, bool $dryRun): array
     {
-        $tools = $this->snapshot($service, $caller, true, $dryRun);
+        $tools = $this->snapshot($service, true, $dryRun);
         $unsupported = [];
         foreach ($tools as $tool) {
             if (!isset($tool['error'])) {
@@ -82,10 +85,10 @@ final readonly class Discovery
      *
      * @return array{candidates: list<array{name: string}>, unsupported: list<array{name: string, reason: string}>}
      */
-    public function candidates(Connection $service, Principal $caller): array
+    public function candidates(Connection $service): array
     {
         $report = ['candidates' => [], 'unsupported' => []];
-        foreach ($this->snapshot($service, $caller, refresh: true, dryRun: true) as $tool) {
+        foreach ($this->snapshot($service, refresh: true, dryRun: true) as $tool) {
             $name = $tool['name'];
             if ($service->discovery->selectedNames($name)) {
                 continue;
@@ -101,10 +104,10 @@ final readonly class Discovery
     }
 
     /** @return array<string, Operation> Read the previous listing without initiating a refresh. */
-    public function previous(Connection $service, Principal $caller): array
+    public function previous(Connection $service): array
     {
-        $slot = new CatalogSlot($service, $caller);
-        $snapshot = $slot->read($this->cache->getItem($slot->key)->get(), forDiff: true);
+        $slot = new CatalogSlot($service);
+        $snapshot = $slot->read($this->read($slot), forDiff: true);
 
         return $this->select($service, $snapshot['tools'] ?? []);
     }
@@ -143,113 +146,74 @@ final readonly class Discovery
         return $selected;
     }
 
-    /**
-     * Use a bounded stale snapshot only for automatic reads under the same identity.
-     *
-     * @return Listing
-     */
+    /** @return Snapshot|null The fallback cache is used by standalone service consumers. */
+    private function read(CatalogSlot $slot): ?array
+    {
+        return $this->store ? $this->store->read($slot) : $this->cache->getItem($slot->key)->get();
+    }
+
+    /** @return Listing Clients can only read the last successful, matching manual discovery. */
     private function snapshot(
         Connection $service,
-        Principal $caller,
         bool $refresh,
         bool $dryRun,
         ?Deadline $deadline = null,
     ): array {
-        $slot = new CatalogSlot($service, $caller);
-        $previous = $slot->read($this->cache->getItem($slot->key)->get());
-        if (!$refresh && ($dryRun || $slot->matchesInterval($previous)) && $this->fresh($slot, $previous)) {
-            return $previous['tools'];
-        }
+        $slot = new CatalogSlot($service);
+        if (!$refresh) {
+            $saved = $slot->read($this->read($slot));
+            if (!$saved) {
+                throw new ToolFailure('discovery_required', 503);
+            }
+            $service->discovery->checkListing($saved['tools']);
 
+            return $saved['tools'];
+        }
         $lock = $this->locks->createLock($slot->key);
-        try {
-            if (!$lock->acquire()) {
-                throw new ToolFailure('discovery_in_progress', 503, ['retry_after' => 5]);
-            }
-
-            return $this->publish($slot, $service, $refresh, $dryRun, $deadline);
-        } catch (ToolFailure $error) {
-            if (!$refresh && !$error->accessDenied && null !== $previous) {
-                $fallback = $slot->read($this->cache->getItem($slot->key)->get());
-                if ($this->fresh($slot, $fallback, self::GRACE_SECONDS)) {
-                    return $fallback['tools'];
-                }
-            }
-            throw $error;
-        } finally {
-            if ($lock->isAcquired()) {
-                $lock->release();
-            }
+        if (!$lock->acquire()) {
+            throw new ToolFailure('discovery_in_progress', 503, ['retry_after' => 5]);
         }
-    }
-
-    /**
-     * Recheck age after a failed transfer so the wait cannot extend the grace period.
-     *
-     * @param Snapshot|null $snapshot
-     */
-    private function fresh(CatalogSlot $slot, ?array $snapshot, int $grace = 0): bool
-    {
-        return null !== $snapshot && (0 === $slot->interval
-            || $this->clock->now()->getTimestamp() < $snapshot['time'] + $slot->interval + $grace);
-    }
-
-    /**
-     * Recheck the active version under the lock before replacing or invalidating it.
-     *
-     * @return Listing
-     */
-    private function publish(
-        CatalogSlot $slot,
-        Connection $service,
-        bool $refresh,
-        bool $dryRun,
-        ?Deadline $deadline,
-    ): array {
-        $item = $this->cache->getItem($slot->key);
-        $current = $slot->read($item->get());
-        if (
-            !$refresh && !$dryRun && !$slot->matchesInterval($current)
-            && $this->fresh($slot, $current, self::GRACE_SECONDS)
-        ) {
-            $this->store($slot, $item, $current['tools'], $current['time']);
-        }
-        if (!$refresh && $this->fresh($slot, $current)) {
-            return $current['tools'];
-        }
-
         try {
             $tools = ($service->openApi ? $this->openApi : $this->remote)->discover($service, $deadline);
             if (null === $service->openApi?->contents) {
                 $deadline?->remaining();
             }
+            if (!$dryRun) {
+                $service->discovery->checkListing($tools);
+                $this->publish($slot, $tools);
+            }
+
+            return $tools;
         } catch (ToolFailure $error) {
-            if (!$dryRun && $error->accessDenied && null !== $current) {
-                $this->cache->deleteItem($slot->key);
+            if (!$dryRun && $error->accessDenied && $slot->read($this->read($slot), forDiff: true)) {
+                if ($this->store) {
+                    $this->store->forget($slot);
+                } else {
+                    $this->cache->deleteItem($slot->key);
+                }
+            }
+            // Only a tool call can ask the caller for personal credentials.
+            if ($error->credentialAction()) {
+                throw new ToolFailure('discovery_access_denied', 503, accessDenied: true);
             }
             throw $error;
+        } finally {
+            $lock->release();
         }
-        if (!$dryRun) {
-            $service->discovery->checkListing($tools);
-            $this->store($slot, $item, $tools);
-        }
-
-        return $tools;
     }
 
-    /**
-     * Keep the original discovery time when changing only the retention period under the publication lock.
-     *
-     * @param Listing $tools
-     */
-    private function store(CatalogSlot $slot, CacheItemInterface $item, array $tools, ?int $time = null): void
+    /** @param Listing $tools Replace only a complete, validated listing. */
+    private function publish(CatalogSlot $slot, array $tools): void
     {
-        $now = $this->clock->now()->getTimestamp();
-        $time ??= $now;
-        $ttl = $slot->interval ? $time + $slot->interval + self::GRACE_SECONDS - $now : null;
-        $item->set($slot->snapshot($tools, $time));
+        $snapshot = $slot->snapshot($tools, $this->clock->now()->getTimestamp());
+        if ($this->store) {
+            $this->store->save($slot, $snapshot);
+
+            return;
+        }
+        $item = $this->cache->getItem($slot->key);
         try {
-            $saved = $this->cache->save($item->expiresAfter($ttl));
+            $saved = $this->cache->save($item->set($snapshot)->expiresAfter(null));
         } catch (CacheException) {
             $saved = false;
         }

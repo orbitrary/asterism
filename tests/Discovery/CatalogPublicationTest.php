@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Discovery;
 
 use App\Access\Policy;
-use App\Access\Principal;
 use App\Catalog\Connection;
 use App\Catalog\DiscoveryOptions;
 use App\Catalog\OpenApiSource;
@@ -33,86 +32,95 @@ final class CatalogPublicationTest extends TestCase
     private ArrayAdapter $cache;
     private LockFactory $locks;
     private MockHttpClient $http;
-    private Principal $caller;
 
-    /** Drive cache expiry and discovery from the same clock, including the stale grace period. */
+    /** Use a controllable clock for durable manual listings. */
     protected function setUp(): void
     {
         $this->clock = new MockClock();
         $this->cache = new ArrayAdapter(clock: $this->clock);
         $this->locks = new LockFactory(new InMemoryStore());
         $this->http = (new Upstreams($this->clock))->client();
-        $this->caller = new Principal('alex', 'alex', []);
     }
 
-    /** Existing listings may predate the interval metadata. A preview or competing reader must leave them alone. */
+    /** Interval metadata on old listings cannot cause a refresh or a write. */
     #[TestWith([0, false])]
     #[TestWith([60, false])]
     #[TestWith([0, true])]
-    public function testLongerLifetime(int $minutes, bool $legacy): void
+    public function testIntervalIgnored(int $minutes, bool $legacy): void
     {
         $discovery = $this->discovery($this->cache);
-        $discovery->operations($this->weather(1), $this->caller);
+        $discovery->operations($this->weather(1), refresh: true);
         $updated = $this->weather($minutes);
-        $key = (new CatalogSlot($updated, $this->caller))->key;
+        $key = (new CatalogSlot($updated))->key;
         if ($legacy) {
             $item = $this->cache->getItem($key);
             $old = $item->get();
-            unset($old['interval']);
-            $this->cache->save($item->set($old)->expiresAfter(360));
+            $old['interval'] = 1;
+            $this->cache->save($item->set($old)->expiresAfter(null));
         }
         $this->clock->sleep(30);
         $original = $this->cache->getItem($key)->get();
-        $discovery->operations($updated, $this->caller, dryRun: true);
+        $discovery->operations($updated, dryRun: true);
         $lock = $this->locks->createLock($key);
         self::assertTrue($lock->acquire());
-        self::assertCount(1, $discovery->operations($updated, $this->caller));
+        self::assertCount(1, $discovery->operations($updated));
         $lock->release();
         self::assertEquals($original, $this->cache->getItem($key)->get());
 
-        $discovery->operations($updated, $this->caller);
+        $discovery->operations($updated);
         $this->clock->sleep(331);
-        self::assertCount(1, $discovery->operations($updated, $this->caller));
+        self::assertCount(1, $discovery->operations($updated));
         self::assertSame(1, $this->http->getRequestsCount());
 
         $this->clock->sleep(3600 - 361);
-        $discovery->operations($updated, $this->caller);
-        self::assertSame(0 === $minutes ? 1 : 2, $this->http->getRequestsCount());
-    }
-
-    /** Shortening a manual listing to one minute leaves at most five minutes of stale data on failure. */
-    public function testShorterLifetime(): void
-    {
-        $discovery = $this->discovery($this->cache);
-        $discovery->operations($this->weather(0), $this->caller);
-        $this->clock->sleep(30);
-        $updated = $this->weather(1);
-        $discovery->operations($updated, $this->caller);
+        $discovery->operations($updated);
         self::assertSame(1, $this->http->getRequestsCount());
-        $this->http->setResponseFactory(static fn () => new MockResponse('', ['http_code' => 503]));
-        $this->clock->sleep(329);
-        self::assertCount(1, $discovery->operations($updated, $this->caller));
-        self::assertSame(2, $this->http->getRequestsCount());
-        $this->clock->sleep(1);
-        self::assertSame([], $discovery->previous($updated, $this->caller));
-        $this->expectException(ToolFailure::class);
-        $discovery->operations($updated, $this->caller);
     }
 
-    /** A configuration change during an outage can extend grace, but only from the last successful import. */
-    public function testIntervalChangeDuringGrace(): void
+    /** Legacy shared catalogs survive the upgrade. A private listing is never promoted to a global one. */
+    public function testLegacyPublication(): void
+    {
+        $service = $this->weather(1);
+        $slot = new CatalogSlot($service);
+        $shared = 'asterism.listing.' . hash('sha256', serialize([$service->id, null]));
+        $private = 'asterism.listing.' . hash('sha256', serialize([$service->id, 'owner']));
+        self::assertSame($shared, $slot->key);
+        self::assertNotSame($private, $slot->key);
+        $snapshot = ['time' => time(), 'source' => $service->openApi->revision, 'tools' => []];
+        $snapshot['version'] = hash('sha256', serialize([$service->version(), ['editors']]));
+        self::assertNull($slot->read($snapshot));
+        $snapshot['version'] = hash('sha256', serialize([$service->version(), null]));
+        self::assertSame($snapshot, $slot->read($snapshot));
+    }
+
+    /** A missing listing never initiates an upstream request, even with a legacy interval. */
+    public function testColdListing(): void
     {
         $discovery = $this->discovery($this->cache);
-        $discovery->operations($this->weather(1), $this->caller);
+        try {
+            $discovery->operations($this->weather(1));
+            self::fail('Unpublished listing accepted.');
+        } catch (ToolFailure $error) {
+            self::assertSame('discovery_required', $error->getMessage());
+            self::assertSame(0, $this->http->getRequestsCount());
+        }
+    }
+
+    /** Previewing a new specification cannot overwrite a published listing. */
+    public function testFailedPreview(): void
+    {
+        $discovery = $this->discovery($this->cache);
+        $discovery->operations($this->weather(1), refresh: true);
         $this->http->setResponseFactory(static fn () => new MockResponse('', ['http_code' => 503]));
         $updated = $this->weather(2);
-        $this->clock->sleep(121);
-        self::assertCount(1, $discovery->operations($updated, $this->caller));
-        $this->clock->sleep(298);
-        self::assertCount(1, $discovery->operations($updated, $this->caller));
-        $this->clock->sleep(1);
-        $this->expectException(ToolFailure::class);
-        $discovery->operations($updated, $this->caller);
+        $this->clock->sleep(86400);
+        try {
+            $discovery->operations($updated, refresh: true, dryRun: true);
+            self::fail('The failed preview was accepted.');
+        } catch (ToolFailure) {
+            self::assertCount(1, $discovery->operations($updated));
+            self::assertSame(2, $this->http->getRequestsCount());
+        }
     }
 
     /** An explicit refresh cannot report publication if storage refuses the replacement. */
@@ -123,7 +131,7 @@ final class CatalogPublicationTest extends TestCase
     {
         $service = $this->weather(0);
         if ($warm) {
-            $this->discovery($this->cache)->operations($service, $this->caller);
+            $this->discovery($this->cache)->operations($service, refresh: true);
         }
         $broken = $this->createStub(CacheItemPoolInterface::class);
         $broken->method('getItem')->willReturnCallback($this->cache->getItem(...));
@@ -133,16 +141,16 @@ final class CatalogPublicationTest extends TestCase
             $broken->method('save')->willReturn(false);
         }
         $discovery = $this->discovery($broken);
-        $before = $discovery->previous($service, $this->caller);
-        self::assertCount(1, $discovery->operations($service, $this->caller, refresh: true, dryRun: true));
+        $before = $discovery->previous($service);
+        self::assertCount(1, $discovery->operations($service, refresh: true, dryRun: true));
         try {
-            $discovery->operations($service, $this->caller, refresh: true);
+            $discovery->operations($service, refresh: true);
             self::fail('Reported success after a failed cache write.');
         } catch (ToolFailure $error) {
             self::assertSame(503, $error->status);
             self::assertSame('discovery_cache_failure', $error->getMessage());
         }
-        self::assertEquals($before, $discovery->previous($service, $this->caller));
+        self::assertEquals($before, $discovery->previous($service));
     }
 
     /** Share the transport and publication lock across simulated requests. */
@@ -168,7 +176,7 @@ final class CatalogPublicationTest extends TestCase
             new Policy(),
             [],
             null,
-            new DiscoveryOptions($minutes, false, []),
+            new DiscoveryOptions($minutes, []),
             new OpenApiSource('/openapi.json')
         );
     }

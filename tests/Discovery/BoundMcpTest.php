@@ -93,6 +93,7 @@ final class BoundMcpTest extends TestCase
         ]]);
         $this->http->setResponseFactory([...$this->handshake(), $this->listing(), ...$this->handshake(), $call]);
         $config = new GatewayConfig([], ['db' => $this->service($alias)], Decision::Permit, []);
+        $this->discovery->operations($config->connections['db'], refresh: true);
         $catalog = new Catalog($this->caller, $config, $this->discovery);
         $context = ToolContext::contract($catalog->lookup($name));
         self::assertSame($name, $context['name']);
@@ -122,19 +123,19 @@ final class BoundMcpTest extends TestCase
         $this->http->setResponseFactory([
             ...$this->handshake(), $this->listing(), ...$this->handshake(), $this->listing('integer', $nextName),
         ]);
-        $this->discovery->operations($service, $this->caller);
-        $key = (new CatalogSlot($service, $this->caller))->key;
+        $this->discovery->operations($service, refresh: true);
+        $key = (new CatalogSlot($service))->key;
         $before = $this->cache->getItem($key)->get();
         self::assertStringNotContainsString('fixed-value', serialize($before));
         try {
-            $this->discovery->operations($service, $this->caller, refresh: true);
+            $this->discovery->operations($service, refresh: true);
             self::fail('Incompatible listing published.');
         } catch (ToolFailure $error) {
             self::assertSame($reason, $error->getMessage());
         }
         self::assertEquals($before, $this->cache->getItem($key)->get());
         $this->http->setResponseFactory(static fn () => self::fail('A warm lookup contacted the upstream.'));
-        self::assertCount(1, $this->discovery->operations($service, $this->caller));
+        self::assertCount(1, $this->discovery->operations($service));
     }
 
     /** @return list<MockResponse> Reply to the handshake and acknowledge its notification. */

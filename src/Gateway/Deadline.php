@@ -8,7 +8,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\MonotonicClock;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
-/** Share one time budget across lazy discovery and the requests that follow. */
+/** Share one time budget across calls or pages of a manual discovery. */
 #[Exclude]
 final readonly class Deadline
 {

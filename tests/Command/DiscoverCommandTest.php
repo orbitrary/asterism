@@ -126,6 +126,26 @@ final class DiscoverCommandTest extends TestCase
         self::assertStringNotContainsString('tools:', $result->getOutput());
     }
 
+    /** A single permit list cannot preserve independent wildcard and exact group requirements. */
+    public function testExportRefusesToFlattenGroupRules(): void
+    {
+        $path = $this->directory . '/mcp.yaml';
+        $profile = Yaml::parseFile($path);
+        $profile['users'][0]['groups'] = ['developers', 'reviewers'];
+        $profile['connections'][0]['tools'] = [['match' => 'list_*', 'permit' => ['developers']]];
+        $profile['connections'][0]['discovery']['groups']['list_issues'] = ['permit' => ['reviewers']];
+        file_put_contents($path, Yaml::dump($profile, 8));
+
+        $report = $this->tester->run(self::INPUT + ['--report' => true, '--dry-run' => true]);
+        self::assertSame(0, $report->statusCode);
+        self::assertSame(['gh_list_issues'], array_column(Yaml::parse($report->getOutput())['tools'], 'name'));
+
+        $export = $this->tester->run(self::INPUT);
+        self::assertSame(1, $export->statusCode);
+        self::assertStringContainsString('full definition export', $export->getOutput());
+        self::assertStringNotContainsString('tools:', $export->getOutput());
+    }
+
     /** A local document has offline diagnostics. A remote document needs discovery. */
     public function testOfflineValidation(): void
     {

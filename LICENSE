@@ -1,4 +1,9 @@
 Asterism – Copyright (c) 2026 Dominik Letica, licensed under MIT
+Symfony Mailer: Copyright (c) 2019-present Fabien Potencier, licensed under MIT
+Symfony Mime: Copyright (c) 2010-present Fabien Potencier, licensed under MIT
+Symfony Polyfill Intl Idn: Copyright (c) 2018-present Fabien Potencier and Trevor Rowbotham <trevor.rowbotham@pm.me>, licensed under MIT
+Egulias EmailValidator: Copyright (c) 2013-2023 Eduardo Gulias Davis, licensed under MIT
+Doctrine Lexer: Copyright (c) 2006-2018 Doctrine Project, licensed under MIT
 Symfony Translation, Twig Bridge and Twig Bundle: Copyright (c) 2004-present Fabien Potencier, licensed under MIT
 Symfony Translation Contracts: Copyright (c) 2018-present Fabien Potencier, licensed under MIT
 Twig: Copyright (c) 2009-present by the Twig Team, licensed under BSD-3-Clause

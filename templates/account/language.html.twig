@@ -1,0 +1,9 @@
+<details class="language-switch">
+    <summary>{% include 'account/icon.html.twig' with {icon:'globe'} only %}<span class="sr-only">{{ 'language.label'|trans }} </span>{{ 'language.name'|trans }}</summary>
+    <div>
+        {% for locale in app.enabled_locales %}
+            <a lang="{{ locale }}" href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|default({})|merge(app.request.query.all)|merge({lang: locale})) }}"
+                {% if locale == app.locale %}aria-current="true"{% endif %}>{{ 'language.name'|trans({}, 'messages', locale) }}</a>
+        {% endfor %}
+    </div>
+</details>

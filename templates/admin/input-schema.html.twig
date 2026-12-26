@@ -1,0 +1,32 @@
+<fieldset data-contract>
+    <legend>{{ 'editor.inputs'|trans }}</legend>
+    <div data-simple hidden>
+        <div data-properties></div>
+        <button type="button" data-property-add>＋ {{ 'editor.add'|trans }}</button>
+        <template id="input-field">
+            <div class="property">
+                <label>{{ 'ui.name'|trans }}
+                    <input data-name pattern="[a-zA-Z0-9_][a-zA-Z0-9_.\-]{0,127}" required maxlength="128" placeholder="project"
+                           data-duplicate="{{ 'editor.duplicate'|trans }}">
+                </label>
+                <label>{{ 'admin.type'|trans }}
+                    <select data-type>
+                        {% for type in ['string','number','integer','boolean'] %}
+                            <option value="{{ type }}">{{ ('editor.' ~ type)|trans }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>{{ 'ui.description'|trans }}<input data-description></label>
+                <label class="choice"><input type="checkbox" data-required>{{ 'editor.required'|trans }}</label>
+                <button type="button" data-property-remove class="danger">{{ 'ui.remove'|trans }}</button>
+            </div>
+        </template>
+    </div>
+    <small data-complex hidden>{{ 'editor.custom'|trans }}</small>
+    <details open>
+        <summary>{{ 'editor.advanced'|trans }}</summary>
+        <label>{{ 'admin.schema'|trans }}
+            <textarea name="schema" spellcheck="false" rows="5" placeholder='{"type":"object","properties":{},"additionalProperties":false}'>{{ draft.schema ?? (node.inputSchema is defined ? node.inputSchema|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) : '') }}</textarea>
+        </label>
+    </details>
+</fieldset>

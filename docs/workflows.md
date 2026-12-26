@@ -1,5 +1,8 @@
 # Compose tools in YAML
 
+Use [the workflow editor](administration.md#connections-tools-and-workflows)
+at `/admin/workflows` to create the same definitions in the browser.
+
 A workflow calls existing tools in order. Each step runs with the caller's
 permissions. A workflow can pass part of a result to the next service and
 return a smaller response to the client.
@@ -140,7 +143,7 @@ back earlier steps.
 | 16 declared steps | Each workflow |
 | 4 nested workflow levels | Including the outer workflow |
 | 32 evaluated steps | Shared across all levels, including skipped steps |
-| 30 seconds | Shared deadline for execution and lazy discovery |
+| 30 seconds | Shared deadline for execution and catalog lookups |
 | 16 mapping levels | Each configured template |
 | 256 KiB | JSON arguments per step |
 | 2 MiB | Cumulative intermediate JSON results across levels |

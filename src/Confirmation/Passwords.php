@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Confirmation;
 
+use App\Account\Accounts;
 use App\Storage\StorageFailure;
 use App\Storage\Vault;
 
@@ -13,13 +14,18 @@ final readonly class Passwords
     private const STORE = 'confirmation-password';
     private const ID_PATTERN = '/\A[a-f0-9]{64}\z/';
 
-    public function __construct(private Vault $vault)
+    public function __construct(private Vault $vault, private ?Accounts $accounts = null)
     {
     }
 
     /** Return the live revision to invalidate browser proofs and decisions after a reset or revocation. */
     public function current(string $id): ?string
     {
+        $account = $this->accounts?->find('owner_key', $id);
+        if ($account) {
+            return $account->active() ? $account->revision : null;
+        }
+
         return $this->record($id)['revision'] ?? null;
     }
 

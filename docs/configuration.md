@@ -1,5 +1,13 @@
 # Configure Asterism
 
+For the browser editor, API, CLI and settings precedence see
+[Administration](administration.md). This guide describes the installed
+YAML profile and tool declarations. Asterism uses database definitions
+after the first edit, adoption or import for that profile. Later edits to
+the profile's connections require another explicit adoption. Profile
+settings, static keys and other unadopted sections continue to reload.
+Environment settings override managed values and installed defaults.
+
 Asterism reads `config/asterism.yaml` on each request. By default the registry is
 empty. The status page at `/`, its assets and the health probes are public.
 MCP, the OpenAPI document and tool endpoints require a local bearer key or
@@ -10,7 +18,8 @@ See [operations](operations.md) for deployment checks and recovery.
 
 ## Create a local profile
 
-For a fresh checkout, copy the examples to the following paths. Git ignores
+For a browser account, issue a key at `/account`. To provision a separate
+static API identity instead, copy the examples to the following paths. Git ignores
 `config/asterism.local.yaml` and the local `config/asterism/` directory.
 Keep existing local configuration if you already created it.
 
@@ -132,12 +141,10 @@ connections:
       type: bearer
       credentials: '%env(GIT_SERVICE_TOKEN)%'
     permit: [developers]
-    discovery:
-      interval: 60
-      scope: personal
     tools:
       - match: "list_*"
       - name: create_issue
+        permit: [editors]
         state: hold
 ```
 
@@ -157,6 +164,32 @@ an otherwise permitted operation visible but blocked even after a group grant.
 Use [`state: confirm`](confirmation.md) when the user can decide in the
 browser. This restriction also survives matching group grants. The
 `policy: confirm` fallback applies only in the absence of an explicit grant.
+
+In the example, developers can see `list_*` operations. Only developers
+who are also editors see `create_issue`, and the hold prevents execution.
+Use `permit` and `deny` directly on an exact selector. To narrow access to
+one name selected by a wildcard or an open connection, add a group rule
+to the connection without introducing a second selector.
+
+```yaml
+connections:
+  - id: git
+    type: mcp
+    prefix: git
+    name: Git
+    server: https://git.example.org/mcp
+    tools:
+      - match: list_*
+        permit: [developers]
+    discovery:
+      groups:
+        list_private_issues:
+          permit: [reviewers]
+          deny: [guests]
+```
+
+The connection and wildcard rules still apply. Group names can also match
+[synchronized provider groups](identity.md#group-synchronization).
 
 ## Import an OpenAPI service
 
@@ -346,47 +379,53 @@ a source that already has an alias.
 
 ## Refresh and export
 
-A search, service lookup or full OpenAPI request loads the relevant catalogs.
-The default refresh interval is 60 minutes. Zero keeps a successful listing
-until manual refresh or cache loss. A change to a local specification takes
-effect even at interval zero. The next lookup reimports that service without
-using its previous revision as a fallback.
+MCP and OpenAPI discovery runs **only** on an explicit admin or CLI request.
+Use **Discover tools** on a connection, send `{"connection":"git"}` to
+[`POST /api/admin/discover`](administration.md#admin-api-and-command-line)
+or run the equivalent command.
 
-When the interval changes, the next normal lookup adjusts the lifetime
-of a cached listing under the same lock used for refreshes. The new
-interval starts at the last successful import. A listing that expired
-before this lookup must be fetched again. An explicit refresh reports
-`discovery_cache_failure` if it cannot save the new listing. A dry run
-never writes the discovery cache.
+```sh
+printf '%s\n' '{"connection":"git"}' | php bin/console asterism:admin discover --file=-
+```
 
-Asterism keeps one listing per service and user. A change to the user's groups,
-the upstream address or the credential invalidates the previous listing for
-that context. A successful discovery replaces the old version in place.
-Use `shared` only if every caller sees the same upstream definition. This
-uses one listing per service. Access checks always run locally. If discovery
-receives HTTP 401 or 403, Asterism discards the matching snapshot. A dry
-run reports the refusal without changing the cache. A rejected tool call
-leaves the listing intact. A 401 can offer the [personal credential form](authentication.md#manage-a-personal-credential).
+Discovery publishes one catalog per connection. It collects the complete
+listing available with [the service credential](authentication.md#choose-a-credential-per-connection)
+or anonymous access, without filtering by a user's groups. Local OpenAPI
+specifications stay offline. Asterism checks the current user's access on
+every request. Group and permission changes need no new discovery. Hidden
+tools cannot be called by name. For permitted calls, the upstream service
+can still refuse the credential used for execution.
+
+Search, service lookup, workflows, full OpenAPI documents and `ask` read
+published catalogs. A missing catalog returns `discovery_required` for a
+direct lookup. Aggregate results can report unavailable services. Declared
+HTTP tools are available immediately.
+
+Catalogs persist in the database across cache clears. Repeat discovery after
+a target, specification or discovery credential change. Older profiles may
+still contain `discovery.scope` (`personal` or `shared`) and `discovery.interval`.
+Asterism ignores both settings. After upgrading, run discovery once for
+each connection that previously used a personal listing.
+
+A discovery response of HTTP 401 or 403 removes the matching listing.
+Other failures leave the previous successful listing intact. A dry run never
+publishes or invalidates a listing. A failed publication reports
+`discovery_cache_failure`. A rejected tool call leaves the listing intact.
+A 401 during execution can offer the [personal credential form](authentication.md#manage-a-personal-credential).
 
 ### Limit discovery across services
 
 Set `settings.discovery_timeout` to an integer from 1 to 30 seconds. The
-default is 10 seconds. This example gives discovery four seconds.
+default is 10 seconds. This example gives the lookup four seconds.
 
 ```yaml
 settings:
   discovery_timeout: 4
 ```
 
-All remote lookups for a search, a full OpenAPI document or an `ask`
-catalog share this budget, including credential exchange and MCP pagination.
-Services are visited in configuration order. After expiry, the gateway can
-still use local tools and valid cached results. It starts no further remote
-discovery. Search lists missing services under `unavailable`, OpenAPI uses
-`x-unavailable` and `ask` marks its catalog as partial. A timeout uses the
-code `discovery_timeout`. A later request reuses completed listings.
-Single-service requests retain their own transport limits. Local processing
-and response encoding can take additional time.
+A timeout uses `discovery_timeout`. Search lists missing services under
+`unavailable`, OpenAPI uses `x-unavailable` and `ask` marks its catalog as
+partial. Retry discovery explicitly for unavailable services.
 
 ### Review a listing
 
@@ -398,10 +437,13 @@ php bin/console asterism:discover git --user=local-alex --format=yaml
 php bin/console asterism:discover --user=local-alex --format=json
 ```
 
-The command requires a local user ID. The default export for one service
-produces a reusable `tools` list of visible, selected operations. Without
-a service, output is a map keyed by service ID, including for numeric IDs
-and empty results. Choose at most one report mode.
+The command requires a local user ID. `--user` filters the services and
+output by that user's access rules. Discovery still uses the connection's
+service credential or anonymous access. Publishing updates the same catalog
+for all users. The default export for one service produces a reusable
+`tools` list of visible, selected operations. Without a service, output
+is a map keyed by service ID, including for numeric IDs and empty results.
+Choose at most one report mode.
 
 - `--report` shows qualified tools, access decisions and input schemas. The
   `unsupported` list pairs visible upstream names with a reason code.
@@ -437,12 +479,14 @@ file under `config/asterism/` and reference it with
 `asterism:validate` before deployment. Validation checks local specifications
 offline and warns about unsupported selected operations. An empty export
 fails because an explicit `tools: []` on the service would enable every
-discovered name allowed by policy.
+discovered name allowed by policy. If a wildcard and an exact group rule
+require different `permit` lists, the command refuses to combine them into
+one selector. Use the [full definition export](administration.md#exchange-files-and-semaphore)
+to preserve both requirements.
 
-A request holding the catalog lock refreshes it synchronously. Other readers
-can use a complete snapshot for up to five minutes after expiry. Cold readers
-receive a retryable error. Restarting PHP or clearing the Symfony
-container is unnecessary for changes to the gateway YAML.
+One manual publisher at a time can replace a listing. Readers use the
+previous complete listing while a replacement for the same context runs.
+The new listing becomes available after a successful commit.
 
 ## Combine tools
 
@@ -521,9 +565,9 @@ settings:
 | `interval` | `480` | Minutes between automatic checks, from 1 to 43,200 |
 | `source` | `https://docs.aavion.dev/versions.json` | Fixed HTTPS URL of a [compatible service](operations.md#publish-a-release) without the `check` parameter |
 
-Set `ASTERISM_UPDATE_URL` in the environment or `.env.local` to change the default
-HTTPS feed. An explicit `settings.updates.source` takes precedence. An empty
-or missing environment value uses the built-in source.
+Set `ASTERISM_UPDATE_URL` in the environment or `.env.local` to enforce an
+HTTPS feed. Otherwise an admin can choose a feed in Settings. The installed
+`settings.updates.source` and then the built-in feed supply defaults.
 
 Only `ASTERISM_UPDATE_CHANNEL` selects the channel. The supplied `.env`
 sets it to `dev`. Changing `APP_ENV` has no effect on update checks.

@@ -1,0 +1,35 @@
+{% extends 'portal.html.twig' %}
+{% set section = 'profile' %}
+{% block panel %}
+    <h1>{{ 'account.title'|trans }}</h1>
+    <p><strong>{{ user.email }}</strong> · {{ ('roles.' ~ user.role)|trans }}{% if user.verified %} · {{ 'account.verified'|trans }}{% endif %}</p>
+    {% if user.external %}
+        <p>{{ 'account.linked'|trans }}</p>
+    {% else %}
+        <details><summary>{{ 'account.address'|trans }}</summary>
+            <form method="post" class="fields">
+                <input type="hidden" name="csrf" value="{{ csrf }}">
+                <label>{{ 'account.email'|trans }}<input type="email" name="email" autocomplete="email" required></label>
+                <label>{{ 'account.current'|trans }}<input type="password" name="current" autocomplete="current-password" required></label>
+                <button name="action" value="email">{{ 'account.address'|trans }}</button>
+            </form>
+        </details>
+    {% endif %}
+    <h2>{{ 'account.api'|trans }}</h2>
+    <p>{{ (user.hasKey ? 'account.replace' : 'account.oneTime')|trans }}</p>
+    {% if key %}<code class="destination" tabindex="0">{{ key }}</code>{% endif %}
+    <form method="post" class="actions">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="primary" name="action" value="generate">{{ 'account.generate'|trans }}</button>
+        {% if user.role == 'admin' %}<label class="choice"><input type="checkbox" name="admin" value="1"> {{ 'account.elevate'|trans }}</label>{% endif %}
+        {% if user.hasKey %}<button name="action" value="revoke">{{ 'ui.revoke'|trans }}</button>{% endif %}
+    </form>
+    <h2>{{ 'account.clients'|trans }}</h2>
+    {% for id, name in clients %}
+        <form class="row" method="post">
+            <strong>{{ name }}</strong><code>{{ id }}</code>
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="client" value="{{ id }}">
+            <button name="action" value="client">{{ 'ui.revoke'|trans }}</button>
+        </form>
+    {% else %}<p>{{ 'account.noClients'|trans }}</p>{% endfor %}
+{% endblock %}

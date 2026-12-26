@@ -1,0 +1,33 @@
+{% extends 'account/public.html.twig' %}
+{% block title %}{{ (register ? 'account.register' : 'account.login')|trans }} · Asterism{% endblock %}
+{% block content %}
+<main class="auth">
+    <h1>{{ (register ? 'account.register' : 'account.login')|trans }}</h1>
+    <p>{{ (register ? 'account.registration' : 'account.welcome')|trans }}</p>
+    {% if register %}<p>{{ 'account.requirements'|trans }}</p>{% endif %}
+    {% if error %}<p role="alert" class="login-error">{{ ('response.' ~ error)|trans }}</p>{% endif %}
+    <form method="post" action="{{ register ? '/register' : '/login' }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>{{ 'account.email'|trans }}<input type="email" name="email" autocomplete="username" required maxlength="254"></label>
+        {% if register %}
+            {% include 'account/new-password.html.twig' %}
+        {% else %}
+            <label>{{ 'account.password'|trans }}<input type="password" name="password" autocomplete="current-password" required></label>
+        {% endif %}
+        <button class="primary">{{ (register ? 'account.register' : 'account.login')|trans }}</button>
+        {% if register %}<a href="/login">{{ 'account.login'|trans }}</a>
+        {% elseif registration %}<a href="/register">{{ 'account.register'|trans }}</a>{% endif %}
+        {% if not register and error == 'verification_pending' %}<button name="action" value="resend">{{ 'account.resend'|trans }}</button>{% endif %}
+    </form>
+    {% if not register and provider == 'ldap' %}
+        <form method="post" action="/login">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <label>{{ 'account.directory'|trans }}<input name="username" autocomplete="username" required></label>
+            <label>{{ 'account.password'|trans }}<input type="password" name="password" autocomplete="current-password" required></label>
+            <button name="action" value="ldap">{{ 'account.ldap'|trans }}</button>
+        </form>
+    {% elseif not register and provider %}
+        <a class="button sso" href="/login/sso">{{ 'account.sso'|trans }}</a>
+    {% endif %}
+</main>
+{% endblock %}

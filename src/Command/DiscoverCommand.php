@@ -11,7 +11,6 @@ use App\Catalog\Entry;
 use App\Catalog\Operation;
 use App\Configuration\ConfigLoader;
 use App\Configuration\InvalidConfiguration;
-use App\Credentials\Resolver;
 use App\Discovery\Discovery;
 use App\Gateway\ToolFailure;
 use App\Storage\StorageFailure;
@@ -27,8 +26,8 @@ use Symfony\Component\Yaml\Yaml;
  *
  * @phpstan-import-type ToolDescription from Entry
  * @phpstan-type Selector array{
- *     name: string, permit?: list<string>, deny?: list<string>, policy?: string, state?: 'hold'|'confirm',
- *     alias_of?: string, description?: string, fixed?: \stdClass, expose?: list<string>
+ *     name: string, permit?: list<string>, deny?: list<string>, policy?: string, access?: string,
+ *     state?: 'hold'|'confirm', alias_of?: string, description?: string, fixed?: \stdClass, expose?: list<string>
  * }
  * @phpstan-type Changes array{added: list<string>, removed: list<string>, changed: list<string>}
  * @phpstan-type Unsupported list<array{name: string, reason: string}>
@@ -45,7 +44,6 @@ final readonly class DiscoverCommand
     public function __construct(
         private ConfigLoader $config,
         private Discovery $discovery,
-        private ?Resolver $resolver = null,
     ) {
     }
 
@@ -75,7 +73,7 @@ final readonly class DiscoverCommand
 
         try {
             $data = $this->export($service, $user, $modes[0] ?? 'selectors', $dryRun);
-        } catch (InvalidConfiguration | ToolFailure | StorageFailure $error) {
+        } catch (InvalidConfiguration | ToolFailure | StorageFailure | \DomainException $error) {
             $output->writeln($error->getMessage(), OutputInterface::OUTPUT_RAW);
 
             return Command::FAILURE;
@@ -113,10 +111,6 @@ final readonly class DiscoverCommand
                 continue;
             }
 
-            if ($target->auth && null === $target->openApi?->contents) {
-                $target = $this->resolver?->resolve($target, $caller, $config->security)
-                    ?? throw new InvalidConfiguration('No credential resolver.');
-            }
             $data[$target->id] = $this->listing($target, $caller, $config->default, $mode, $dryRun);
         }
 
@@ -138,10 +132,10 @@ final readonly class DiscoverCommand
         bool $dryRun,
     ): array {
         if ('candidates' === $mode) {
-            return $this->discovery->candidates($target, $caller);
+            return $this->discovery->candidates($target);
         }
 
-        $previous = 'diff' === $mode ? $this->discovery->previous($target, $caller) : [];
+        $previous = 'diff' === $mode ? $this->discovery->previous($target) : [];
         $snapshot = $this->discovery->inspect($target, $caller, $default, $dryRun);
         $entries = $this->visible($target, $caller, $default, $snapshot['tools']);
 
@@ -223,6 +217,9 @@ final readonly class DiscoverCommand
         $rows = [];
         foreach ($entries as $name => $entry) {
             $rule = $entry->operation->policy;
+            if ($rule->required) {
+                throw new InvalidConfiguration('Use the full definition export to preserve overlapping group rules.');
+            }
             $alias = (string) $name !== $entry->operation->upstreamName;
             $rows[] = array_filter([
                 'name' => (string) $name,
@@ -234,6 +231,7 @@ final readonly class DiscoverCommand
                 'deny' => $rule->deny,
                 'policy' => $rule->fallback?->value,
                 'state' => $rule->state(),
+                'access' => $rule->access?->value,
             ], static fn ($value) => null !== $value && [] !== $value);
         }
 

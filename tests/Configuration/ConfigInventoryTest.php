@@ -15,16 +15,11 @@ use App\Catalog\Operation;
 use App\Configuration\ConfigInventory;
 use App\Configuration\GatewayConfig;
 use App\Credentials\CredentialPlan;
-use App\Credentials\PersonalTokens;
-use App\Credentials\Resolver;
-use App\Credentials\TokenExchange;
 use App\Discovery\CatalogSlot;
 use App\Discovery\Discovery;
 use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\OpenApiUpstream;
 use App\Gateway\ToolFailure;
-use App\Identity\ProviderHttp;
-use App\Storage\Vault;
 use App\Tests\Fixtures\Upstreams;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -37,20 +32,15 @@ use Symfony\Component\Lock\Store\InMemoryStore;
 final class ConfigInventoryTest extends TestCase
 {
     private Principal $caller;
-    private Resolver $resolver;
     private Upstreams $upstreams;
     private ArrayAdapter $cache;
     private Discovery $discovery;
 
-    /** Only the caller's synthetic credential may be used for remote discovery. */
+    /** Give the operator a private claim that must stay out of discovery and inventory. */
     protected function setUp(): void
     {
         $clock = new MockClock();
         $this->caller = new Principal('op', 'operator', ['authors'], claims: ['git' => 'private-token']);
-        $this->resolver = new Resolver(
-            new PersonalTokens(new Vault(__DIR__, null), $clock),
-            new TokenExchange(new ProviderHttp())
-        );
         $this->upstreams = new Upstreams($clock);
         $http = $this->upstreams->client();
         $this->cache = new ArrayAdapter();
@@ -63,10 +53,10 @@ final class ConfigInventoryTest extends TestCase
         );
     }
 
-    /** Hidden services can be inventoried without granting permission or updating a shared catalog. */
+    /** The inventory reads a manually published listing without granting execution rights. */
     public function testHiddenInventory(): void
     {
-        $options = new DiscoveryOptions(0, false, ['create_issue' => new Policy(), 'gone' => new Policy()]);
+        $options = new DiscoveryOptions(0, ['create_issue' => new Policy(), 'gone' => new Policy()]);
         $service = new Connection(
             'git',
             'Git',
@@ -74,26 +64,32 @@ final class ConfigInventoryTest extends TestCase
             'https://git.example.org/mcp',
             new Policy(Decision::Hidden),
             [],
-            null,
+            'service-token',
             $options,
-            auth: new CredentialPlan('bearer', [(object) ['type' => 'claim', 'claim' => 'git']])
+            auth: new CredentialPlan('bearer', [
+                (object) ['type' => 'claim', 'claim' => 'git'], (object) ['type' => 'service'],
+            ])
         );
         $config = new GatewayConfig([], ['git' => $service], Decision::Deny, []);
-        $catalog = new Catalog($this->caller, $config, $this->discovery, $this->resolver);
+        $catalog = new Catalog($this->caller, $config, $this->discovery);
         self::assertSame([], $catalog->services);
         $page = ConfigInventory::page($config, $catalog, $this->discovery, ['detail' => 'full']);
         self::assertFalse($page['items'][0]['visible']);
         self::assertSame('hidden', $page['items'][0]['rules']['policy']);
         self::assertSame(0, $this->upstreams->requests);
         $this->upstreams->onRequest = static function (array $options): void {
-            self::assertContains('Authorization: Bearer private-token', $options['headers']);
+            self::assertSame(['Authorization: Bearer service-token'], $options['normalized_headers']['authorization']);
         };
+        $this->discovery->operations($service, refresh: true);
+        $requests = $this->upstreams->requests;
         $inventory = ConfigInventory::page($config, $catalog, $this->discovery, ['service' => 'git']);
         self::assertSame(['create_issue', 'list_issues', 'gone'], array_column($inventory['items'], 'name'));
         self::assertSame(['hidden', 'unselected', 'missing'], array_column($inventory['items'], 'access'));
         self::assertStringNotContainsString('private-token', serialize($inventory));
+        self::assertStringNotContainsString('service-token', serialize($inventory));
         self::assertArrayNotHasKey('inputSchema', $inventory['items'][0]);
-        self::assertFalse($this->cache->hasItem((new CatalogSlot($service, $this->caller))->key));
+        self::assertSame($requests, $this->upstreams->requests);
+        self::assertTrue($this->cache->hasItem((new CatalogSlot($service))->key));
         $this->expectException(ToolFailure::class);
         $this->expectExceptionMessage('unknown_tool');
         $catalog->lookup('gh_create_issue');
@@ -139,6 +135,7 @@ final class ConfigInventoryTest extends TestCase
         );
         $config = new GatewayConfig([], ['search' => $service], Decision::Permit, []);
         $catalog = new Catalog($this->caller, $config, $this->discovery);
+        $this->discovery->operations($service, refresh: true);
         $items = ConfigInventory::page($config, $catalog, $this->discovery, [
             'service' => 'search', 'detail' => 'full',
         ])['items'];

@@ -8,7 +8,6 @@ use App\Access\Policy;
 use App\Catalog\Catalog;
 use App\Catalog\Connection;
 use App\Discovery\Discovery;
-use App\Gateway\Deadline;
 use App\Gateway\ToolFailure;
 
 /**
@@ -98,8 +97,7 @@ final class ConfigInventory
         Discovery $discovery,
         Connection $service,
     ): iterable {
-        $deadline = new Deadline(error: 'discovery_timeout', seconds: $config->discoveryTimeout);
-        foreach (self::sources($catalog, $discovery, $service, $deadline) as [$name, $rule, $source]) {
+        foreach (self::sources($discovery, $service) as [$name, $rule, $source]) {
             $item = ['name' => $name, 'qualified' => $service->prefix . '_' . $name];
             if ($rule) {
                 $item['rules'] = self::rules($rule);
@@ -123,13 +121,9 @@ final class ConfigInventory
         }
     }
 
-    /** @return iterable<array{string, ?Policy, Source}> Use the caller's effective credentials only for remote data. */
-    private static function sources(
-        Catalog $catalog,
-        Discovery $discovery,
-        Connection $service,
-        Deadline $deadline,
-    ): iterable {
+    /** @return iterable<array{string, ?Policy, Source}> */
+    private static function sources(Discovery $discovery, Connection $service): iterable
+    {
         foreach ($service->tools as $tool) {
             yield [$tool->upstreamName, $tool->policy, [
                 'name' => $tool->upstreamName, 'description' => $tool->description, 'inputSchema' => $tool->schema,
@@ -139,8 +133,7 @@ final class ConfigInventory
             return;
         }
 
-        $target = null === $service->openApi?->contents ? $catalog->target($service, $deadline) : $service;
-        $listing = $discovery->inventory($target, $catalog->caller, $deadline);
+        $listing = $discovery->inventory($service);
         foreach ($listing as $source) {
             $name = $source['name'];
             $selected = $options->selectedNames($name);
@@ -176,13 +169,18 @@ final class ConfigInventory
         return ['inputSchema' => $alias ? $binding->schema : $schema, 'expose' => $binding->expose];
     }
 
-    /** @return array{policy: string, permit: list<string>, deny: list<string>, state?: string} */
+    /**
+     * @return array{policy: string, permit: list<string>, deny: list<string>, required?: list<string>,
+     *     state?: string, access?: string}
+     */
     private static function rules(Policy $policy): array
     {
         return [
             'policy' => $policy->fallback->value ?? 'inherit',
             'permit' => $policy->permit,
             'deny' => $policy->deny,
-        ] + ($policy->state() ? ['state' => $policy->state()] : []);
+        ] + ($policy->required ? ['required' => $policy->required] : [])
+            + ($policy->state() ? ['state' => $policy->state()] : [])
+            + ($policy->access ? ['access' => $policy->access->value] : []);
     }
 }

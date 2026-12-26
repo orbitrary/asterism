@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+{% set admin = section|default('') in ['connections', 'tools', 'workflows', 'users', 'settings', 'sync', 'logs'] %}
+{% set sections = admin ? ['connections', 'tools', 'workflows', 'users', 'settings', 'sync', 'logs'] : ['profile', 'access', 'password'] %}
+{% block title %}{{ ('nav.' ~ section)|trans }} · Asterism{% endblock %}
+{% block head %}
+    <link rel="stylesheet" href="/assets/portal.css">
+    <script defer src="/assets/portal.js"></script>
+    {% if editing|default(false) and section in ['tools','workflows'] %}
+        <script defer src="/assets/editor.js"></script>
+    {% endif %}
+{% endblock %}
+{% block layout %}portal{% endblock %}
+{% block illustration %}{% endblock %}
+{% block navigation %}
+    <button class="menu" type="button" aria-controls="sections" aria-expanded="false" hidden>
+        {% include 'account/icon.html.twig' with {icon:'menu'} only %}{{ 'ui.menu'|trans }}
+    </button>
+    <nav aria-label="{{ 'site.navigation'|trans }}">
+        {% if admin %}<a href="/account">{% include 'account/icon.html.twig' with {icon:'profile'} only %}{{ 'account.title'|trans }}</a>
+        {% elseif user.role == 'admin' %}<a href="/admin">{% include 'account/icon.html.twig' with {icon:'settings'} only %}{{ 'account.admin'|trans }}</a>{% endif %}
+        {% include 'account/language.html.twig' %}
+        <form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{% include 'account/icon.html.twig' with {icon:'logout'} only %}{{ 'account.logout'|trans }}</button></form>
+    </nav>
+{% endblock %}
+{% block content %}
+    <nav id="sections" class="rail" aria-label="{{ 'ui.sections'|trans }}">
+        {% for item in sections %}
+            <a href="{{ admin ? '/admin/' ~ item : (item == 'profile' ? '/account' : '/account/' ~ item) }}"
+                {% if section == item %}aria-current="page"{% endif %}>
+                {% include 'account/icon.html.twig' with {icon: item} only %}
+                {{ ('nav.' ~ item)|trans }}
+            </a>
+        {% endfor %}
+    </nav>
+    <main>
+        {% if notice %}<p role="status" class="notice">{{ ('response.' ~ notice)|trans({'%count%': notice_count ?? 0}) }}</p>{% endif %}
+        {% if error|default(null) %}<p role="alert" class="login-error">{{ ('response.' ~ error)|trans }}</p>{% endif %}
+        {% block panel %}{% endblock %}
+    </main>
+{% endblock %}

@@ -67,7 +67,7 @@ final class ShortlistTest extends TestCase
         $first = 'Can I use gh_item_1?';
         $last = "Welche Felder braucht gh_item_1001?\nBitte mit Beispiel.";
         $this->selection = ['gh_item_1001'];
-        $reply = $this->assistant->ask($this->catalog([]), $first);
+        $reply = $this->assistant->ask($this->catalog([], publish: true), $first);
         self::assertCount(1001, $this->payload['tools']);
         self::assertFalse($reply['partial']);
         self::assertFalse($this->payload['partial']);
@@ -91,7 +91,7 @@ final class ShortlistTest extends TestCase
     public function testLongCatalog(): void
     {
         $this->fixtures->largeCatalog = true;
-        $catalog = $this->catalog([], limit: 1);
+        $catalog = $this->catalog([], limit: 1, publish: true);
         $this->selection = ['gh_item_999'];
         $reply = $this->assistant->ask($catalog, 'Can I use GH_item_999?');
         self::assertTrue($reply['partial']);
@@ -110,7 +110,7 @@ final class ShortlistTest extends TestCase
     public function testChangingPolicy(): void
     {
         $this->selection = ['gh_create_issue'];
-        $permitted = $this->catalog(['*' => new Policy()]);
+        $permitted = $this->catalog(['*' => new Policy()], publish: true);
         $this->assistant->ask($permitted, 'create an issue');
         $requests = $this->fixtures->requests;
         $catalog = $this->catalog(['list_*' => new Policy(), 'create_*' => new Policy(Decision::Deny)], limit: 1);
@@ -172,8 +172,12 @@ final class ShortlistTest extends TestCase
      *
      * @param array<string, Policy> $selectors
      */
-    private function catalog(array $selectors, ?int $limit = null, Policy $service = new Policy()): Catalog
-    {
+    private function catalog(
+        array $selectors,
+        ?int $limit = null,
+        Policy $service = new Policy(),
+        bool $publish = false,
+    ): Catalog {
         $settings = new AssistantSettings(
             'https://model.example.org/ask',
             'fixture',
@@ -188,11 +192,16 @@ final class ShortlistTest extends TestCase
             $service,
             [],
             null,
-            new DiscoveryOptions(0, false, $selectors)
+            new DiscoveryOptions(0, $selectors)
         );
         $config = new GatewayConfig([], ['git' => $git], Decision::Permit, [], assistant: $settings);
 
-        return new Catalog(new Principal('test', 'Test', []), $config, $this->discovery);
+        $caller = new Principal('test', 'Test', []);
+        if ($publish) {
+            $this->discovery->operations($git, refresh: true);
+        }
+
+        return new Catalog($caller, $config, $this->discovery);
     }
 
     /**

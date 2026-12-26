@@ -14,15 +14,16 @@ ansible-playbook -i localhost, "$play" -e demo_action=apply
 ```
 
 Preview stages a [Jinja template](asterism.yaml.j2), runs `asterism:validate`
-and checks both users with `--report --dry-run`. Use preview instead of
-Ansible check mode so the CLI can read the staged files. The playbook
-supplies temporary random verifiers through the process environment.
-The profile contains only environment references.
+and checks both users with `--report --dry-run`. Both reports apply local
+access rules to the same specification. Neither publishes a catalog.
+Use preview instead of Ansible check mode so the CLI can read the staged
+files. The playbook supplies temporary random verifiers through the
+process environment. The profile contains only environment references.
 
 Review the output of `asterism:discover tracker --user=reviewer --candidates`.
 The first run lists `create_issue` as a candidate. Both users can see
 only `tr_list_issues`. To approve the additional operation, preview the
-new list, check the two catalogs and explicitly apply the same list.
+new list, check both filtered reports and explicitly apply the same list.
 
 ```sh
 reviewed='{"approved_tools":["list_issues","create_issue"]}'

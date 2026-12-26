@@ -49,45 +49,26 @@ review even after a grant. No additional MCP tool is required.
 | `session_ttl` | 3600 seconds | Idle timeout for browser authentication, 1 to 86400 seconds |
 | `request_ttl` | 300 seconds | Time to answer a pending request, 1 to 3600 seconds |
 
-## Issue a password
+## Prepare an account
 
-The first protected call returns the user's opaque confirmation ID and
-a short-lived link. The ID is derived from the issuer and immutable user
-ID. It is independent of the display name or current API key. Keep each
-account ID unique and never reassign it to a new owner.
+Use a [managed account](administration.md#account-self-service) and a key
+issued for it, or connect a client through OAuth. An installed static API key
+has no matching browser account. The separate console-issued confirmation
+passwords of earlier builds cannot authorize a managed account.
+A static key receives `managed_account_required` for protected operations.
 
-On a trusted server console, use the 64-character ID from the call.
-Verify the account owner before delivering the password privately.
-
-```sh
-php bin/console asterism:password:issue <id>
-```
-
-Replace `<id>` with the actual ID. The command displays the random
-password once. Save it in a password manager. Only enter the password
-on the configured Asterism HTTPS site. Never give it to the agent, send
-it through a tool or put it in a URL. An agent with independent access
-to the server console or the vault could take over the confirmation
-process. Restrict that access separately.
-
-The vault stores a salted password verifier and a random revision.
-To replace a lost password or withdraw access, use the appropriate command.
-
-```sh
-php bin/console asterism:password:reset <id>
-php bin/console asterism:password:revoke <id>
-```
-
-Both changes invalidate existing browser proofs and remembered answers.
-A new issue after revocation creates a fresh revision.
+The first protected call returns an opaque confirmation ID and a short-lived
+link. The ID is derived from the issuer and immutable user ID. It is
+independent of the display name or current API key. Keep each account ID
+unique and never reassign it to a new owner.
 
 ## Review a call
 
 1. Open the link from the agent. Its format is
    `https://gateway.example.org/confirm?id={user_id}&code={confirmation_code}`.
-   Alternatively open `/confirm` directly and enter the ID and code.
+   Alternatively open `/confirm` directly and enter the code.
    Keep query strings out of proxy and web server logs.
-2. Enter the separate confirmation password. Check the service, qualified
+2. Sign in with the owning account or SSO. Check the service, qualified
    tool, description and effective arguments including fixed values.
    Treat descriptions and arguments from upstreams or agents as data.
 3. Choose **Approve** or **Deny**. Leave **Remember my answer** unchecked
@@ -105,11 +86,10 @@ answer takes priority over a narrower answer. Changing the upstream
 destination invalidates the match. The duration starts when the user
 answers. Further calls never extend it.
 
-A successful sign-in remembers the confirmation ID and password revision
-in a private Symfony session. The session contains no password. Each
-successful authenticated visit to `/confirm` renews the idle timeout.
-Agent calls do not renew it. **Sign out** ends browser authentication.
-A remembered answer keeps its own deadline.
+The browser session uses the account's current revision. Signing out ends
+browser authentication. A remembered answer keeps its own deadline.
+Withdraw it in **Account → Access**. Password rotation and account changes
+invalidate the previous proof and remembered answers.
 
 ## Client behavior
 

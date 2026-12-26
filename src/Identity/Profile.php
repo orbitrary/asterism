@@ -66,6 +66,14 @@ final class Profile
             $claims,
             $token,
             $expires,
+            is_string($email = $fields[$config['mail'] ?? 'email'] ?? null) ? $email : null,
+            'ldap' === $config['type']
+                ? ('' !== ($config['verified'] ?? '') && in_array(
+                    $fields[$config['verified']] ?? null,
+                    ['TRUE', 'true', '1'],
+                    true
+                ))
+                : true === ($fields['email_verified'] ?? false),
         );
     }
 

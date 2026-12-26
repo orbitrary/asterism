@@ -57,7 +57,7 @@ final readonly class YamlFiles
         return $root;
     }
 
-    /** Capture local specifications in the request snapshot. Remote discovery stays lazy. */
+    /** Capture local specifications in the request snapshot. Remote listings require explicit discovery. */
     public function specification(string $location): OpenApiSource
     {
         if (str_starts_with($location, '/')) {

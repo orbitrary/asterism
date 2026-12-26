@@ -1,0 +1,40 @@
+{% extends 'portal.html.twig' %}
+{% import 'admin/macros.html.twig' as controls %}
+{% block panel %}
+{% if editing %}
+    {% include 'admin/connection.html.twig' %}
+{% else %}
+    <div class="heading">
+        <div><h1>{{ 'nav.connections'|trans }}</h1><p>{{ 'admin.connectionHint'|trans }}</p></div>
+        <a class="button primary" href="/admin/connections?edit=">＋ {{ 'admin.newConnection'|trans }}</a>
+    </div>
+    {% for item in definition.connections %}
+        <article class="connection">
+            <div class="heading">
+                <div><h2>{{ item.name }}</h2><p><code>{{ item.id }} · {{ item.prefix }}_ · {{ item.type }}</code></p></div>
+                <div class="actions">
+                    <a href="/admin/tools?connection={{ item.id|url_encode }}">{{ 'nav.tools'|trans }}</a>
+                    <a class="button" href="/admin/connections?edit={{ item.id|url_encode }}">{{ 'ui.edit'|trans }}</a>
+                    {{ controls.delete(csrf, revision, item.id) }}
+                </div>
+            </div>
+            {% if item.server is defined %}<p>{{ item.server }}</p>{% endif %}
+            <div class="actions">
+                <form method="post" class="inline">
+                    {{ controls.form(csrf, 'permissions.set', revision) }}
+                    <input type="hidden" name="connection" value="{{ item.id }}">
+                    {{ controls.level(item.access ?? item.state ?? item.policy ?? 'inherit', item.id) }}
+                    <button>{{ 'ui.save'|trans }}</button>
+                </form>
+                {% if item.type in ['mcp', 'openapi'] %}
+                    <form method="post" class="inline">
+                        {{ controls.form(csrf, 'discover') }}
+                        <input type="hidden" name="connection" value="{{ item.id }}">
+                        <button class="primary">{{ 'admin.discover'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+    {% else %}<div class="empty"><h2>{{ 'admin.start'|trans }}</h2><p>{{ 'admin.startHint'|trans }}</p></div>{% endfor %}
+{% endif %}
+{% endblock %}

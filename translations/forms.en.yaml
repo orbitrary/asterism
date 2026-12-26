@@ -10,6 +10,7 @@ consent:
     request: 'is requesting access to your account.'
     permission: 'The %scope% permission lets this client read your profile, manage your personal connections and run your tools, including tools that change data.'
     destination: 'Check where Asterism will send the authorization code. Only continue if you trust this application.'
+    connect: 'Connect client'
     allow: 'Allow and sign in'
     deny: 'Cancel'
     username: 'Directory username'

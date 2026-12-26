@@ -21,15 +21,21 @@ before testing.
 ## Authentik and OAuth
 
 - [ ] Follow the [OIDC guide](identity.md#openid-connect). Register Asterism's
-  exact `/oauth/callback` URL with Authentik. Check the issuer and confirm
-  that UserInfo supplies the test groups.
+  exact `/login/callback` URL with Authentik. Check the issuer and confirm
+  that UserInfo supplies the email and verification status. Include the
+  reviewer group and an unknown group in UserInfo or the signed ID token.
+  Reference the reviewer group in a tool's `permit` rule. Activate the
+  pending account, sign in again and check that only the known group
+  synchronized. As an administrator, run discovery once per connection.
 - [ ] Use [dynamic registration](oauth-engine.md#client-registration) at
   Asterism. Approve the callback in the browser, complete PKCE with S256 and
   call `status`. Refresh the grant and verify that the new access token
   works and the previous access token fails.
-- [ ] Remove the reviewer group in Authentik. After `claims_ttl`, repeat
-  discovery and the previously allowed read with the same session. Only
-  the common read should still work. Restore the group and recheck.
+- [ ] Issue a personal API key and remove the reviewer group in Authentik.
+  Sign in through Authentik again. Previous browser sessions and OAuth
+  grants should fail. With the same API key and a new OAuth grant, verify
+  that only the common read still works. Restore the group, sign in again
+  and recheck without repeating discovery.
 - [ ] If the provider supports [token exchange](authentication.md#choose-a-credential-per-connection),
   test a dedicated audience with no earlier provider supplying a credential.
   Record unsupported exchange separately. [Revoke the grant](oauth-engine.md#authorization-and-rotation)
@@ -47,9 +53,14 @@ before testing.
 
 ## Personal credentials
 
-- [ ] Configure a test connection with only the `personal` provider. Confirm
-  that a call returns `credentials_required`. Use [browser entry](authentication.md#manage-a-personal-credential)
-  and confirm that only the owner sees `stored: true` and gains access.
+- [ ] Configure an MCP connection with `auth.credentials` for discovery
+  and only `personal` in `auth.providers`. Publish the catalog as an admin.
+  Verify that a permitted user can see the tool before supplying a token
+  and that a call returns `credentials_required`. Use [browser entry](authentication.md#manage-a-personal-credential)
+  under the same external login. Confirm that only the owner sees
+  `stored: true` and that the call uses the personal token.
+- [ ] Have the upstream return 403 for that token. Verify that Asterism
+  makes no second attempt with the service credential.
 - [ ] Revoke the first token upstream. Confirm that a 401 offers `user`
   with `credential_start` for the right service. Check that the call runs
   once and that the client stays signed in to Asterism.

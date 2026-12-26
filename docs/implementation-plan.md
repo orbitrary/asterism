@@ -1,5 +1,10 @@
 # Asterism implementation plan
 
+The original phases below record the flat-file preview. For the current
+persistence, account and manual discovery contracts see the
+[design](concept.md) and [administration guide](administration.md).
+Keep the live provider and client checks in [acceptance](acceptance.md).
+
 Follow the [design](concept.md) for behavior and the [version policy](operations.md#project-version) for releases.
 Complete phases in order unless the stated dependency allows independent work.
 Mark a phase complete only after its acceptance checks pass. Record the test

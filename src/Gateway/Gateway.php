@@ -123,6 +123,9 @@ final readonly class Gateway
 
         $input = $entry->operation->binding?->apply($arguments) ?? $arguments;
         if (Decision::Confirm === $entry->access) {
+            if (!$catalog->canConfirm()) {
+                throw new ToolFailure('managed_account_required', 403);
+            }
             if (!$this->approvals || !$catalog->publicOrigin()) {
                 throw new ToolFailure('confirmation_unavailable', 503);
             }

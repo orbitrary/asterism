@@ -9,6 +9,7 @@ final readonly class Principal
 {
     /**
      * @param list<string> $groups
+     * @param list<string> $blocked Personal restrictions only remove access.
      * @param array<string, string> $claims Only allowlisted upstream credentials.
      */
     public function __construct(
@@ -19,6 +20,9 @@ final readonly class Principal
         #[\SensitiveParameter] public array $claims = [],
         #[\SensitiveParameter] public ?string $subjectToken = null,
         public ?int $expiresAt = null,
+        public ?string $email = null,
+        public bool $verified = false,
+        public array $blocked = [],
     ) {
     }
 

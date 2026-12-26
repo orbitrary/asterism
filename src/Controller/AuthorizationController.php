@@ -7,6 +7,8 @@ namespace App\Controller;
 use App\Access\BrowserFlow;
 use App\Access\Principal;
 use App\Access\Sessions;
+use App\Account\BrowserSession;
+use App\Account\Clients;
 use App\Configuration\ConfigLoader;
 use App\Configuration\GatewayConfig;
 use App\Configuration\InvalidConfiguration;
@@ -37,6 +39,8 @@ final readonly class AuthorizationController
         private BrowserFlow $flow,
         private Providers $providers,
         private Sessions $sessions,
+        private BrowserSession $browser,
+        private Clients $clients,
         #[Target('gateway')] private RateLimiterFactoryInterface $limiter,
     ) {
     }
@@ -83,17 +87,27 @@ final readonly class AuthorizationController
     {
         $config = $this->loader->load();
         $security = $config->security;
-        if (!$security->provider || $request->getSchemeAndHttpHost() !== $security->origin) {
+        if (!$security->enabled() || $request->getSchemeAndHttpHost() !== $security->origin) {
             return new Response('', 404);
         }
         if (!$this->limiter->create($request->getClientIp())->consume()->isAccepted()) {
             return $this->error('authorization.throttled', 'authorization.retry', 429);
         }
         $params = Parameters::read($request);
+        if ($security->accounts) {
+            if ('callback' === $request->attributes->get('_route')) {
+                return new Response('', 404);
+            }
+            $identity = $this->browser->identity($request, $config);
+            if (!$identity) {
+                return $this->browser->login($request);
+            }
+            $request->attributes->set('account', $identity['account']);
+        }
 
         return match ($request->attributes->get('_route')) {
-            'authorize' => $this->authorize($params, $config),
-            'consent' => $this->consent($request, $params, $config),
+            'authorize' => $this->authorize($request, $params, $config),
+            'consent' => $this->consent($request, $params, $config, $identity['profile'] ?? null),
             'callback' => $this->callback($request, $params, $config),
             default => new Response('', 404),
         };
@@ -104,18 +118,22 @@ final readonly class AuthorizationController
      *
      * @param array<string, string> $query
      */
-    private function authorize(array $query, GatewayConfig $config): Response
+    private function authorize(Request $request, array $query, GatewayConfig $config): Response
     {
         $settings = $config->security;
         Registration::requireRedirect($query['redirect_uri'] ?? null, $settings->redirectHosts);
         $this->server->validate($query, $settings->resource());
         $client = $this->vault->get('clients', $query['client_id']) ?? throw new OAuthFailure('invalid_client');
         $csrf = bin2hex(random_bytes(32));
+        if ($settings->accounts) {
+            $request->getSession()->set('consent', $csrf);
+        }
         $response = new Response($this->page->render('consent.html.twig', [
             'name' => $client['client_name'],
+            'email' => $request->attributes->get('account')?->email,
             'redirect' => $query['redirect_uri'],
             'csrf' => $csrf,
-            'ldap' => 'ldap' === $settings->provider['type'],
+            'ldap' => !$settings->accounts && 'ldap' === $settings->provider['type'],
         ]));
         $response->headers->setCookie($this->flow->start(BrowserFlow::CONSENT, $csrf, $settings, $query));
 
@@ -127,13 +145,24 @@ final readonly class AuthorizationController
      *
      * @param array<string, string> $form
      */
-    private function consent(Request $request, #[\SensitiveParameter] array $form, GatewayConfig $config): Response
-    {
+    private function consent(
+        Request $request,
+        #[\SensitiveParameter] array $form,
+        GatewayConfig $config,
+        #[\SensitiveParameter] ?Principal $profile,
+    ): Response {
         $settings = $config->security;
         if ($request->headers->get('Origin') !== $settings->origin) {
             throw new OAuthFailure('invalid_request');
         }
-        $query = $this->flow->consume($request, BrowserFlow::CONSENT, $form['csrf'] ?? '', $settings);
+        $nonce = $form['csrf'] ?? '';
+        if ($settings->accounts && !hash_equals($request->getSession()->get('consent', ''), $nonce)) {
+            throw new OAuthFailure('invalid_request');
+        }
+        $query = $this->flow->consume($request, BrowserFlow::CONSENT, $nonce, $settings);
+        if ($settings->accounts) {
+            $request->getSession()->remove('consent');
+        }
         if ('allow' !== ($form['decision'] ?? null)) {
             return new RedirectResponse(
                 $this->server->complete($query, $settings->resource(), '', false, $settings->origin),
@@ -141,6 +170,14 @@ final readonly class AuthorizationController
             );
         }
         $this->server->validate($query, $settings->resource());
+        if ($settings->accounts) {
+            $account = $request->attributes->get('account');
+            $id = $this->sessions->open($profile ?? $account->principal(), $config, $account);
+            $uri = $this->server->complete($query, $settings->resource(), $id, true, $settings->origin);
+            $this->clients->authorize($account, $query['client_id'], $id);
+
+            return new RedirectResponse($uri, 303);
+        }
         if ('ldap' === $settings->provider['type']) {
             $principal = $this->providers->ldap($settings->provider, $form['username'] ?? '', $form['password'] ?? '');
 

@@ -1,0 +1,52 @@
+{% extends 'portal.html.twig' %}
+{% import 'admin/macros.html.twig' as controls %}
+{% block panel %}
+<h1>{{ 'nav.users'|trans }}</h1><p>{{ 'admin.usersHint'|trans }}</p>
+<details>
+    <summary>{{ 'admin.newUser'|trans }}</summary>
+    <form method="post" class="fields">
+        {{ controls.form(csrf, 'users.create') }}
+        <label>{{ 'account.email'|trans }}<input type="email" name="email" required autocomplete="off"></label>
+        <label>{{ 'admin.optionalPassword'|trans }}<input type="password" name="password" autocomplete="new-password" minlength="12"></label>
+        <button class="primary">{{ 'ui.create'|trans }}</button>
+    </form>
+</details>
+<table>
+    <thead><tr><th>{{ 'account.email'|trans }}</th><th>{{ 'ui.role'|trans }}</th><th>{{ 'ui.groups'|trans }}</th><th>{{ 'ui.action'|trans }}</th></tr></thead>
+    <tbody>
+    {% for member in users %}
+        <tr>
+            <td><strong>{{ member.email }}</strong>
+                <small>{{ (member.pending ? 'admin.pending' : (member.verified ? 'account.verified' : 'admin.unverified'))|trans }}
+                {% if member.linked %} · SSO{% endif %}{% if member.apiKey %} · {{ member.adminKey ? 'Admin API' : 'API' }}{% endif %}</small>
+                <small><code>{{ member.id }}</code></small>
+            </td>
+            <td>
+                <form method="post" id="member-{{ loop.index }}">
+                    {{ controls.form(csrf, 'users.assign') }}
+                    <input type="hidden" name="id" value="{{ member.id }}">
+                    <select name="role" aria-label="{{ 'ui.role'|trans }} · {{ member.email }}">
+                        {% for role in ['inactive','user','admin'] %}<option value="{{ role }}" {% if role == member.role %}selected{% endif %}>{{ ('roles.' ~ role)|trans }}</option>{% endfor %}
+                    </select>
+                </form>
+            </td>
+            <td><input form="member-{{ loop.index }}" name="groups" aria-label="{{ 'ui.groups'|trans }} · {{ member.email }}" value="{{ controls.groups(member.groups) }}">
+                {% if member.externalGroups %}<small>{{ 'admin.externalGroups'|trans }} · {{ controls.groups(member.externalGroups) }}</small>{% endif %}
+            </td>
+            <td><button form="member-{{ loop.index }}">{{ 'ui.save'|trans }}</button>
+                {% if member.pending %}
+                    <form method="post">
+                        {{ controls.form(csrf, 'users.resend') }}
+                        <input type="hidden" name="id" value="{{ member.id }}">
+                        <button>{{ 'account.resend'|trans }}</button>
+                    </form>
+                {% endif %}
+                {% if member.apiKey %}
+                    <form method="post">{{ controls.form(csrf, 'users.revoke') }}<input type="hidden" name="id" value="{{ member.id }}"><button>{{ 'admin.revokeKey'|trans }}</button></form>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

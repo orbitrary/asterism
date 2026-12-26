@@ -30,8 +30,12 @@ final class OpenIdProvider
     }
 
     /** Return a signed ID token, a verified subject and one dedicated upstream claim. */
-    public function authorize(string $nonce, bool $dedicated = true): void
-    {
+    public function authorize(
+        string $nonce,
+        bool $dedicated = true,
+        ?string $email = null,
+        string $groupClaim = 'groups',
+    ): void {
         $key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
         $public = openssl_pkey_get_details($key)['rsa'];
         $id = JWT::encode([
@@ -50,8 +54,9 @@ final class OpenIdProvider
                 'kty' => 'RSA', 'use' => 'sig', 'kid' => 'one',
                 'n' => JWT::urlsafeB64Encode($public['n']), 'e' => JWT::urlsafeB64Encode($public['e']),
             ]]]),
-            self::json(['sub' => 'alex-1', 'preferred_username' => 'alex', 'groups' => ['developers']]
-                + ($dedicated ? ['weather_key' => 'weather-secret'] : [])),
+            self::json(['sub' => 'alex-1', 'preferred_username' => 'alex', $groupClaim => ['developers']]
+                + ($dedicated ? ['weather_key' => 'weather-secret'] : [])
+                + ($email ? ['email' => $email, 'email_verified' => true] : [])),
         );
     }
 
@@ -74,7 +79,7 @@ final class OpenIdProvider
     /**
      * Produce a synthetic JSON provider response.
      *
-     * @param array<string, string|int|list<string|array<string, string>>> $data
+     * @param array<string, string|int|bool|list<string|array<string, string>>> $data
      */
     private static function json(array $data): Response
     {

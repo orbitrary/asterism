@@ -8,6 +8,7 @@ use App\Assistant\ModelClient;
 use App\Command\DiscoverCommand;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Discovery\Discovery;
 use App\Tests\Fixtures\Upstreams;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -86,7 +87,7 @@ final class DiscoveryCandidatesTest extends WebTestCase
             $result = $command->run(['service' => 'git', '--user' => 'alex', '--candidates' => true]);
             self::assertSame(0, $result->statusCode, $result->getOutput());
             self::assertSame(['candidates' => $expected, 'unsupported' => []], Yaml::parse($result->getOutput()));
-            self::assertSame([], $discovery->previous($config->connections['git'], $config->principal('alex')));
+            self::assertSame([], $discovery->previous($config->connections['git']));
         }
     }
 
@@ -123,6 +124,7 @@ final class DiscoveryCandidatesTest extends WebTestCase
     {
         $upstream = new Upstreams(new MockClock());
         $this->review($upstream);
+        ManualDiscovery::publish(self::getContainer(), 'git');
         $this->assertReadOnly($this->reviewer, $upstream);
         $this->assertReadOnly($this->reader, $upstream);
         $warmed = $upstream->requests;

@@ -6,6 +6,7 @@ namespace App\Configuration;
 
 use App\Access\Decision;
 use App\Access\Principal;
+use App\Account\Accounts;
 use App\Catalog\Connection;
 
 /** A validated snapshot for a single request or console invocation. */
@@ -17,6 +18,7 @@ final readonly class GatewayConfig
      * @param array<string, Principal> $accounts Keyed by the SHA-256 digest of a random API key.
      * @param array<string, Connection> $connections
      * @param list<string> $help
+     * @param list<string> $knownGroups Names explicitly configured in this profile.
      */
     public function __construct(
         private array $accounts,
@@ -29,6 +31,8 @@ final readonly class GatewayConfig
         public int $discoveryTimeout = self::DEFAULT_DISCOVERY_TIMEOUT,
         public ?ConfigTool $authoring = null,
         public ConfirmationSettings $confirmation = new ConfirmationSettings(),
+        private ?Accounts $users = null,
+        public array $knownGroups = [],
     ) {
     }
 
@@ -41,6 +45,11 @@ final readonly class GatewayConfig
             }
         }
 
+        $user = $this->users?->find('id', $id);
+        if ($user?->active()) {
+            return $user->principal();
+        }
+
         throw new InvalidConfiguration('Unknown user ID.');
     }
 
@@ -51,6 +60,6 @@ final readonly class GatewayConfig
             return null;
         }
 
-        return $this->accounts[hash('sha256', $match[1])] ?? null;
+        return $this->users?->bearer($header)?->principal() ?? $this->accounts[hash('sha256', $match[1])] ?? null;
     }
 }

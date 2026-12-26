@@ -1,0 +1,9 @@
+{% extends 'account/public.html.twig' %}
+{% block title %}{{ 'account.title'|trans }} · Asterism{% endblock %}
+{% block content %}
+<main class="auth">
+    <h1>{{ 'account.title'|trans }}</h1>
+    <p>{{ ('response.' ~ message)|trans }}</p>
+    <p><a href="/login">{{ 'account.login'|trans }}</a></p>
+</main>
+{% endblock %}

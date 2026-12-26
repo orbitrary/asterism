@@ -23,18 +23,27 @@ final readonly class LanguageListener
     ) {
     }
 
-    /** Run after routing and before Symfony sets the translator locale. Only the public page accepts lang. */
+    /** Leave bearer and OAuth protocol requests untouched. */
+    private static function browser(?string $route): bool
+    {
+        return in_array($route, self::PAGES, true) || str_starts_with($route ?? '', 'portal_');
+    }
+
+    /** Run after routing and before Symfony sets the translator locale. */
     #[AsEventListener(priority: 20)]
     public function select(RequestEvent $event): void
     {
         $request = $event->getRequest();
         $route = $request->attributes->get('_route');
-        if (!$event->isMainRequest() || !in_array($route, self::PAGES, true)) {
+        if (!$event->isMainRequest() || !self::browser($route)) {
             return;
         }
 
         $choice = $request->query->all()['lang'] ?? null;
-        if ('status_page' === $route && $request->isMethod('GET') && in_array($choice, $this->locales, true)) {
+        if (
+            ('status_page' === $route || str_starts_with($route, 'portal_'))
+            && $request->isMethod('GET') && in_array($choice, $this->locales, true)
+        ) {
             $request->attributes->set('_language_choice', $choice);
         } else {
             $choice = $request->cookies->get(self::COOKIE);
@@ -53,7 +62,7 @@ final readonly class LanguageListener
         $request = $event->getRequest();
         $headers = $event->getResponse()->headers;
         if (
-            !$event->isMainRequest() || !in_array($request->attributes->get('_route'), self::PAGES, true)
+            !$event->isMainRequest() || !self::browser($request->attributes->get('_route'))
             || !str_starts_with($headers->get('Content-Type') ?? '', 'text/html')
         ) {
             return;

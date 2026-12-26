@@ -1,0 +1,27 @@
+{% extends 'portal.html.twig' %}
+{% block panel %}
+<h1>{{ 'nav.logs'|trans }}</h1><p>{{ 'admin.logsHint'|trans }}</p>
+<form class="filters" method="get">
+    <select name="category" aria-label="{{ 'admin.category'|trans }}">
+        <option value="">{{ 'ui.all'|trans }}</option>
+        {% for item in ['admin','account','gateway','ask','sync'] %}<option {% if item == category %}selected{% endif %}>{{ item }}</option>{% endfor %}
+    </select>
+    <button>{{ 'ui.filter'|trans }}</button>
+</form>
+<table>
+    <thead><tr><th>UTC</th><th>{{ 'admin.category'|trans }}</th><th>{{ 'admin.event'|trans }}</th><th>{{ 'admin.details'|trans }}</th></tr></thead>
+    <tbody>
+    {% for event in events %}
+        <tr>
+            <td>{{ event.time|date('Y-m-d H:i:s', 'UTC') }}</td><td>{{ event.category }}</td>
+            <td><strong>{{ event.event }}</strong><small>{{ event.tool ?? event.model ?? '' }}</small></td>
+            <td>
+                <details><summary>{{ event.outcome ?? 'admin.details'|trans }} {% if event.duration_ms is defined %} · {{ event.duration_ms }} ms{% endif %}</summary>
+                    <pre>{{ event|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) }}</pre>
+                </details>
+            </td>
+        </tr>
+    {% else %}<tr><td class="empty" colspan="4">{{ 'ui.empty'|trans }}</td></tr>{% endfor %}
+    </tbody>
+</table>
+{% endblock %}

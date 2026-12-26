@@ -71,7 +71,7 @@ final readonly class GatewayController
         $caller = $this->sessions->authenticate($request, $config);
         if (!$caller) {
             $challenge = 'Bearer realm="Asterism"';
-            if ($config->security->provider) {
+            if ($config->security->enabled()) {
                 $challenge .= ', resource_metadata="' . $config->security->origin
                     . '/.well-known/oauth-protected-resource/mcp", scope="mcp"';
             }

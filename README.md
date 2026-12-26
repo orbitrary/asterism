@@ -5,19 +5,20 @@
 
 # Asterism MCP gateway
 
-Asterism is a file-based MCP gateway by Orbitrary. Connect an assistant to
+Asterism is a self-hosted MCP gateway by Orbitrary. Connect an assistant to
 multiple services through one endpoint. Asterism checks the caller's
 permissions on each request, including every step in a workflow.
 
-[Configuration](docs/configuration.md) · [Authentication](docs/authentication.md) · [Workflows](docs/workflows.md) · [Assistant](docs/assistant.md) · [Operations](docs/operations.md) · [Design](docs/concept.md) · [Implementation plan](docs/implementation-plan.md) · [Security](SECURITY.md)
+[Administration](docs/administration.md) · [Configuration](docs/configuration.md) · [Authentication](docs/authentication.md) · [Workflows](docs/workflows.md) · [Assistant](docs/assistant.md) · [Operations](docs/operations.md) · [Design](docs/concept.md) · [Implementation plan](docs/implementation-plan.md) · [Security](SECURITY.md)
 
 > [!NOTE]
 > Development preview. Connect MCP servers, import Swagger 2.0 or OpenAPI
 > 3.0 and 3.1 operations from JSON or YAML, or declare HTTP calls in YAML.
 > Clients can use Streamable HTTP or an authenticated OpenAPI document.
-> Sign in with a local API key or use OAuth with an external identity
-> provider or LDAP.
-> The default installation accepts no credentials.
+> Administrators can manage accounts, providers, connections and tools
+> in the browser, through an admin API or from the console. Review the
+> [upgrade steps](docs/administration.md#upgrade-from-a-file-based-installation)
+> **before the first boot** of an existing installation.
 
 ## Find a tool without loading the entire catalog
 
@@ -60,12 +61,20 @@ Enter secrets only in the HTTPS form. For Basic authentication, enter
 flowchart LR
     MCP[MCP client] -->|/mcp| Gateway[Asterism]
     API[OpenAPI client] -->|/openapi.json| Gateway
-    YAML[YAML configuration] --> Gateway
+    Admin[Administration] --> SQL[(SQLite or external database)]
+    Files[YAML or JSON] <-->|Export and import| Admin
+    SQL --> Gateway
+    YAML[Installed profile] --> Gateway
     Gateway --> Tools[MCP servers]
     Gateway --> HTTP[HTTP APIs]
 ```
 
-- **Configure with files.** Use YAML directly or render it with Ansible.
+- **Manage connections.** [Set up the first administrator](docs/administration.md#first-sign-in).
+  Add a connection, run discovery and choose permissions. Edit custom tools
+  and workflows or [exchange definitions with Semaphore](docs/administration.md#exchange-files-and-semaphore).
+- **Configure with files.** Use an initial YAML profile or render it with
+  Ansible. Once definitions move into the database,
+  [import external changes](docs/administration.md#exchange-files-and-semaphore).
   [Inspect imported operations](docs/configuration.md#import-an-openapi-service)
   and [review new tools with Ansible](docs/examples/ansible/README.md)
   before publishing an allowlist in Semaphore.
@@ -85,18 +94,22 @@ flowchart LR
   can remember either answer for one tool or an entire connection.
 - **Connect accounts.** [Register OAuth clients](docs/oauth-engine.md)
   and delegate sign-in to [OIDC, OAuth or LDAP](docs/identity.md).
-  Store personal tokens in the [encrypted file vault](docs/storage.md).
+  External sign-in [matches existing groups](docs/identity.md#group-synchronization)
+  for browser, API and MCP access.
+  Store personal tokens in the [encrypted vault](docs/storage.md).
 - **Get tool suggestions.** [Enable the assistant](docs/assistant.md) to
   share the caller's full eligible catalog, mapped group labels and optional
   context with a model. You can limit the catalog to local search results.
   The assistant can explain missing permissions without executing a tool.
-- **Run on one server.** Refresh catalogs on demand with Symfony Cache and
-  Lock. No database, worker or cron job is required.
+- **Run on one server.** Use the built-in SQLite setup or a
+  [PostgreSQL or MySQL DSN](docs/administration.md#keep-data-across-deployments).
+  Publish one catalog per connection in Administration or from the CLI. The
+  default setup requires no worker or cron job.
 
 ## Try it locally
 
 Use PHP 8.4.1 or later, Composer 2 with plugin API 2.2 or later and the
-Symfony CLI. Enable LDAP, OpenSSL and Sodium in the CLI and web server
+Symfony CLI. Enable PDO, PDO SQLite, LDAP, OpenSSL and Sodium in the CLI and web server
 PHP runtimes.
 [LDAP sign-in](docs/identity.md#ldap) stays disabled until you configure it.
 
@@ -107,6 +120,12 @@ php bin/console asterism:doctor
 php bin/phpunit
 symfony serve -d
 ```
+
+Open `/login` on the HTTPS address printed by the CLI. Sign in with your
+email and `APP_SECRET`, then set a password. If no secret was supplied,
+read it privately with `cat var/private/APP_SECRET`. Keep `var/private/`
+and the database across deployments. See [Administration](docs/administration.md)
+for account recovery, email verification, single sign-on and the admin API.
 
 For a packaged release, follow the [Apache and Nginx guide](docs/web-server.md).
 Developers can run [quality checks](docs/quality.md) and
@@ -139,8 +158,8 @@ in the [security policy](SECURITY.md).
 
 ## Browser language
 
-Use the language menu on the status page to switch between English and German.
-The choice applies to sign-in, consent, confirmation and personal credentials.
+Use the language menu in the browser to switch between English and German.
+The choice applies to administration, account settings, sign-in, consent and confirmation.
 [Add another language](docs/configuration.md#browser-languages) by translating the YAML catalogues.
 
 ## Project assets and license

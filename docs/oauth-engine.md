@@ -1,16 +1,15 @@
 # Connecting an OAuth client
 
-Enable [external login](identity.md) and the [local vault](storage.md).
+Create and activate a [browser account](administration.md#accounts-and-identity-providers).
+Use either local sign-in or [external login](identity.md).
 Set the [public HTTPS origin](configuration.md#public-origin) in `DEFAULT_URI`
 or `settings.public_url`, for example `https://gateway.example.org`.
 Use lowercase host names and omit the default port.
-OAuth endpoints return 404 on other origins or when no provider is
-configured. If a reverse proxy terminates TLS, configure Symfony to trust only
+OAuth endpoints return 404 on other origins or when the public origin is missing. If a reverse proxy terminates TLS, configure Symfony to trust only
 that proxy. Exclude authorization headers, browser cookies, form bodies and
 OAuth query strings from access logs and traces.
 
-Asterism is the authorization server for its clients. The external provider
-signs the user in to Asterism. Each client receives an opaque Asterism token.
+Asterism is the authorization server for its clients. Sign in to Asterism before reviewing consent. Each client receives an opaque Asterism token.
 The same protected resource covers MCP, HTTP calls and the personalized
 OpenAPI document.
 
@@ -63,6 +62,10 @@ rate limit. On public installations, monitor disk usage and consider a
 stricter limit at the reverse proxy for this endpoint.
 
 ## Authorization and rotation
+
+The consent screen requires the signed-in user to approve the client's
+callback. The account page lists the user's authorized clients. Revoking a
+client there ends its active logins and prevents further token use.
 
 1. Open `/oauth/authorize` with `response_type=code`, `client_id`, `redirect_uri`,
    a new unpredictable `state`, `code_challenge_method=S256` and the

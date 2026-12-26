@@ -8,20 +8,23 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-/** Single-host persistence for private records. All identifiers are opaque outside the application. */
+/** Encrypted database records with a file adapter for legacy imports and standalone callers. */
 final readonly class Vault
 {
-    private VaultFiles $files;
+    private VaultFiles|DatabaseVault $files;
     private VaultCipher $cipher;
 
-    /** Optional until an operation needs persistence. Never store decoded keys alongside their data. */
+    /** Always keep key material outside the database and any portable configuration documents. */
     public function __construct(
         #[Autowire('%kernel.project_dir%/var/data')] string $directory,
         #[Autowire('%env(default::ASTERISM_VAULT_KEYS)%')] #[\SensitiveParameter] ?string $keys,
         private ClockInterface $clock = new NativeClock(),
+        ?Database $database = null,
     ) {
-        $this->files = new VaultFiles($directory);
         $this->cipher = new VaultCipher($keys);
+        $this->files = $database
+            ? new DatabaseVault($database, $this->cipher, $directory, $clock)
+            : new VaultFiles($directory);
     }
 
     /** Test key configuration without accessing the filesystem. */
@@ -36,7 +39,7 @@ final readonly class Vault
         return $this->cipher->derive($purpose);
     }
 
-    /** A single lock covers all keys. Keep callbacks local and short. Earlier writes survive callback failure. */
+    /** A single lock covers all keys. Keep callbacks local and short. */
     public function locked(#[\SensitiveParameter] string $key, callable $action): mixed
     {
         if (!$this->configured()) {

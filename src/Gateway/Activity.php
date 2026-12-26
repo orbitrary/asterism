@@ -27,6 +27,7 @@ final readonly class Activity
         private LockFactory $locks,
         private LoggerInterface $logger,
         private ?RequestId $requests = null,
+        private ?\App\Logging\EventLog $events = null,
     ) {
     }
 
@@ -56,6 +57,10 @@ final readonly class Activity
             'outcome' => $outcome,
             'duration_ms' => (int) ((hrtime(true) - $start) / 1e6),
         ];
+        $this->events?->record('ask' === $operation ? 'ask' : 'gateway', $operation, [
+            'outcome' => $outcome, 'duration_ms' => $event['duration_ms'], 'principal' => $principal->key(),
+            'service' => $attempt?->service->id, 'tool' => $attempt?->operation->name,
+        ]);
         $this->logger->info(
             'Asterism operation={operation} outcome={outcome} duration_ms={duration_ms} request_id={request_id}',
             $event + [

@@ -1,0 +1,73 @@
+{% import 'admin/macros.html.twig' as controls %}
+{% macro step(index, step, raw = false) %}
+    <fieldset class="fields step">
+        <legend>{{ 'admin.step'|trans }} <span data-number>{{ index == 'INDEX' ? '' : index + 1 }}</span></legend>
+        <label>{{ 'ui.id'|trans }}<input name="steps[{{ index }}][id]" required value="{{ step.id ?? '' }}" placeholder="lookup"></label>
+        <label>{{ 'admin.tool'|trans }}<input name="steps[{{ index }}][tool]" required list="tool-options" value="{{ step.tool ?? '' }}" placeholder="wt_forecast"></label>
+        <div class="wide mapping" data-mapping hidden>
+            <label>{{ 'editor.parameter'|trans }}<select data-key></select></label>
+            <label>{{ 'editor.from'|trans }}<select data-source></select></label>
+            <button type="button" data-map>{{ 'editor.map'|trans }}</button>
+        </div>
+        {% for field in ['arguments','when'] %}
+            <label>{{ ('admin.' ~ field)|trans }}<textarea name="steps[{{ index }}][{{ field }}]" spellcheck="false" rows="3">{{ raw ? step.(field)|default('') : (step.(field) is defined ? step.(field)|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) : '') }}</textarea></label>
+        {% endfor %}
+        <div class="inline wide">
+            <button type="button" data-up>↑ {{ 'admin.moveUp'|trans }}</button>
+            <button type="button" data-down>↓ {{ 'admin.moveDown'|trans }}</button>
+            <button type="button" data-remove class="danger">{{ 'admin.removeStep'|trans }}</button>
+        </div>
+    </fieldset>
+{% endmacro %}
+<h1>{{ node.name ?? (workflow ? 'admin.newWorkflow' : 'admin.newTool')|trans }}</h1>
+{% if not workflow and definition.connections|filter(item => item.type == 'http') is empty %}
+    <p>{{ 'admin.needHttp'|trans }}</p>
+    <div class="actions">
+        <a class="button primary" href="/admin/connections?edit=&amp;type=http">{{ 'admin.newConnection'|trans }}</a>
+        <a href="/admin/tools">{{ 'ui.cancel'|trans }}</a>
+    </div>
+{% else %}
+<p>{{ (workflow ? 'admin.workflowHelp' : 'admin.toolHelp')|trans }}</p>
+{% if workflow and not rows %}
+    <p>{{ 'admin.needSteps'|trans }} <a href="/admin/tools?edit=">{{ 'admin.newTool'|trans }}</a></p>
+{% endif %}
+<form method="post" class="fields">
+    {{ controls.form(csrf, 'tools.save', revision) }}
+    <input name="kind" type="hidden" value="{{ workflow ? 'workflow' : 'http' }}">
+    <label>{{ 'admin.connection'|trans }}
+        <select name="connection" {% if not workflow %}required{% endif %}>
+            {% if workflow and (not node.name is defined or node.prefix is defined) %}<option value="">{{ 'admin.published'|trans }}</option>{% endif %}
+            {% for service in definition.connections %}
+                {% if service.type == (workflow ? 'virtual' : 'http') and (node.name is not defined or service.id == connection) %}
+                    <option value="{{ service.id }}" {% if service.id == (draft.connection ?? connection) %}selected{% endif %}>{{ service.name }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </label>
+    <label>{{ 'ui.name'|trans }}<input name="name" required value="{{ draft.name ?? node.name ?? '' }}" {% if node.name is defined %}readonly{% endif %}></label>
+    {% if workflow %}
+        <label data-prefix>{{ 'admin.prefix'|trans }}<input name="prefix" pattern="[a-z0-9]{1,4}" value="{{ draft.prefix ?? node.prefix ?? (connection starts with 'root-' ? connection|slice(5) : '') }}" {% if node.prefix is defined %}readonly{% endif %}></label>
+    {% else %}
+        <label>{{ 'admin.method'|trans }}<select name="method"><option>GET</option><option {% if (draft.method ?? node.method ?? '') == 'POST' %}selected{% endif %}>POST</option></select></label>
+        <label>{{ 'admin.path'|trans }}<input name="path" value="{{ draft.path ?? node.path ?? '' }}" required placeholder="/status"></label>
+    {% endif %}
+    <label class="wide">{{ 'ui.description'|trans }}<input name="description" value="{{ draft.description ?? node.description ?? '' }}" required></label>
+    {{ controls.rules(node, draft) }}
+    {% include 'admin/input-schema.html.twig' %}
+    {% if workflow %}
+        <datalist id="tool-options">
+            {% for row in rows %}
+                {% if not row.issue|default(null) and row.qualified != (node.prefix ?? '') ~ '_' ~ (node.name ?? '') %}
+                    <option value="{{ row.qualified }}" data-parameters="{{ row.parameters|json_encode }}">{{ row.description|slice(0,64) }}</option>
+                {% endif %}
+            {% endfor %}
+        </datalist>
+        <div class="wide" id="steps">{% for step in draft.steps ?? node.steps|default([{}]) %}{{ _self.step(loop.index0, step, draft.steps is defined) }}{% endfor %}</div>
+        <template id="new-step">{{ _self.step('INDEX', {}) }}</template>
+        <button type="button" data-add>＋ {{ 'admin.addStep'|trans }}</button>
+        <label class="wide">{{ 'admin.output'|trans }}<textarea name="output" spellcheck="false" rows="3" placeholder='"{lookup.result}"'>{{ draft.output ?? (node.output is defined ? node.output|json_encode(448 b-or constant('JSON_PRESERVE_ZERO_FRACTION')) : '') }}</textarea></label>
+    {% endif %}
+    <div class="wide actions"><button class="primary">{{ 'ui.save'|trans }}</button><a href="/admin/{{ section }}">{{ 'ui.cancel'|trans }}</a></div>
+</form>
+{% if node.name is defined %}{{ controls.delete(csrf, revision, connection != '' ? connection : null, node.name, node.prefix ?? null) }}{% endif %}
+{% endif %}

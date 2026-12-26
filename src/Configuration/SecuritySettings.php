@@ -14,7 +14,7 @@ use App\Storage\Vault;
  *     credentials?: list<string>, client_id?: string, client_secret?: string, scopes?: list<string>,
  *     trusted_origins?: list<string>, authorization_endpoint?: string, token_endpoint?: string,
  *     userinfo_endpoint?: string, host?: string, port?: int, base_dn?: string, bind_dn?: string,
- *     bind_password?: string
+ *     bind_password?: string, mail?: string, verified?: string
  * }
  * @phpstan-type Exchange array{endpoint: string, client_id: string, client_secret: string}
  */
@@ -31,21 +31,43 @@ final readonly class SecuritySettings
         #[\SensitiveParameter] public ?array $exchange = null,
         public array $redirectHosts = [],
         public int $ttl = 60,
+        public bool $accounts = false,
     ) {
     }
 
-    /** Require an explicit deployment origin so request headers cannot select redirect URLs. */
-    public static function fromConfig(?\stdClass $settings, ?Vault $vault, ?string $defaultUri = null): self
+    /** Local accounts also support OAuth once a fixed public origin is set. */
+    public function enabled(): bool
     {
+        return null !== $this->origin && ($this->accounts || null !== $this->provider);
+    }
+
+    /** @param array<string,string>|null $values Managed deployment settings. */
+    public static function fromConfig(
+        ?\stdClass $settings,
+        ?Vault $vault,
+        ?string $defaultUri = null,
+        #[\SensitiveParameter] ?array $values = null,
+    ): self {
         $origin = self::publicOrigin($defaultUri, $settings->public_url ?? null);
         if (!isset($settings->oauth)) {
-            return new self($origin);
+            return new self(
+                $origin,
+                redirectHosts: RuntimeSettings::hosts($values['ASTERISM_REDIRECT_HOSTS'] ?? ''),
+                accounts: null !== $values,
+            );
         }
         if (!$origin || !$vault?->configured()) {
             throw new InvalidConfiguration('OAuth requires DEFAULT_URI or settings.public_url and a configured vault.');
         }
         $oauth = $settings->oauth;
-        $provider = self::resolve($oauth->provider);
+        $provider = self::resolve($oauth->provider, $values ?? []);
+        if (null !== $values && 'ldap' === $provider['type']) {
+            $provider['mail'] = $values['LDAP_MAIL'] ?? 'mail';
+            $provider['verified'] = $values['LDAP_VERIFIED'] ?? '';
+        }
+        if (null !== $values && 'oidc' === $provider['type']) {
+            $provider['scopes'] = array_values(array_unique([...($provider['scopes'] ?? ['profile']), 'email']));
+        }
         self::validateMapping($provider);
         if (
             'ldap' === $provider['type']
@@ -59,7 +81,8 @@ final readonly class SecuritySettings
             $provider,
             isset($oauth->exchange) ? self::resolve($oauth->exchange) : null,
             array_map('strtolower', $oauth->redirect_hosts ?? []),
-            (int) ($oauth->claims_ttl ?? 60)
+            (int) ($oauth->claims_ttl ?? 60),
+            null !== $values,
         );
     }
 
@@ -110,6 +133,8 @@ final readonly class SecuritySettings
             $provider['username'] ?? ($ldap ? 'uid' : 'preferred_username'),
             $provider['groups'] ?? ($ldap ? 'memberOf' : 'groups'),
         ];
+        $public[] = $provider['mail'] ?? 'email';
+        $public[] = $provider['verified'] ?? 'email_verified';
         $private = $provider['credentials'] ?? [];
         if ($ldap) {
             $public = array_map('strtolower', $public);
@@ -123,14 +148,15 @@ final readonly class SecuritySettings
     /**
      * Check pinned endpoints and resolve only secret-bearing fields.
      *
+     * @param array<string,string> $values
      * @return Provider|Exchange
      */
-    private static function resolve(\stdClass $node): array
+    private static function resolve(\stdClass $node, #[\SensitiveParameter] array $values = []): array
     {
         $config = (array) $node;
         foreach (['client_secret', 'bind_password'] as $key) {
             if (isset($config[$key])) {
-                $config[$key] = Environment::secret($config[$key]);
+                $config[$key] = Environment::secret($config[$key], $values);
             }
         }
         foreach (['issuer', 'endpoint', 'authorization_endpoint', 'token_endpoint', 'userinfo_endpoint'] as $key) {

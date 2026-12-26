@@ -32,6 +32,16 @@ final class YamlDocument
         } catch (ParseException $error) {
             throw new InvalidConfiguration("$file: invalid YAML on line " . $error->getParsedLine() . '.');
         }
+        return self::validate($data, $section, $file, $schema);
+    }
+
+    /** Validate the same schema for in-memory administration, JSON and YAML documents. */
+    public static function validate(
+        mixed $data,
+        ?string $section = null,
+        string $file = 'draft',
+        ?string $schema = null,
+    ): \stdClass {
         // YAML accepts non-finite numbers that JSON Schema and workflow arguments cannot represent.
         if (
             !$data instanceof \stdClass

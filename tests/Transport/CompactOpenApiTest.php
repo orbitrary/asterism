@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use App\Tests\Fixtures\Upstreams;
 use cebe\openapi\Reader;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -63,6 +64,7 @@ final class CompactOpenApiTest extends WebTestCase
         self::assertSame([], $compact['x-unavailable']);
         self::assertSame(0, $this->upstream->requests);
 
+        ManualDiscovery::publish(self::getContainer(), 'git');
         $full = $this->document('/openapi.json');
         self::assertCount(1001 + count($names), $full['paths']);
         self::assertArrayHasKey('/api/tools/gh_item_1001', $full['paths']);
@@ -88,6 +90,7 @@ final class CompactOpenApiTest extends WebTestCase
         self::assertEqualsCanonicalizing(['status', 'list', 'help', 'call', 'user'], $names);
         self::assertEqualsCanonicalizing($this->mcpNames(), $names);
         self::assertSame(0, $this->upstream->requests);
+        ManualDiscovery::publish(self::getContainer(), 'git');
         $full = $this->document('/openapi.json?mode=full');
         self::assertCount(1006, $full['paths']);
         self::assertArrayNotHasKey('/api/tools/pub_summary', $full['paths']);

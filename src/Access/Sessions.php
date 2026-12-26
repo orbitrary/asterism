@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Access;
 
+use App\Account\Account;
+use App\Account\Accounts;
 use App\Configuration\GatewayConfig;
 use App\Identity\IdentityFailure;
 use App\Identity\Providers;
@@ -27,6 +29,7 @@ final readonly class Sessions
         private Server $server,
         private CacheItemPoolInterface $cache,
         private ClockInterface $clock,
+        private ?Accounts $accounts = null,
     ) {
     }
 
@@ -36,7 +39,7 @@ final readonly class Sessions
         $header = $request->headers->get('Authorization', '');
         $local = $config->authenticate($header);
         if (
-            $local || !$config->security->provider || $request->getSchemeAndHttpHost() !== $config->security->origin
+            $local || !$config->security->enabled() || $request->getSchemeAndHttpHost() !== $config->security->origin
             || !preg_match('/\ABearer (\S{32,4096})\z/i', $header, $match)
         ) {
             return $local;
@@ -50,7 +53,7 @@ final readonly class Sessions
     public function browser(Request $request, GatewayConfig $config): ?Principal
     {
         $id = $request->cookies->get(self::COOKIE, '');
-        if (!$config->security->provider || !preg_match('/\A[a-f0-9]{64}\z/', $id)) {
+        if (!$config->security->enabled() || !preg_match('/\A[a-f0-9]{64}\z/', $id)) {
             return null;
         }
 
@@ -58,24 +61,43 @@ final readonly class Sessions
     }
 
     /** End the login at provider expiry even if the gateway refresh token lives longer. */
-    public function open(#[\SensitiveParameter] Principal $principal, GatewayConfig $config): string
-    {
+    public function open(
+        #[\SensitiveParameter] Principal $principal,
+        GatewayConfig $config,
+        ?Account $account = null,
+    ): string {
         $id = bin2hex(random_bytes(32));
         $end = min($this->clock->now()->getTimestamp() + 28800, $principal->expiresAt ?? PHP_INT_MAX);
         $this->vault->put('login', $id, [
             'version' => $config->security->version(), 'id' => $principal->id, 'issuer' => $principal->issuer,
             'subject_token' => $principal->subjectToken, 'expires' => $end,
+            'account' => $account?->id, 'revision' => $account?->revision,
         ], $end);
-        $this->profile($id, $config, $principal);
+        if ('account' !== $principal->issuer) {
+            $this->profile($id, $config, $principal);
+        }
 
         return $id;
     }
 
-    /** A cache miss requires current groups from the same directory or identity endpoint. */
+    /** Refresh external proof and service credentials without replacing stored account memberships. */
     public function resolve(#[\SensitiveParameter] string $sessionId, GatewayConfig $config): ?Principal
     {
         $record = $this->vault->get('login', $sessionId);
-        if (!$record || !$config->security->provider || $record['version'] !== $config->security->version()) {
+        if (!$record || !$config->security->enabled() || $record['version'] !== $config->security->version()) {
+            return null;
+        }
+        $user = null;
+        if (isset($record['account'])) {
+            $user = $this->accounts?->find('id', $record['account']);
+            if (!$user?->active() || $user->revision !== $record['revision']) {
+                return null;
+            }
+            if ('account' === $record['issuer']) {
+                return $user->principal();
+            }
+        }
+        if (!$config->security->provider) {
             return null;
         }
         $identity = new Principal(
@@ -88,7 +110,13 @@ final readonly class Sessions
             $record['expires'],
         );
         try {
-            return $this->profile($sessionId, $config, $identity);
+            $fresh = $this->profile($sessionId, $config, $identity);
+            if (!$user) {
+                return $fresh;
+            }
+
+            return $fresh->key() === $user->external && strtolower($fresh->email ?? '') === $user->email
+                ? $user->principal($fresh) : null;
         } catch (IdentityFailure) {
             $this->vault->delete('login', $sessionId);
 
@@ -112,7 +140,10 @@ final readonly class Sessions
             $principal = $this->providers->renew($config->security->provider, $principal);
         }
         $ttl = $config->security->ttl;
-        $data = ['username' => $principal->username, 'groups' => $principal->groups, 'claims' => $principal->claims];
+        $data = [
+            'username' => $principal->username, 'groups' => $principal->groups, 'claims' => $principal->claims,
+            'email' => $principal->email, 'verified' => $principal->verified,
+        ];
         $this->cache->save($item->set($cipher->seal($name, $data, $now + $ttl))->expiresAfter($ttl));
 
         return $principal;
@@ -144,7 +175,9 @@ final readonly class Sessions
             $identity->issuer,
             $data['claims'],
             $identity->subjectToken,
-            $identity->expiresAt
+            $identity->expiresAt,
+            $data['email'] ?? null,
+            $data['verified'] ?? false,
         );
     }
 }

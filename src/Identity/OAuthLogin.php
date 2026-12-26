@@ -72,7 +72,7 @@ final readonly class OAuthLogin
         if ('bearer' !== strtolower($values['token_type'] ?? '')) {
             throw new IdentityFailure();
         }
-        $subject = 'oidc' === $config['type'] ? $this->openId->subject(
+        $identity = 'oidc' === $config['type'] ? $this->openId->identity(
             $config,
             $endpoints['jwks_uri'],
             $values['id_token'] ?? '',
@@ -80,7 +80,15 @@ final readonly class OAuthLogin
             $token->getToken(),
         ) : null;
 
-        return $this->profile($config, $endpoints, $token->getToken(), $token->getExpires(), $subject);
+        return $this->profile(
+            $config,
+            $endpoints,
+            $token->getToken(),
+            $token->getExpires(),
+            $identity['subject'] ?? null,
+            $identity['verifiedEmail'] ?? null,
+            $identity['groupClaim'] ?? [],
+        );
     }
 
     /**
@@ -104,6 +112,7 @@ final readonly class OAuthLogin
      *
      * @param Provider $config
      * @param Endpoints $endpoints
+     * @param array<string,mixed> $groupClaim Signed group field from this login only.
      */
     private function profile(
         #[\SensitiveParameter] array $config,
@@ -111,6 +120,8 @@ final readonly class OAuthLogin
         #[\SensitiveParameter] string $token,
         ?int $expires,
         ?string $subject,
+        ?string $verifiedEmail = null,
+        #[\SensitiveParameter] array $groupClaim = [],
     ): Principal {
         if (
             ($expires ?? PHP_INT_MAX) <= time() || strlen($token) > 16384
@@ -119,8 +130,23 @@ final readonly class OAuthLogin
             throw new IdentityFailure();
         }
         $fields = $this->http->read($endpoints['userinfo_endpoint'], $token);
-        if ('oidc' === $config['type'] && ($fields['sub'] ?? null) !== $subject) {
-            throw new IdentityFailure();
+        if ('oidc' === $config['type']) {
+            if (($fields['sub'] ?? null) !== $subject) {
+                throw new IdentityFailure();
+            }
+            // An empty UserInfo list revokes membership. An explicit null is malformed.
+            $fields += $groupClaim;
+            $group = $config['groups'] ?? 'groups';
+            if (array_key_exists($group, $fields) && null === $fields[$group]) {
+                throw new IdentityFailure();
+            }
+        }
+
+        if (
+            null !== $verifiedEmail && !array_key_exists('email_verified', $fields)
+            && ($fields['email'] ?? null) === $verifiedEmail
+        ) {
+            $fields['email_verified'] = true;
         }
 
         return Profile::principal($config, $fields, $token, $expires);

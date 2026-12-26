@@ -1,31 +1,36 @@
-# Local vault
+# Encrypted vault
 
-Use the vault on one Linux host. It stores private records under `var/data/`
-outside the web root. Keep this directory across deployments and cache clears.
-The PHP and console processes need the same Unix account. Use a local
-filesystem that supports directory locks and atomic rename. Restrict write
-access to the parent directory and all ancestors to trusted accounts.
-Do not place the vault behind a symlink.
+Asterism stores private records as ciphertext in the
+[application database](administration.md#keep-data-across-deployments).
+Protect the entire database. It also contains account details, uploaded
+specifications, discovery results and logs outside the vault. Keep the
+installation keys private and back them up separately. Use one operating
+system account for the CLI and web server.
 
-Records are bound to the Asterism vault format. Before an upgrade,
-[verify a copy](operations.md#prepare-an-upgrade) with the target build.
-Key rotation only works on records the installed build can read.
+Before an upgrade [verify a copy](operations.md#prepare-an-upgrade) with
+the target build. Follow the [file vault migration steps](administration.md#upgrade-from-a-file-based-installation)
+before running console commands. Once imported, the source files in
+`var/data/` no longer track changes, revocations or rotation.
 
 ## Configure
 
-Set `ASTERISM_VAULT_KEYS` through the server's secret manager. Each key is 32
-random bytes in standard padded Base64. Generate a key once on a private
-terminal and store it separately from the vault.
+On a fresh installation, boot generates `var/private/ASTERISM_VAULT_KEYS`
+if `ASTERISM_VAULT_KEYS` is absent or blank. The separate `APP_SECRET`
+is the first administrator's recovery credential. Neither value can
+replace the other. The key directory requires mode `0700`. Generated
+key files have mode `0600`.
+
+To manage the key ring in a secret manager, set `ASTERISM_VAULT_KEYS`
+in both the web and console environments. Each key is 32 random bytes in
+standard padded Base64. Generate a key once on a private terminal.
 
 ```sh
 php -r 'echo base64_encode(random_bytes(32)), PHP_EOL;'
 ```
 
-Never commit a key or put it in a command argument. The vault stays disabled
-without a complete, valid key list. Features that require storage fail closed.
-Use the same settings for the console and web processes. On first access the
-vault creates `var/data/` with mode `0700` under the existing `var/` directory.
-Files require mode `0600`. Access fails on incompatible permissions or links.
+Never commit a key or put it in a command argument. Invalid keys prevent
+access to encrypted records. Preserve the active key ring when changing
+how secrets are supplied.
 
 ## Manage a personal credential
 
@@ -69,24 +74,20 @@ protocol artifacts may require users to start authorization again.
 
 ## Recovery and limits
 
-Stop requests before restoring a consistent backup. Restore the directory,
+Stop requests before restoring a consistent backup. Restore the database,
 ownership, permissions and matching keys. Run `asterism:vault:rotate` to verify
 the records before resuming service. A backup can restore previously revoked
 grants or credentials. Invalidate affected sessions and replace revoked
 upstream credentials before accepting traffic. A lost key cannot be recovered
-from the encrypted files.
+from the encrypted records.
 
 The vault uses PHP's [libsodium XChaCha20-Poly1305 API](https://www.php.net/manual/en/function.sodium-crypto-aead-xchacha20poly1305-ietf-encrypt.php)
 with a fresh nonce per write. A digest of the namespace and ID determines
-the filename and authenticates the record's location. The value and expiry
-are encrypted together. Filenames, file sizes, permissions and modification
-times are visible to anyone with filesystem access. Protect the host and
-backups against copying, deletion and rollback.
+the storage slot and authenticates the record's location. The value and expiry
+are encrypted together. The slot, size and expiry hint for cleanup are visible
+in the database. Reads always check the authenticated timestamp.
 
-A directory lock serializes short local operations. Only a complete, flushed
-staging file replaces the old file. The next lock holder discards an abandoned
-`.pending` file. A lock does not roll back earlier writes in a multi-file action.
-Each record holds up to 256 KiB of JSON including its expiry. Reads reject
-expired records immediately. A request can check up to 16 other expiring
-records after the response. The `current/` and `next/` directories track the
-cleanup pass. Busy writers take priority. No worker or scheduler is required.
+Database transactions serialize short vault operations such as single-use
+grants and token rotation. Each record holds up to 256 KiB of JSON including
+its expiry. Reads reject expired records immediately. A request can check
+up to 16 expired records after the response. No scheduler is required.

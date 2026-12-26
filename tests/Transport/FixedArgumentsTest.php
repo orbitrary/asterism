@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use cebe\openapi\Reader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -68,6 +69,7 @@ final class FixedArgumentsTest extends WebTestCase
         self::getContainer()->set(ConfigLoader::class, $loader);
         self::getContainer()->set('cache.app', new ArrayAdapter());
         self::getContainer()->set('asterism.upstream_client', $this->http = new MockHttpClient());
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
     }
 
     /** Discard the temporary verifier and profile. */

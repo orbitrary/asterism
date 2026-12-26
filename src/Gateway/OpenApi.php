@@ -17,8 +17,7 @@ use App\Version;
  *     openapi: string, info: array{title: string, version: string}, security: list<array{bearer: list<string>}>,
  *     components: array{securitySchemes: array<string, array<string, string>>, ...<string, mixed>},
  *     paths: \stdClass,
- *     x-held-tools: list<ToolDescription>, x-unavailable: \stdClass,
- *     x-credential-actions?: \stdClass
+ *     x-held-tools: list<ToolDescription>, x-unavailable: \stdClass
  * }
  */
 final class OpenApi
@@ -70,7 +69,7 @@ final class OpenApi
             'paths' => (object) $paths,
             'x-held-tools' => $held,
             'x-unavailable' => (object) $catalog->failures(),
-        ] + ($catalog->credentialActions ? ['x-credential-actions' => (object) $catalog->credentialActions] : []);
+        ];
     }
 
     /**

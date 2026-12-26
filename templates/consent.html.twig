@@ -1,9 +1,11 @@
 {% extends 'base.html.twig' %}
+{% set email = email|default(null) %}
 
 {% block content %}
 <main>
     <h1>{{ 'consent.title'|trans({}, 'forms') }}</h1>
     <p><strong><bdi>{{ name }}</bdi></strong> {{ 'consent.request'|trans({}, 'forms') }}</p>
+    {% if email %}<p>{{ 'account.email'|trans }} <strong><bdi>{{ email }}</bdi></strong></p>{% endif %}
     <p>{{ 'consent.permission'|trans({'%scope%': 'mcp'}, 'forms') }}</p>
     <p>{{ 'consent.destination'|trans({}, 'forms') }}</p>
     <code class="destination" dir="ltr">{{ redirect }}</code>
@@ -12,7 +14,7 @@
         {% if ldap %}
             {% include 'ldap.html.twig' only %}
         {% endif %}
-        <button type="submit" name="decision" value="allow">{{ 'consent.allow'|trans({}, 'forms') }}</button>
+        <button type="submit" name="decision" value="allow">{{ (email ? 'consent.connect' : 'consent.allow')|trans({}, 'forms') }}</button>
         <button type="submit" name="decision" value="deny" formnovalidate>{{ 'consent.deny'|trans({}, 'forms') }}</button>
     </form>
 </main>

@@ -21,22 +21,28 @@ final readonly class DiscoveryOptions
     private array $patterns;
 
     /**
+     * @param array<array-key,string> $levels Exact overrides preserve selection and group checks.
      * @param array<string, Policy> $selectors Exact names or simple glob patterns.
      * @param array<string, array{fixed: \stdClass, expose: list<string>}> $bindings Only exact names can bind inputs.
      * @param array<string, array{target: string, description: string}> $aliases
+     * @param array<array-key,\stdClass> $overrides Additional exact group rules on an open or wildcard listing.
      */
     public function __construct(
         public int $minutes,
-        public bool $shared,
         array $selectors,
         private array $bindings = [],
         private array $aliases = [],
+        public array $levels = [],
+        private array $overrides = [],
     ) {
         $this->patterns = array_filter(
             $selectors,
             static fn ($name) => false !== strpbrk((string) $name, '*?'),
             ARRAY_FILTER_USE_KEY
         );
+        if (array_intersect_key($overrides, array_diff_key($selectors, $this->patterns))) {
+            throw new InvalidConfiguration('Set groups directly on an exact selector.');
+        }
         $byTarget = [];
         foreach ($aliases as $name => $alias) {
             $target = $alias['target'];
@@ -49,7 +55,8 @@ final readonly class DiscoveryOptions
                 throw new InvalidConfiguration('Ambiguous selector for alias target.');
             }
             if ($rule) {
-                $selectors[$name] = $selectors[$name]->withTarget($rule);
+                $selected = $this->apply($target, $rule, !isset($selectors[$target]));
+                $selectors[$name] = $selectors[$name]->withTarget($selected);
             }
             $byTarget[$target][] = (string) $name;
         }
@@ -77,10 +84,11 @@ final readonly class DiscoveryOptions
 
         return new self(
             (int) ($node->discovery->interval ?? 60),
-            'shared' === ($node->discovery->scope ?? 'personal'),
             $selectors,
             $bindings,
             $aliases,
+            (array) ($node->discovery->access ?? []),
+            (array) ($node->discovery->groups ?? []),
         );
     }
 
@@ -96,10 +104,31 @@ final readonly class DiscoveryOptions
         return $rule ? new ArgumentBinding($schema, $rule['fixed'], $rule['expose']) : null;
     }
 
-    /** Skip the remote request if no selector can disclose any operation. */
+    /**
+     * Return only the editable exact groups. A wildcard grant must not become an editable per-tool grant.
+     *
+     * @return array{permit:list<string>,deny:list<string>}
+     */
+    public function groups(string $name): array
+    {
+        $rule = $this->overrides[$name] ?? $this->selectors[$name] ?? null;
+
+        return ['permit' => $rule->permit ?? [], 'deny' => $rule->deny ?? []];
+    }
+
+    /** Omit a service if no selection can disclose an operation. */
     public function visible(Principal $caller, Policy $service, Decision $default): bool
     {
-        foreach ($this->selectors ?: [new Policy()] as $rule) {
+        foreach (array_keys($this->levels + $this->overrides) as $name) {
+            $selected = $this->select((string) $name);
+            if ($selected && $service->decide($caller, $default, $selected)->visible()) {
+                return true;
+            }
+        }
+        foreach ($this->selectors ?: [new Policy()] as $name => $rule) {
+            if ($this->selectors && !isset($this->patterns[$name]) && isset($this->levels[$name])) {
+                continue;
+            }
             if ($service->decide($caller, $default, $rule)->visible()) {
                 return true;
             }
@@ -133,7 +162,7 @@ final readonly class DiscoveryOptions
     }
 
     /**
-     * Validate bindings and overlaps before publication. Personal listings can omit tools for some callers.
+     * Validate bindings and overlaps before publication.
      *
      * @param array<array-key, array{name: string, ...}> $tools
      */
@@ -172,7 +201,7 @@ final readonly class DiscoveryOptions
         $direct = $this->select($upstream);
         $names = $direct ? [$upstream => $direct] : [];
         foreach ($this->byTarget[$upstream] ?? [] as $name) {
-            $names[$name] = $this->selectors[$name];
+            $names[$name] = $this->apply((string) $name, $this->selectors[$name]);
         }
 
         return $names;
@@ -188,12 +217,25 @@ final readonly class DiscoveryOptions
     public function select(string $name): ?Policy
     {
         if (!$this->selectors) {
-            return new Policy();
+            return $this->apply($name, new Policy());
         }
 
         $exact = isset($this->patterns[$name]) ? null : ($this->selectors[$name] ?? null);
 
-        return isset($this->aliases[$name]) ? $exact : $this->match($name, $exact);
+        $rule = isset($this->aliases[$name]) ? $exact : $this->match($name, $exact);
+
+        return $rule ? $this->apply($name, $rule, null === $exact) : null;
+    }
+
+    /** Exact overrides can refine a selection but can never publish an unselected operation. */
+    private function apply(string $name, Policy $rule, bool $wildcard = false): Policy
+    {
+        if (isset($this->levels[$name])) {
+            $rule = $rule->withAccess(Decision::from($this->levels[$name]), $wildcard);
+        }
+        $groups = $this->overrides[$name] ?? null;
+
+        return $groups ? $rule->withGroups($groups->permit ?? [], $groups->deny ?? []) : $rule;
     }
 
     /** Never resolve overlapping patterns by choosing the more permissive one. */

@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\ManualDiscovery;
 use cebe\openapi\Reader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -62,6 +63,7 @@ final class OpenApiInputsTest extends WebTestCase
         self::getContainer()->set('cache.app', new ArrayAdapter());
         $this->http = new MockHttpClient();
         self::getContainer()->set('asterism.upstream_client', $this->http);
+        ManualDiscovery::publish(self::getContainer(), 'tracker');
     }
 
     /** Remove the synthetic verifier and local profile. */

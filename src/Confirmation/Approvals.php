@@ -83,6 +83,39 @@ final readonly class Approvals
             $this->vault->put('confirmation-answer', $keys[$scope ?? 'once'], [
                 'revision' => $revision, 'approve' => $approve,
             ], $expires);
+            if (null !== $scope) {
+                $saved = $this->remembered($id, $revision);
+                $saved[$keys[$scope]] = [
+                    'service' => $pending['details']['service'],
+                    'tool' => 'tool' === $scope ? $pending['details']['tool'] : null,
+                    'approve' => $approve, 'expires' => $expires,
+                ];
+                $this->vault->put('confirmation-list', $id, $saved, max(array_column($saved, 'expires')));
+            }
+        });
+    }
+
+    /** @return array<string,array{service:string,tool:?string,approve:bool,expires:int}> */
+    public function remembered(string $id, string $revision): array
+    {
+        $saved = $this->vault->get('confirmation-list', $id) ?? [];
+        foreach ($saved as $key => $answer) {
+            $record = $this->vault->get('confirmation-answer', $key);
+            if (($record['revision'] ?? null) !== $revision) {
+                unset($saved[$key]);
+            }
+        }
+
+        return $saved;
+    }
+
+    /** Withdraw only a remembered grant belonging to the signed-in owner. */
+    public function withdraw(string $id, string $revision, string $key): void
+    {
+        $this->vault->locked($id, function () use ($id, $revision, $key) {
+            if (isset($this->remembered($id, $revision)[$key])) {
+                $this->vault->delete('confirmation-answer', $key);
+            }
         });
     }
 
