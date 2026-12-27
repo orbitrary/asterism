@@ -8,6 +8,7 @@ use App\Configuration\AssistantSettings;
 use App\Configuration\ConfigLoader;
 use App\Configuration\InvalidConfiguration;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +35,7 @@ final class AssistantConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->path = TemporaryDirectory::path();
         (new Filesystem())->mkdir($this->path . '/config/context');
         $this->cache = new ArrayAdapter();
         $this->loader = new ConfigLoader(new YamlFiles($this->path . '/config', $this->cache), 'gateway.yaml');

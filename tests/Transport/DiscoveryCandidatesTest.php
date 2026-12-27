@@ -10,6 +10,7 @@ use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
 use App\Discovery\Discovery;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Tests\Fixtures\Upstreams;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -36,7 +37,7 @@ final class DiscoveryCandidatesTest extends WebTestCase
     /** Configure an isolated profile and intercept both upstream and model requests. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $this->configure(false);
         $this->reviewer = bin2hex(random_bytes(20));
         $this->reader = bin2hex(random_bytes(20));

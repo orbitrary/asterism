@@ -8,6 +8,7 @@ use App\Configuration\ConfigLoader;
 use App\Configuration\InvalidConfiguration;
 use App\Configuration\YamlFiles;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -23,7 +24,7 @@ final class ConfigLoaderTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->mkdir($this->directory . '/asterism');
         $examples = __DIR__ . '/../../docs/examples/';

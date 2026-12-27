@@ -16,6 +16,7 @@ use App\Configuration\YamlFiles;
 use App\Discovery\Discovery;
 use App\Gateway\Deadline;
 use App\Gateway\ToolFailure;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -146,7 +147,7 @@ final class InlineAdviceTest extends KernelTestCase
     /** Install the documented files in an isolated configuration root and replace local secrets for this load only. */
     private function example(): Catalog
     {
-        $root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $root = TemporaryDirectory::path();
         $files = new Filesystem();
         $environment = $_ENV;
         try {

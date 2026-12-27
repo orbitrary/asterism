@@ -10,6 +10,7 @@ use App\Configuration\ConfigLoader;
 use App\Configuration\GatewayConfig;
 use App\Configuration\YamlFiles;
 use App\Gateway\ToolFailure;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -33,7 +34,7 @@ final class ConfigDraftTest extends TestCase
             'users' => [['id' => 'editor', 'username' => 'editor', 'token_hash' => '%env(TEST_DRAFT_HASH)%']],
             'help' => ["Review each request.\nUse a short title."],
         ]);
-        $path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $path = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->dumpFile($path . '/' . $profile['path'], $profile['yaml']);
         $yaml = new YamlFiles($path . '/config', new ArrayAdapter());

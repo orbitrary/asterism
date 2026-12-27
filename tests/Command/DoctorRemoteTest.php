@@ -10,6 +10,7 @@ use App\Configuration\YamlFiles;
 use App\Identity\LdapLogin;
 use App\Identity\ProviderHttp;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Tests\Fixtures\Upstreams;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -51,7 +52,7 @@ final class DoctorRemoteTest extends KernelTestCase
     /** Keep every credential, vault record and cache entry local to one test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', random_bytes(20));
         $_SERVER['TEST_PROBE_TOKEN'] = 'synthetic-private-token';
         $vault = new Vault($this->directory . '/vault', base64_encode(random_bytes(32)));

@@ -9,6 +9,7 @@ use App\Configuration\YamlFiles;
 use App\OAuth\Registration;
 use App\OAuth\Server;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -33,7 +34,7 @@ final class OAuthControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         (new Filesystem())->mkdir($this->directory);
         $_SERVER['TEST_DCR_SECRET'] = 'example-client-secret';
         file_put_contents($this->directory . '/gateway.yaml', <<<'YAML'

@@ -7,6 +7,7 @@ namespace App\Tests\OAuth;
 use App\OAuth\OAuthFailure;
 use App\OAuth\Server;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -36,7 +37,7 @@ final class ServerTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         $this->key = base64_encode(random_bytes(32));
         $this->vault = new Vault($this->directory, $this->key);
         foreach (['client-a', 'client-b'] as $id) {

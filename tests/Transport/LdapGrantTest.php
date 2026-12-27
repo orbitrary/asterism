@@ -9,6 +9,7 @@ use App\Configuration\YamlFiles;
 use App\Identity\LdapLogin;
 use App\Storage\Vault;
 use App\Tests\Fixtures\BrowserPage;
+use App\Tests\Fixtures\TemporaryDirectory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -32,7 +33,7 @@ final class LdapGrantTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-ldap-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path('asterism-ldap-');
         (new Filesystem())->mkdir($this->directory);
         $_SERVER['TEST_LDAP_BIND'] = 'synthetic-reader';
         file_put_contents($this->directory . '/gateway.yaml', <<<'YAML'

@@ -8,6 +8,7 @@ use App\Configuration\ConfigLoader;
 use App\Configuration\InvalidConfiguration;
 use App\Configuration\UpdateSettings;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -26,7 +27,7 @@ final class UpdateConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         (new Filesystem())->mkdir($this->directory);
         $this->loader = new ConfigLoader(new YamlFiles($this->directory, new ArrayAdapter()), 'gateway.yaml');
     }

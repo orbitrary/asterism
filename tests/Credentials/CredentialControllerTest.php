@@ -13,6 +13,7 @@ use App\Configuration\YamlFiles;
 use App\Credentials\PersonalTokens;
 use App\Storage\Vault;
 use App\Tests\Fixtures\BrowserPage;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -42,7 +43,7 @@ final class CredentialControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->path = TemporaryDirectory::path();
         (new Filesystem())->mkdir($this->path);
         $key = bin2hex(random_bytes(24));
         $_SERVER['TEST_CREDENTIAL_HASH'] = hash('sha256', $key);

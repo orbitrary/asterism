@@ -17,6 +17,7 @@ use App\Discovery\RemoteTools;
 use App\Gateway\ToolFailure;
 use App\Identity\ProviderHttp;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
@@ -37,7 +38,7 @@ final class ResolverTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $vault = new Vault($this->directory, base64_encode(random_bytes(32)));
         $personal = new PersonalTokens($vault, new MockClock());
         $this->http = new MockHandler();

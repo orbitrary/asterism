@@ -9,6 +9,7 @@ use App\Storage\Database;
 use App\Storage\Installation;
 use App\Storage\StorageFailure;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -20,7 +21,7 @@ final class DatabaseTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->root = realpath(sys_get_temp_dir()) . '/asterism-' . bin2hex(random_bytes(6));
+        $this->root = TemporaryDirectory::path();
         mkdir($this->root, 0700);
     }
 

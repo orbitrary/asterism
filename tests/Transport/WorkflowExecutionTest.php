@@ -8,6 +8,7 @@ use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
 use App\Gateway\Activity;
+use App\Tests\Fixtures\TemporaryDirectory;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\NullLogger;
 use cebe\openapi\Reader;
@@ -36,7 +37,7 @@ final class WorkflowExecutionTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->root = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/workflows.yaml', $this->root . '/gateway.yaml');
         $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->root . '/asterism/issues.yaml');

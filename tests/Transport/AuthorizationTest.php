@@ -10,6 +10,7 @@ use App\Identity\ProviderHttp;
 use App\Storage\Vault;
 use App\Tests\Fixtures\BrowserPage;
 use App\Tests\Fixtures\OpenIdProvider;
+use App\Tests\Fixtures\TemporaryDirectory;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -37,7 +38,7 @@ final class AuthorizationTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/oidc.yaml', $this->directory . '/gateway.yaml');
         $files->copy(__DIR__ . '/../../docs/examples/weather.yaml', $this->directory . '/asterism/weather.yaml');

@@ -9,6 +9,7 @@ use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
 use App\Confirmation\Passwords;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -68,7 +69,7 @@ final class ConfirmationFlowTest extends WebTestCase
     /** Isolate the vault and use an API description from the shipped examples. */
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->path = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->dumpFile($this->path . '/main.yaml', self::PROFILE);
         $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->path . '/issues.yaml');

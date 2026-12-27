@@ -9,6 +9,7 @@ use App\Configuration\GatewayConfig;
 use App\Configuration\InvalidConfiguration;
 use App\Configuration\YamlFiles;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -45,7 +46,7 @@ final class CredentialConfigTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-credentials-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path('asterism-credentials-');
         (new Filesystem())->mkdir($this->directory);
         $_ENV['TEST_ASTERISM_PROVIDER_SECRET'] = 'synthetic-only';
     }
