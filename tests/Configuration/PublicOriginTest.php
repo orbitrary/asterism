@@ -9,6 +9,7 @@ use App\Configuration\InvalidConfiguration;
 use App\Configuration\SecuritySettings;
 use App\Configuration\YamlFiles;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -48,7 +49,7 @@ final class PublicOriginTest extends WebTestCase
     {
         $client = self::createClient();
         $client->disableReboot();
-        $root = sys_get_temp_dir() . '/asterism-origin-' . bin2hex(random_bytes(8));
+        $root = TemporaryDirectory::path('asterism-origin-');
         $filesystem = new Filesystem();
         $files = new YamlFiles($root, new ArrayAdapter());
         $vault = new Vault($root . '/vault', base64_encode(random_bytes(32)));

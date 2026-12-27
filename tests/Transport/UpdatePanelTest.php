@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\BrowserPage;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Version;
 use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\WithEnvironmentVariable;
@@ -29,7 +30,7 @@ final class UpdatePanelTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-releases-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path('asterism-releases-');
     }
 
     protected function tearDown(): void

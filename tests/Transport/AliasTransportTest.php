@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
+use App\Tests\Fixtures\TemporaryDirectory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -60,7 +61,7 @@ final class AliasTransportTest extends WebTestCase
     /** Use a local contract and synthetic identities. All remote requests are intercepted. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-alias-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path('asterism-alias-');
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->directory . '/issues.yaml');
         $files->dumpFile($this->directory . '/gateway.yaml', self::CONFIG);

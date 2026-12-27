@@ -8,13 +8,11 @@ composer quality
 php bin/phpunit
 ```
 
-On macOS, the temporary directory often starts with `/var`, a symbolic
-link to `/private/var`. The vault rejects paths through symlinks. Use the
-physical path for test fixtures if the suite reports `storage_unsafe_path`.
-
-```sh
-TMPDIR="$(cd "$TMPDIR" && pwd -P)" php bin/phpunit
-```
+For tests that need a temporary directory, use
+[`TemporaryDirectory::path()`](../tests/Fixtures/TemporaryDirectory.php).
+It resolves the system temporary directory before appending a unique name.
+This keeps the vault and export path checks active even when macOS routes
+`/var` through a symlink. Each test creates and removes its own directory.
 
 [GitHub Actions](../.github/workflows/checks.yaml) runs the same checks on
 PHP 8.4, 8.5 and 8.6. Both tools inspect PHP files in `bin/`, `config/`,

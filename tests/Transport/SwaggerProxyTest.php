@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
+use App\Tests\Fixtures\TemporaryDirectory;
 use cebe\openapi\Reader;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -62,7 +63,7 @@ final class SwaggerProxyTest extends WebTestCase
     /** Isolate the gateway configuration, upstream traffic and discovery cache. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->dumpFile($this->directory . '/notes.yml', self::API);
         $files->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'

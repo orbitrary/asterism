@@ -7,6 +7,7 @@ namespace App\Tests\Storage;
 use App\Command\VaultRotateCommand;
 use App\Storage\StorageFailure;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -25,7 +26,7 @@ final class VaultTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->path = TemporaryDirectory::path();
         $this->key = base64_encode(random_bytes(32));
         $this->clock = new MockClock('@1700000000');
         $this->vault = new Vault($this->path, $this->key, $this->clock);

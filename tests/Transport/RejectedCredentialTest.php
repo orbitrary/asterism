@@ -9,6 +9,7 @@ use App\Configuration\YamlFiles;
 use App\Gateway\ToolFailure;
 use App\Tests\Fixtures\ManualDiscovery;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -31,7 +32,7 @@ final class RejectedCredentialTest extends WebTestCase
     /** Use a personal override before a synthetic service account and isolate the vault per test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         $this->key = bin2hex(random_bytes(24));
         $_SERVER['TEST_RECOVERY_HASH'] = hash('sha256', $this->key);
         $_SERVER['TEST_RECOVERY_LOGIN'] = 'shared:old%40login';

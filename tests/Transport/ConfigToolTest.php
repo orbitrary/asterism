@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -50,7 +51,7 @@ final class ConfigToolTest extends WebTestCase
     /** Reload the same temporary profile and cache on every request. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $this->files = new Filesystem();
         $this->files->copy(__DIR__ . '/../../docs/examples/issues.yaml', $this->directory . '/issues.yaml');
         $this->files->dumpFile($this->directory . '/gateway.yaml', self::PROFILE);

@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use cebe\openapi\Reader;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -49,7 +50,7 @@ final class ConfirmationDiscoveryTest extends WebTestCase
     /** Install a synthetic operator profile and prevent live requests to the website and assistant. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         (new Filesystem())->dumpFile($this->directory . '/main.yaml', self::PROFILE);
         $key = bin2hex(random_bytes(20));
         $_SERVER['TEST_EDITOR_HASH'] = hash('sha256', $key);

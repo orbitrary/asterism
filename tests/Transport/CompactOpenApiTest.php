@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Tests\Fixtures\Upstreams;
 use cebe\openapi\Reader;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -28,7 +29,7 @@ final class CompactOpenApiTest extends WebTestCase
     /** Isolate credentials, catalog cache and HTTP requests from the deployed profile. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $key = bin2hex(random_bytes(20));
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', $key);
         $this->client = self::createClient([], [

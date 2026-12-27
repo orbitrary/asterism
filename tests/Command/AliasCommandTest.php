@@ -12,6 +12,7 @@ use App\Discovery\Discovery;
 use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\Importer;
 use App\Discovery\OpenApi\OpenApiUpstream;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -46,7 +47,7 @@ final class AliasCommandTest extends TestCase
     /** Keep configuration and raw listing snapshots private to this test. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-alias-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path('asterism-alias-');
         $files = new Filesystem();
         $this->source = file_get_contents(__DIR__ . '/../../docs/examples/issues.yaml');
         $files->dumpFile($this->directory . '/issues.yaml', $this->source);

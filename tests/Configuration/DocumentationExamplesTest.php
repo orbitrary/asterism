@@ -9,6 +9,7 @@ use App\Configuration\GatewayConfig;
 use App\Configuration\YamlFiles;
 use App\Discovery\OpenApi\Importer;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Block\FencedCode;
@@ -98,7 +99,7 @@ final class DocumentationExamplesTest extends TestCase
     /** Use the installed directory layout and synthetic values for every documented environment reference. */
     private function loadProfile(string $yaml): GatewayConfig
     {
-        $root = sys_get_temp_dir() . '/asterism-examples-' . bin2hex(random_bytes(8));
+        $root = TemporaryDirectory::path('asterism-examples-');
         $files = new Filesystem();
         $environment = $_ENV;
         try {

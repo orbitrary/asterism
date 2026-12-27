@@ -11,6 +11,7 @@ use App\Credentials\CredentialPlan;
 use App\Credentials\PersonalTokens;
 use App\Gateway\ToolFailure;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Filesystem\Filesystem;
@@ -25,7 +26,7 @@ final class PersonalTokensTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->path = TemporaryDirectory::path();
         $this->clock = new MockClock('@1700000000');
         $vault = new Vault($this->path, base64_encode(random_bytes(32)), $this->clock);
         $this->tokens = new PersonalTokens($vault, $this->clock);

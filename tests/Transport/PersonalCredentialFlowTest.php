@@ -8,6 +8,7 @@ use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -37,7 +38,7 @@ final class PersonalCredentialFlowTest extends WebTestCase
     /** Keep a warm catalog across requests and intercept every upstream request. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         $this->key = bin2hex(random_bytes(24));
         $this->tokens = ['first' => bin2hex(random_bytes(24)), 'second' => bin2hex(random_bytes(24))];
         $_SERVER['TEST_FLOW_HASH'] = hash('sha256', $this->key);

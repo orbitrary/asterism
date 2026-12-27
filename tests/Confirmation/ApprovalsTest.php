@@ -14,6 +14,7 @@ use App\Confirmation\Approvals;
 use App\Confirmation\Passwords;
 use App\Gateway\ToolFailure;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
@@ -34,7 +35,7 @@ final class ApprovalsTest extends TestCase
     /** Use the real locked storage with a shared adjustable clock. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $this->clock = new MockClock();
         $vault = new Vault($this->directory, base64_encode(random_bytes(32)), $this->clock);
         $this->passwords = new Passwords($vault);

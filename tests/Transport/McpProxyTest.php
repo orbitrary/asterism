@@ -10,6 +10,7 @@ use App\Tests\Fixtures\ManualDiscovery;
 use App\Discovery\Discovery;
 use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\OpenApiUpstream;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Tests\Fixtures\Upstreams;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -24,7 +25,7 @@ final class McpProxyTest extends WebTestCase
     /** A workflow may read an MCP text result without exposing SDK objects or additional tools. */
     public function testWorkflowWithMcp(): void
     {
-        $root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $root = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../Fixtures/mcp.yaml', $root . '/gateway.yaml');
         file_put_contents($root . '/gateway.yaml', <<<'YAML'

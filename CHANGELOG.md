@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### v0.2.1
+
+#### Fixed
+
+- The test suite now resolves the system temporary directory before creating fixtures. On macOS, `bin/phpunit` runs without a `TMPDIR` override. The vault and file export checks still reject symlinked paths.
+
+#### Changed
+
+- Relaxed several Composer version constraints and aligned Symfony Flex with the `^8.2` component requirements. Raised the minimum Guzzle version to 8.9 and updated the lock file.
+- Clarified in the [security policy](SECURITY.md) that development builds can introduce breaking changes and should stay out of production.
+
 ### v0.2.0
 
 #### Before upgrading

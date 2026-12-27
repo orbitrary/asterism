@@ -17,6 +17,7 @@ use App\Confirmation\Passwords;
 use App\Gateway\ToolFailure;
 use App\Storage\Vault;
 use App\Tests\Fixtures\BrowserPage;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -42,7 +43,7 @@ final class ConfirmationControllerTest extends WebTestCase
     /** Isolate credentials, session time and pending actions between browsers. */
     protected function setUp(): void
     {
-        $this->path = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->path = TemporaryDirectory::path();
         (new Filesystem())->dumpFile($this->path . '/gateway.yaml', 'settings: {}');
         $this->client = self::createClient([], ['REMOTE_ADDR' => '2001:db8::' . bin2hex(random_bytes(2))]);
         $this->client->disableReboot();

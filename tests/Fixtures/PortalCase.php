@@ -44,7 +44,7 @@ abstract class PortalCase extends WebTestCase implements MailDelivery
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->root = TemporaryDirectory::path();
         (new Filesystem())->dumpFile($this->root . '/gateway.yaml', "users: []\nconnections: []\n");
         $this->client = self::createClient([], ['REMOTE_ADDR' => '2001:db8::' . bin2hex(random_bytes(2))]);
         $this->client->disableReboot();

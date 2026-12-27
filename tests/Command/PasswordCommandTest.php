@@ -7,6 +7,7 @@ namespace App\Tests\Command;
 use App\Command\PasswordCommand;
 use App\Confirmation\Passwords;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -26,7 +27,7 @@ final class PasswordCommandTest extends TestCase
     /** Only the immutable owner identifier is needed, even for an external account. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-password-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path('asterism-password-');
         $this->vault = new Vault($this->directory, base64_encode(random_bytes(32)));
         $this->passwords = new Passwords($this->vault);
         $this->command = new PasswordCommand($this->passwords);

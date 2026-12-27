@@ -13,6 +13,7 @@ use App\Discovery\Discovery;
 use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\Importer;
 use App\Discovery\OpenApi\OpenApiUpstream;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -37,7 +38,7 @@ final class FixedArgumentsCommandTest extends TestCase
     /** Read a local specification and a separately editable selector file with an isolated cache. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-fixed-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path('asterism-fixed-');
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/issue-filters.yaml', $this->directory . '/api.yaml');
         $files->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'

@@ -10,6 +10,7 @@ use App\Configuration\YamlFiles;
 use App\Discovery\Discovery;
 use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\OpenApiUpstream;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Tests\Fixtures\Upstreams;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +34,7 @@ final class DiscoveryCandidatesTest extends TestCase
     /** Keep discovery, cache and credentials local to each command invocation sequence. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-review-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path('asterism-review-');
         (new Filesystem())->mkdir($this->directory);
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', 'fixture-review');
         $clock = new MockClock();

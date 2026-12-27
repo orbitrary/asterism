@@ -6,6 +6,7 @@ namespace App\Tests\Storage;
 
 use App\Storage\Database;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -21,7 +22,7 @@ final class ConcurrentPullTest extends TestCase
         if (!function_exists('proc_open')) {
             self::markTestSkipped('Process creation is disabled.');
         }
-        $directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $directory = TemporaryDirectory::path();
         mkdir($directory, 0700);
         $db = $database ? new Database($directory . '/storage') : null;
         $vault = new Vault($directory . '/legacy', base64_encode(str_repeat('x', 32)), database: $db);

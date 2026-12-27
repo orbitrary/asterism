@@ -7,6 +7,7 @@ namespace App\Tests\Transport;
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
 use App\Tests\Fixtures\ManualDiscovery;
+use App\Tests\Fixtures\TemporaryDirectory;
 use cebe\openapi\Reader;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -39,7 +40,7 @@ final class OpenApiInputsTest extends WebTestCase
     /** Isolate the profile, application cache and every HTTP exchange. */
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(6));
+        $this->directory = TemporaryDirectory::path();
         $files = new Filesystem();
         $files->copy(__DIR__ . '/../../docs/examples/issue-filters.yaml', $this->directory . '/filters.yaml');
         $files->dumpFile($this->directory . '/gateway.yaml', <<<'YAML'

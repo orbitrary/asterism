@@ -13,6 +13,7 @@ use App\Discovery\McpUpstream;
 use App\Discovery\OpenApi\Importer;
 use App\Discovery\OpenApi\OpenApiUpstream;
 use App\Storage\Vault;
+use App\Tests\Fixtures\TemporaryDirectory;
 use App\Tests\Fixtures\Upstreams;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +35,7 @@ final class DiscoverCommandTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         (new Filesystem())->copy(__DIR__ . '/../Fixtures/mcp.yaml', $this->directory . '/mcp.yaml');
         $_SERVER['TEST_ALEX_HASH'] = hash('sha256', str_repeat('a', 40));
         $clock = new MockClock();

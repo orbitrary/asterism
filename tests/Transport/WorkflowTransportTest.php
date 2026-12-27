@@ -6,6 +6,7 @@ namespace App\Tests\Transport;
 
 use App\Configuration\ConfigLoader;
 use App\Configuration\YamlFiles;
+use App\Tests\Fixtures\TemporaryDirectory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -26,7 +27,7 @@ final class WorkflowTransportTest extends WebTestCase
     protected function setUp(): void
     {
         $this->input = ['city' => 'Berlin', 'meta' => (object) [], 'tags' => []];
-        $this->directory = sys_get_temp_dir() . '/asterism-' . bin2hex(random_bytes(8));
+        $this->directory = TemporaryDirectory::path();
         (new Filesystem())->mkdir($this->directory);
         $this->configure('devs');
         $_SERVER['TEST_DEV_HASH'] = hash('sha256', str_repeat('d', 40));
